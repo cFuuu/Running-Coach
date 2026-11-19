@@ -4164,7 +4164,8 @@ body.coach-open .coach-panel {
 }
 
 /* 執行狀態文字與格子底色同色系：分類不是評價，刻意不用紅綠 */
-.day-planned_done .wp-state {
+.day-planned_done .wp-state,
+.day-shifted_done .wp-state {
   color: var(--day-planned-done-text);
 }
 
@@ -4173,6 +4174,7 @@ body.coach-open .coach-panel {
 }
 
 .day-today_pending .wp-state,
+.day-window_pending .wp-state,
 .day-unplanned_activity .wp-state {
   color: var(--day-unplanned-text);
 }
@@ -5417,7 +5419,8 @@ button.recent-row .rc-dist {
   border-color: var(--accent);
 }
 
-.week-cell.day-planned_done {
+.week-cell.day-planned_done,
+.week-cell.day-shifted_done {
   background: var(--day-planned-done-bg);
   border-color: var(--day-planned-done-border);
 }
@@ -5585,7 +5588,8 @@ button.recent-row .rc-dist {
   opacity: 0.35;
 }
 
-.calendar-cell.day-planned_done {
+.calendar-cell.day-planned_done,
+.calendar-cell.day-shifted_done {
   background: var(--day-planned-done-bg);
   border-color: var(--day-planned-done-border);
 }
@@ -5738,7 +5742,8 @@ button.recent-row .rc-dist {
   background: var(--day-rest-bg);
 }
 
-.legend-swatch.day-planned_done {
+.legend-swatch.day-planned_done,
+.legend-swatch.day-shifted_done {
   background: var(--day-planned-done-bg);
   border-color: var(--day-planned-done-border);
 }
@@ -8222,6 +8227,12 @@ button.recent-row .rc-dist {
   color: var(--error-text);
 }
 
+/* 課表在別天執行（N-42）：虛線維持「這天沒有活動」，顏色用完成色系 */
+.sport-chip.is-shifted {
+  border-color: var(--day-planned-done-border);
+  color: var(--day-planned-done-text);
+}
+
 /* 賽事、日期還沒到：紫色虛線＋賽事名稱 */
 .sport-chip.is-race-planned {
   border-color: var(--sport-race-bg);
@@ -9040,6 +9051,31 @@ button.recent-row .rc-dist {
 .cal-link-btn:disabled {
   opacity: 0.55;
   cursor: progress;
+}
+
+/* 「連到課表…」展開的選單（N-42）：佔滿整列，放在活動摘要下方 */
+.cal-link-picker {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--surface-sunken);
+}
+
+.cal-link-picker-head {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cal-link-picker-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .cal-link-msg {

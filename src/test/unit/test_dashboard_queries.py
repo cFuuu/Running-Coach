@@ -1155,6 +1155,90 @@ class TestCalendar(DashboardQueryTestCase):
         self.assertEqual(warmup_detail["planned_match"]["reason"], "warmup_of_main")
         self.assertIsNone(warmup_detail["planned"])
 
+    # ---- N-42 跨日配對：2026-04-18 週六、04-19 週日 ----
+    def _cal_plan(self, day, workout_type, km=None):
+        return self.conn.execute(
+            "INSERT INTO training_plan (athlete_id, planned_date, workout_type, "
+            "planned_distance_km, plan_source, created_at) VALUES (?, ?, ?, ?, 'external', "
+            "'2026-04-01T00:00:00')",
+            (self.athlete_id, day, workout_type, km),
+        ).lastrowid
+
+    def _cal_run(self, started_at, km=16.0):
+        return self.conn.execute(
+            "INSERT INTO activities (athlete_id, source, source_version, fetched_at, "
+            "activity_type, title, started_at, distance_km, duration_sec) "
+            "VALUES (?, 'garmin_export', 'test', '2026-04-20T00:00:00', 'running', 'LSD', "
+            "?, ?, 6000)",
+            (self.athlete_id, started_at, km),
+        ).lastrowid
+
+    def test_saturday_plan_run_on_sunday_is_done_and_shifted(self):
+        plan_id = self._cal_plan("2026-04-18", "lsd", 16.5)
+        self._cal_plan("2026-04-19", "rest")
+        run = self._cal_run("2026-04-19T07:00:00")
+        self.conn.commit()
+        sat, sun = queries.get_calendar(
+            self.conn, start="2026-04-18", end="2026-04-19", today=datetime.date(2026, 4, 22)
+        )["days"]
+        self.assertEqual(sat["day_state"], "planned_done")
+        self.assertEqual(
+            sat["planned"][0]["executed_by"],
+            {"activity_id": run, "date": "2026-04-19", "state": "inferred",
+             "method": "weekend_window"},
+        )
+        self.assertEqual(sun["day_state"], "shifted_done")
+        match = sun["activities"][0]["plan_match"]
+        self.assertEqual((match["plan_id"], match["plan_date"]), (plan_id, "2026-04-18"))
+
+        detail = queries.get_session_detail(self.conn, run)
+        self.assertEqual(detail["planned"]["planned_date"], "2026-04-18")
+        self.assertEqual(detail["planned"]["confidence"]["level"], "low")
+        self.assertEqual(detail["planned_match"]["method"], "weekend_window")
+
+    def test_month_boundary_sees_sunday_outside_range(self):
+        # 範圍只到週六，執行的週日在範圍外，仍要判為完成
+        self._cal_plan("2026-04-18", "lsd", 16.5)
+        self._cal_run("2026-04-19T07:00:00")
+        self.conn.commit()
+        sat = queries.get_calendar(
+            self.conn, start="2026-04-18", end="2026-04-18", today=datetime.date(2026, 4, 22)
+        )["days"][0]
+        self.assertEqual(sat["day_state"], "planned_done")
+
+    def test_saturday_plan_on_sunday_today_is_window_pending(self):
+        self._cal_plan("2026-04-18", "lsd", 16.5)
+        self.conn.commit()
+        sat = queries.get_calendar(
+            self.conn, start="2026-04-18", end="2026-04-18", today=datetime.date(2026, 4, 19)
+        )["days"][0]
+        self.assertEqual(sat["day_state"], "window_pending")
+        after = queries.get_calendar(
+            self.conn, start="2026-04-18", end="2026-04-18", today=datetime.date(2026, 4, 20)
+        )["days"][0]
+        self.assertEqual(after["day_state"], "planned_missed")
+
+    def test_window_not_pending_when_sunday_has_own_running_plan(self):
+        self._cal_plan("2026-04-18", "lsd", 16.5)
+        self._cal_plan("2026-04-19", "easy", 6.0)
+        self.conn.commit()
+        sat = queries.get_calendar(
+            self.conn, start="2026-04-18", end="2026-04-18", today=datetime.date(2026, 4, 19)
+        )["days"][0]
+        self.assertEqual(sat["day_state"], "planned_missed")
+
+    def test_manual_cross_day_link_marks_plan_day_done(self):
+        plan_id = self._cal_plan("2026-04-14", "tempo", 10.0)
+        run = self._cal_run("2026-04-16T07:00:00", km=10.0)
+        self.conn.execute("UPDATE training_plan SET linked_activity_id = ? WHERE id = ?", (run, plan_id))
+        self.conn.commit()
+        days = {d["date"]: d for d in queries.get_calendar(
+            self.conn, start="2026-04-14", end="2026-04-16", today=datetime.date(2026, 4, 22)
+        )["days"]}
+        self.assertEqual(days["2026-04-14"]["day_state"], "planned_done")
+        self.assertEqual(days["2026-04-16"]["day_state"], "shifted_done")
+        self.assertEqual(days["2026-04-16"]["activities"][0]["plan_match"]["state"], "exact")
+
     def test_planned_day_without_activity_before_today_is_planned_missed(self):
         """2026-03-01 無課表、無活動——先驗證 rest_ok，再驗證有課表無活動的情境。"""
         self.conn.execute(

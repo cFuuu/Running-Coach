@@ -633,38 +633,32 @@ def _fetch_planned(
     if warmup_row is not None and warmup_row["warmup_for_activity_id"] is not None:
         return None, dict(WARMUP_PLAN_MATCH)
 
-    plan_date = started_at[:10]
-    plan_rows = [
-        dict(row)
-        for row in conn.execute(
-            "SELECT id, workout_type, planned_distance_km, planned_pace_sec_per_km, "
-            "notes, linked_activity_id FROM training_plan "
-            "WHERE athlete_id = ? AND planned_date = ? AND is_active = 1 ORDER BY id",
-            (athlete_id, plan_date),
-        )
-    ]
-    same_day = [
-        dict(row)
-        for row in conn.execute(
-            "SELECT id, activity_type FROM activities "
-            "WHERE athlete_id = ? AND date(started_at) = ? AND warmup_for_activity_id IS NULL",
-            (athlete_id, plan_date),
-        )
-    ]
-    result = plan_reconciliation.match_activity_to_plan(
-        {"id": session_id, "activity_type": activity_type}, plan_rows, same_day
+    activity_date = started_at[:10]
+    # 與行事曆、課種判定同一套配對（含跨日連結與週末窗口，N-42）
+    activities_by_date, plans_by_date = plan_reconciliation.load_match_context(
+        conn, athlete_id, activity_date, activity_date
     )
+    result = plan_reconciliation.match_activities(activities_by_date, plans_by_date).get(
+        session_id
+    ) or {"state": "none", "method": None, "plan": None, "reason": "no_compatible_plan", "plan_date": None}
     match_meta = {
         "state": result["state"],
         "method": result["method"],
         "reason": result["reason"],
+        "plan_date": result["plan_date"],
     }
     plan = result["plan"]
     if plan is None:
         return None, match_meta
 
-    bias_codes = ["plan_match_inferred"] if result["state"] == "inferred" else []
+    if result["method"] == plan_reconciliation.WEEKEND_WINDOW_METHOD:
+        bias_codes = ["plan_match_weekend_shift"]
+    elif result["state"] == "inferred":
+        bias_codes = ["plan_match_inferred"]
+    else:
+        bias_codes = []
     payload = {
+        "planned_date": plan["planned_date"],
         "workout_type": plan["workout_type"],
         "planned_distance_km": plan["planned_distance_km"],
         "planned_pace_sec_per_km": plan["planned_pace_sec_per_km"],
@@ -1594,7 +1588,14 @@ def get_calendar(
         - "unplanned_activity"：當天有跑步活動，但無對應課表可配對成功
           （含歧義／無課表兩種情況；不細分是因為兩者對「有練但沒排」
           這件事的呈現相同）
+        - "window_pending"：週六有跑步課表、今天是週日、還沒有活動執行它——週末
+          窗口還沒過完，週日跑也算完成（N-42），故不判為 planned_missed
+        - "shifted_done"：當天沒有跑步課表，但有跑步活動配到**別天**的課表
+          （週末窗口推論或學員確認的跨日連結，N-42）
         - "future"：today 之後，尚未發生
+
+    跨日配對（N-42）：課表日只要課表被任何一天的活動執行就算 planned_done；
+    `planned[]` 每份課表附 `executed_by`，活動的 `plan_match` 附 `plan_id`／`plan_date`。
     """
     resolved = resolve_athlete_id(conn, athlete_id)
     today = today or datetime.date.today()
@@ -1640,6 +1641,27 @@ def get_calendar(
     for row in activity_rows:
         activities_by_date.setdefault(row["d"], []).append(row)
 
+    # 配對一次算完整個範圍（含鄰日與跨日連結），與單場明細、課種判定同一套（N-42）。
+    # 暖身不參與配對（N-25／E.1 規則 3），本身固定回 WARMUP_PLAN_MATCH，課表對到主課。
+    match_activities_by_date, match_plans_by_date = plan_reconciliation.load_match_context(
+        conn, resolved, start, end
+    )
+    matches = plan_reconciliation.match_activities(match_activities_by_date, match_plans_by_date)
+    activity_dates = {
+        a["id"]: d for d, acts in match_activities_by_date.items() for a in acts
+    }
+    # 課表 → 執行它的活動（可能在別天）
+    executed_by: dict[int, dict] = {}
+    for activity_id, m in matches.items():
+        if m["state"] in ("exact", "inferred"):
+            executed_by[m["plan"]["id"]] = {
+                "activity_id": activity_id,
+                "date": activity_dates[activity_id],
+                "state": m["state"],
+                "method": m["method"],
+            }
+    no_match = {"state": "none", "method": None, "reason": "no_compatible_plan", "plan": None, "plan_date": None}
+
     start_date = datetime.date.fromisoformat(start)
     end_date = datetime.date.fromisoformat(end)
     days = []
@@ -1648,34 +1670,27 @@ def get_calendar(
         date_str = current.isoformat()
         day_plans = plans_by_date.get(date_str, [])
         day_activities = activities_by_date.get(date_str, [])
-        # 已併入主課的暖身不算競爭者（N-25／E.1 規則 3），否則有暖身的品質課主課
-        # 一律變 ambiguous；暖身本身固定回 WARMUP_PLAN_MATCH，課表對到主課
-        same_day_for_match = [
-            {"id": a["id"], "activity_type": a["activity_type"]}
-            for a in day_activities
-            if a["warmup_for_activity_id"] is None
-        ]
 
         activities_out = []
         any_matched = False
         any_executed = False
+        any_shifted_in = False
         for activity_row in day_activities:
             if activity_row["warmup_for_activity_id"] is not None:
-                match = dict(WARMUP_PLAN_MATCH)
+                match = {**WARMUP_PLAN_MATCH, "plan": None, "plan_date": None}
             else:
-                match = plan_reconciliation.match_activity_to_plan(
-                    {"id": activity_row["id"], "activity_type": activity_row["activity_type"]},
-                    day_plans,
-                    same_day_for_match,
-                )
-            if match["state"] in ("exact", "inferred"):
+                match = matches.get(activity_row["id"], no_match)
+            is_running = activity_row["activity_type"] in RUNNING_ACTIVITY_TYPES
+            matched = match["state"] in ("exact", "inferred")
+            matched_here = matched and match["plan_date"] == date_str
+            if matched_here:
                 any_matched = True
+            if matched and not matched_here and is_running:
+                any_shifted_in = True
             # 整天層級只問「有沒有執行」，不問「是哪一場」：熱身另存一場時兩場
-            # 都是 ambiguous，但當天確實有相容活動，不可判成未執行
-            if (
-                match["state"] != "none"
-                and activity_row["activity_type"] in RUNNING_ACTIVITY_TYPES
-            ):
+            # 都是 ambiguous，但當天確實有相容活動，不可判成未執行。配到別天課表的
+            # 活動不算執行了當天的課表
+            if is_running and (match["state"] == "ambiguous" or matched_here):
                 any_executed = True
             activities_out.append(
                 {
@@ -1695,23 +1710,48 @@ def get_calendar(
                         "state": match["state"],
                         "method": match["method"],
                         "reason": match["reason"],
+                        # 配到的課表與其日期；與活動不同天代表跨日（N-42）
+                        "plan_id": match["plan"]["id"] if match["plan"] else None,
+                        "plan_date": match["plan_date"],
                     },
                 }
             )
 
-        has_running_plan = any(
-            p["workout_type"] in plan_reconciliation.RUNNING_WORKOUT_TYPES for p in day_plans
-        )
+        running_plans = [
+            p for p in day_plans if p["workout_type"] in plan_reconciliation.RUNNING_WORKOUT_TYPES
+        ]
+        has_running_plan = bool(running_plans)
         has_running_activity = any(a["is_running"] for a in activities_out)
+        # 課表被別天的活動執行（週末窗口或跨日連結）也算這天的課完成
+        executed_elsewhere = any(
+            p["id"] in executed_by and executed_by[p["id"]]["date"] != date_str
+            for p in running_plans
+        )
+        # 週六的課、今天是週日：週末窗口還沒過完。週日自己有跑步課表時窗口不成立
+        # （週日的活動會配給週日的課），照常判為未執行
+        partner = plan_reconciliation.weekend_partner(date_str)
+        window_open = (
+            current.weekday() == 5
+            and partner == today.isoformat()
+            and any(p["workout_type"] != "race" for p in running_plans)
+            and not any(
+                p["workout_type"] in plan_reconciliation.RUNNING_WORKOUT_TYPES
+                for p in match_plans_by_date.get(partner, [])
+            )
+        )
 
         if current > today:
             day_state = "future"
-        elif has_running_plan and (any_matched or any_executed):
+        elif has_running_plan and (any_matched or any_executed or executed_elsewhere):
             day_state = "planned_done"
         elif has_running_plan and current == today:
             day_state = "today_pending"
+        elif has_running_plan and window_open:
+            day_state = "window_pending"
         elif has_running_plan:
             day_state = "planned_missed"
+        elif any_shifted_in:
+            day_state = "shifted_done"
         elif has_running_activity and not any_matched:
             day_state = "unplanned_activity"
         else:
@@ -1732,6 +1772,8 @@ def get_calendar(
                         # 外部課表的教練原文（跑班寫法如 P"6:05-5:55、r400m3'30）放在這裡，
                         # 前端顯示原文而非只顯示課種，避免資訊被壓扁成「節奏跑 13 km」
                         "notes": p["notes"],
+                        # 執行這份課表的活動（可能在別天，N-42）；沒有為 None
+                        "executed_by": executed_by.get(p["id"]),
                     }
                     for p in day_plans
                 ],

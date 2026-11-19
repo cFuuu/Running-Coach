@@ -503,11 +503,33 @@ class TestSetPlanLink(unittest.TestCase):
         self.assertIsNone(result["linked_activity_id"])
         self.assertIsNone(_linked(self.conn, self.plan_id))
 
-    def test_rejects_activity_on_another_date(self):
-        other_day = _insert_activity(self.conn, self.athlete_id, "2026-08-04T06:00:00")
-        with self.assertRaises(PlanLinkRejectedError):
-            set_plan_link(self.conn, self.athlete_id, self.plan_id, other_day)
-        self.assertIsNone(_linked(self.conn, self.plan_id))
+    def test_accepts_activity_on_another_date(self):
+        # N-42（2026-11-19）：可連到任一天的課表，不再限同一天
+        other_day = _insert_activity(self.conn, self.athlete_id, "2026-08-14T06:00:00")
+        set_plan_link(self.conn, self.athlete_id, self.plan_id, other_day)
+        self.assertEqual(_linked(self.conn, self.plan_id), other_day)
+
+    def test_cross_day_link_reclassifies_activity_day_and_unlink_restores(self):
+        """N-42：連到別天的課表後，活動那天的課種立即改以課表為準；取消後退回分圈。"""
+        other_day = _insert_activity(self.conn, self.athlete_id, "2026-08-05T06:00:00")
+        self.conn.execute(
+            "UPDATE activities SET workout_type = 'tempo', detected_workout_type = 'tempo', "
+            "workout_type_basis = 'laps' WHERE id = ?",
+            (other_day,),
+        )
+        self.conn.commit()
+        result = set_plan_link(self.conn, self.athlete_id, self.plan_id, other_day)
+        self.assertIn(other_day, [c["activity_id"] for c in result["reclassified"]])
+        row = self.conn.execute(
+            "SELECT workout_type, workout_type_basis FROM activities WHERE id = ?", (other_day,)
+        ).fetchone()
+        self.assertEqual((row["workout_type"], row["workout_type_basis"]), ("easy", "plan"))
+
+        set_plan_link(self.conn, self.athlete_id, self.plan_id, None)
+        row = self.conn.execute(
+            "SELECT workout_type, workout_type_basis FROM activities WHERE id = ?", (other_day,)
+        ).fetchone()
+        self.assertEqual((row["workout_type"], row["workout_type_basis"]), ("tempo", "laps"))
 
     def test_rejects_incompatible_sport(self):
         walk = _insert_activity(self.conn, self.athlete_id, "2026-08-03T12:00:00", "walking")

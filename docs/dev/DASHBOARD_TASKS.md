@@ -298,10 +298,18 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 
 學員確認課表配對，只寫 `training_plan.linked_activity_id` 這一欄（決策見 PLAN §1）。body：`{"activity_id": 123}`，`null`＝取消連結；**必須明確帶 `activity_id`**，漏帶回 422（不當成取消）。
 
-- 回傳：`{"plan_id", "linked_activity_id", "plan_match"}`。`plan_match` 是該活動寫入後在 `/api/calendar` 會得到的 `{state, method, reason}`，連結成功時為 `{"state":"exact","method":"linked_activity_id","reason":null}`；取消時為 `null`。寫入後同一天競爭的另一場不再是 `ambiguous`（課表已確認給別場，變成 `none`）。
+- 回傳：`{"plan_id", "linked_activity_id", "plan_match"}`。`plan_match` 是該活動寫入後在 `/api/calendar` 會得到的 `{state, method, reason, plan_date}`，連結成功時為 `{"state":"exact","method":"linked_activity_id","reason":null,"plan_date":"<課表日期>"}`；取消時為 `null`。寫入後同一天競爭的另一場不再是 `ambiguous`（課表已確認給別場，變成 `none`）。
 - 404：課表或活動不存在，或不屬於這位學員。
-- 422：課表已被取代（`is_active=0`）、活動日期 ≠ `planned_date`、活動是已併入主課的暖身（請連主課）、運動種類不相容（`plan_reconciliation.is_compatible`）、該活動已連到另一份生效課表。`detail` 是可直接顯示的中文說明。
-- 寫入後重算當天生效課種（`resolve_for_dates`），回應附 `reclassified`：有變動的場次 `[{activity_id, date, old, new, basis, detected}]`。
+- 422：課表已被取代（`is_active=0`）、活動是已併入主課的暖身（請連主課）、運動種類不相容（`plan_reconciliation.is_compatible`）、該活動已連到另一份生效課表。`detail` 是可直接顯示的中文說明。**2026-11-19（N-42）起不再要求活動日期等於 `planned_date`**，可連到任一天的課表。
+- 寫入後重算生效課種（`resolve_for_dates`）：課表日、活動日、原本連結的活動日，再加各自的週末鄰日。回應附 `reclassified`：有變動的場次 `[{activity_id, date, old, new, basis, detected}]`。
+
+### `/api/calendar` 跨日配對欄位（2026-11-19 新增，N-42）
+
+- `planned[]` 每份課表多 `executed_by`：`{activity_id, date, state, method}`，沒被執行為 `null`。`date` 與課表日不同代表在別天執行。
+- `activities[].plan_match` 多 `plan_id`、`plan_date`（配到的課表與其日期；沒配到為 `null`）。`method` 多一種 `weekend_window`：週六／週日的課表（`rest`／`race` 除外）在週末另一天執行的推論，信賴度 low（bias `plan_match_weekend_shift`）。
+- `day_state` 多兩種：`window_pending`（週六的跑步課表、今天是週日、還沒執行；週日自己有跑步課表時不成立）、`shifted_done`（當天沒有跑步課表，但有跑步活動配到別天的課表）。完成場次只算在課表日。
+- 單場明細（`GET /api/sessions/{id}`、MCP `get_session_detail`）的 `planned` 多 `planned_date`，`planned_match` 多 `plan_date`。
+- 前端：課表日畫「M/D 完成」虛線膠囊；推論的活動顯示「推論為 M/D 的課表」＋「確認」；沒配到的跑步有「連到課表…」選單（同一課表週可連的課表＋「其他日期」）。
 - 來源限制比照 `/api/daily-feel`：區網放行，不另設開關（2026-10-24 Fu 決定，手機上要能按「這場是課表」）。
 - 已知缺口：課表被 `superseded_by` 取代時，新的一列不帶入連結（N-7 處理）。寫入後**不**重算活動的生效課種（N-28 `workout_type`，只看外部課表）；已匯入的活動要等該日外部課表重寫或跑 `resolve_for_dates` 回填才會更新。
 

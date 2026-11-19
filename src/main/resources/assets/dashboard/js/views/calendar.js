@@ -148,7 +148,8 @@ function sportChip(sport, text, extra, shortText) {
 
 /** 空的課表膠囊（未到／未執行／賽事）。文字包在 .cal-ghost-text，手機上隱藏只留外框。 */
 function ghostChip(ghost) {
-  var cls = ghost.kind === 'missed' ? 'is-missed' : (ghost.kind === 'race' ? 'is-race-planned' : 'is-planned');
+  var cls = ghost.kind === 'missed' ? 'is-missed'
+    : (ghost.kind === 'race' ? 'is-race-planned' : (ghost.kind === 'shifted' ? 'is-planned is-shifted' : 'is-planned'));
   var chip = h('span', 'sport-chip sport-chip--' + ghost.sport + ' ' + cls + ' cal-ghost');
   if (ghost.kind === 'race') chip.appendChild(sportIconNode('race'));
   chip.appendChild(h('span', 'cal-ghost-text', ghost.kind === 'race' ? raceDisplayName(ghost.label) : ghost.label));
@@ -184,7 +185,9 @@ function dayModel(day, today, raceByDate) {
       duration: (a.duration_sec || 0) + (warmup ? (warmup.duration_sec || 0) : 0),
       matched: match.state === 'exact' || match.state === 'inferred',
       pending: match.state === 'ambiguous',
-      linked: match.method === 'linked_activity_id'
+      linked: match.method === 'linked_activity_id',
+      // N-42：配到別天的課表時為那份課表的日期，同一天為 null
+      shiftedFrom: match.plan_date && match.plan_date !== day.date ? match.plan_date : null
     });
   });
   entries.sort(function (x, y) {
@@ -197,16 +200,28 @@ function dayModel(day, today, raceByDate) {
   (day.planned || []).forEach(function (plan) {
     var sport = planSport(plan);
     if (!sport) return;
-    var executed = entries.some(function (e) {
-      return (e.matched || e.pending) && planAccepts(plan, e.act);
-    });
-    if (executed) return;
+    // 後端的 executed_by 已涵蓋跨日（N-42）；同日歧義（待確認）時課表仍算有人執行，
+    // 不畫空膠囊。舊資料沒有 executed_by 時退回同日判斷
+    var executed = plan.executed_by !== undefined
+      ? !!plan.executed_by || entries.some(function (e) { return e.pending && planAccepts(plan, e.act); })
+      : entries.some(function (e) { return (e.matched || e.pending) && planAccepts(plan, e.act); });
+    if (executed) {
+      var by = plan.executed_by;
+      if (by && by.date !== day.date) {
+        ghosts.push({
+          kind: 'shifted', sport: sport, label: C.shortDate(by.date) + ' 完成',
+          title: '已在 ' + displayDate(by.date) + ' 執行：' + planSummary(plan)
+        });
+      }
+      return;
+    }
     var race = raceByDate[day.date];
     if (plan.workout_type === 'race' && day.date >= today) {
       var name = race ? race.name : (shortPlanNote(plan.notes) || '賽事');
       ghosts.push({ kind: 'race', sport: 'race', label: name, title: '賽事：' + name });
       raceShown = true;
-    } else if (day.date >= today) {
+    } else if (day.date >= today || day.day_state === 'window_pending') {
+      // window_pending：週六的課、今天週日還沒跑，週日跑也算（N-42），還不算未執行
       ghosts.push({ kind: 'planned', sport: sport, label: '課表', title: '課表：' + planSummary(plan) });
     } else {
       ghosts.push({ kind: 'missed', sport: sport, label: '未執行', title: '未執行：' + planSummary(plan) });
@@ -373,6 +388,8 @@ function legendContent() {
     + (isOfflineSnapshot() ? '，需連線開啟 Dashboard 才能確認' : '，點日期後選「這場是課表」')));
   states.appendChild(legendRow(ghostChip({ kind: 'planned', sport: 'run', label: '課表' }), '有課表，日期還沒到'));
   states.appendChild(legendRow(ghostChip({ kind: 'missed', sport: 'run', label: '未執行' }), '有課表，沒有執行（例：課表是跑步、當天只做了健身）'));
+  states.appendChild(legendRow(ghostChip({ kind: 'shifted', sport: 'run', label: '11/15 完成' }),
+    '課表在別天執行：週六、週日的課在另一天做會自動算完成；其他日子點活動選「連到課表」'));
   states.appendChild(legendRow(ghostChip({ kind: 'race', sport: 'race', label: '賽事名稱' }), '賽事，日期還沒到'));
   nodes.push(states);
 
@@ -572,6 +589,7 @@ export function selectCalendarDate(date) {
   // 再點一次同一天＝收起，符合「點開／點關」的直覺
   state.calendarSelectedDate = (state.calendarSelectedDate === date) ? null : date;
   state.calendarLinkMessage = null;
+  state.calendarLinkPicker = null;
   markCalendarSelection();
   renderCalendarDay();
 }
@@ -672,6 +690,7 @@ function sendPlanLink(planId, activityId, button) {
         loadHome();
       }
       state.calendarLinkMessage = { text: msg, kind: 'ok' };
+      state.calendarLinkPicker = null;
       loadCalendarBody();
     })
     .catch(function (err) {
@@ -681,31 +700,121 @@ function sendPlanLink(planId, activityId, button) {
     });
 }
 
+function linkButton(text, cancelStyle, onClick) {
+  var btn = h('button', 'cal-link-btn' + (cancelStyle ? ' cal-link-btn--cancel' : ''), text);
+  btn.type = 'button';
+  btn.addEventListener('click', function () { onClick(btn); });
+  return btn;
+}
+
+/** 課表可被這場活動「連到」：運動種類相容、還沒被任何一場執行（N-42）。 */
+function linkablePlans(days, activity, excludeDate) {
+  var out = [];
+  (days || []).forEach(function (d) {
+    if (d.date === excludeDate) return;
+    (d.planned || []).forEach(function (p) {
+      if (!p.executed_by && planAccepts(p, activity)) out.push({ date: d.date, plan: p });
+    });
+  });
+  return out;
+}
+
+function planChoice(item, activityId) {
+  return linkButton(C.shortDate(item.date) + '（' + dowLabel(item.date) + '）' + planSummary(item.plan), true,
+    function (btn) { sendPlanLink(item.plan.id, activityId, btn); });
+}
+
+/**
+ * 「連到課表…」展開後的選單（N-42 B）：先列同一課表週內可連的課表，
+ * 再用「其他日期」查任一天（Fu 2026-11-19：可連到任一天）。
+ */
+function linkPicker(day, entry) {
+  var picker = state.calendarLinkPicker;
+  var box = h('div', 'cal-link-picker');
+  box.appendChild(h('div', 'cal-link-picker-head', '這場是哪一天的課表？'));
+
+  var weekItems = linkablePlans(selectedWeekDays(day.date), entry.act, day.date);
+  var list = h('div', 'cal-link-picker-list');
+  if (weekItems.length === 0) list.appendChild(h('span', 'cal-link-state', '這一週沒有可連的課表'));
+  weekItems.forEach(function (item) { list.appendChild(planChoice(item, entry.act.id)); });
+  box.appendChild(list);
+
+  var other = h('label', 'custom-range-field cal-link-picker-other');
+  other.appendChild(h('span', null, '其他日期'));
+  var input = h('input', null);
+  input.type = 'date';
+  if (picker.date) input.value = picker.date;
+  input.addEventListener('change', function () {
+    var date = input.value;
+    if (!date) return;
+    state.calendarLinkPicker = { activityId: entry.act.id, date: date, plans: null };
+    renderCalendarDay();
+    api('/api/calendar?start=' + date + '&end=' + date).then(function (data) {
+      var current = state.calendarLinkPicker;
+      if (!current || current.activityId !== entry.act.id || current.date !== date) return;
+      current.plans = linkablePlans(data.days, entry.act, day.date);
+      renderCalendarDay();
+    }).catch(function (err) {
+      state.calendarLinkMessage = { text: err.message, kind: 'error' };
+      renderCalendarDay();
+    });
+  });
+  other.appendChild(input);
+  box.appendChild(other);
+
+  if (picker.date && picker.date !== day.date) {
+    var found = h('div', 'cal-link-picker-list');
+    if (picker.plans === null) found.appendChild(h('span', 'cal-link-state', '查詢中…'));
+    else if (picker.plans.length === 0) found.appendChild(h('span', 'cal-link-state', '那天沒有可連的課表'));
+    else picker.plans.forEach(function (item) { found.appendChild(planChoice(item, entry.act.id)); });
+    box.appendChild(found);
+  }
+
+  box.appendChild(linkButton('收起', true, function () {
+    state.calendarLinkPicker = null;
+    renderCalendarDay();
+  }));
+  return box;
+}
+
 function linkActions(day, entry) {
   var wrap = h('div', 'cal-link-actions');
-  var plan = planFor(day, entry.act);
-  if (!plan) return null;
+  var match = entry.act.plan_match || {};
   // 確認／取消要寫回伺服器：離線快照只留狀態文字，不放按鈕
   var editable = !isOfflineSnapshot();
   if (entry.linked) {
-    wrap.appendChild(h('span', 'cal-link-state', '已確認為課表'));
+    wrap.appendChild(h('span', 'cal-link-state',
+      entry.shiftedFrom ? '已確認為 ' + C.shortDate(entry.shiftedFrom) + ' 的課表' : '已確認為課表'));
     if (!editable) return wrap;
-    var cancel = h('button', 'cal-link-btn cal-link-btn--cancel', '取消');
-    cancel.type = 'button';
-    cancel.addEventListener('click', function () { sendPlanLink(plan.id, null, cancel); });
-    wrap.appendChild(cancel);
+    var linkedPlanId = match.plan_id || (planFor(day, entry.act) || {}).id;
+    if (!linkedPlanId) return wrap;
+    wrap.appendChild(linkButton('取消', true, function (btn) { sendPlanLink(linkedPlanId, null, btn); }));
     return wrap;
   }
   if (entry.pending) {
+    var plan = planFor(day, entry.act);
+    if (!plan) return null;
     wrap.appendChild(h('span', 'cal-link-state is-pending', '待確認'));
     if (!editable) return wrap;
-    var confirm = h('button', 'cal-link-btn', '這場是課表');
-    confirm.type = 'button';
-    confirm.addEventListener('click', function () { sendPlanLink(plan.id, entry.act.id, confirm); });
-    wrap.appendChild(confirm);
+    wrap.appendChild(linkButton('這場是課表', false, function (btn) { sendPlanLink(plan.id, entry.act.id, btn); }));
     return wrap;
   }
-  return null;
+  if (entry.matched && entry.shiftedFrom) {
+    // 週末窗口推論（N-42 A）：標示是推論，可一鍵確認
+    wrap.appendChild(h('span', 'cal-link-state', '推論為 ' + C.shortDate(entry.shiftedFrom) + ' 的課表'));
+    if (!editable || !match.plan_id) return wrap;
+    wrap.appendChild(linkButton('確認', false, function (btn) { sendPlanLink(match.plan_id, entry.act.id, btn); }));
+    return wrap;
+  }
+  if (entry.matched || !editable || !entry.act.is_running) return null;
+  // 沒配到課表的跑步：可以連到別天的課表（N-42 B）
+  var picker = state.calendarLinkPicker;
+  if (picker && picker.activityId === entry.act.id) return linkPicker(day, entry);
+  wrap.appendChild(linkButton('連到課表…', true, function () {
+    state.calendarLinkPicker = { activityId: entry.act.id, date: null, plans: null };
+    renderCalendarDay();
+  }));
+  return wrap;
 }
 
 /** 月曆下方明細：當天的課表與實際活動，接著是選取日所屬的課表週。 */
@@ -756,6 +865,12 @@ export function renderCalendarDay() {
       var row = h('div', 'cal-plan-row');
       row.appendChild(h('div', 'cal-plan-sum', planSummary(pl)));
       if (pl.notes) row.appendChild(h('div', 'cal-plan-notes', pl.notes));
+      // 被別天的活動執行（N-42）：註明哪天、是推論還是學員確認的
+      var by = pl.executed_by;
+      if (by && by.date !== date) {
+        row.appendChild(h('div', 'cal-plan-notes', '已在 ' + C.shortDate(by.date) + '（' + dowLabel(by.date) + '）執行'
+          + (by.state === 'exact' ? '，已確認' : '，週末挪日推論')));
+      }
       psec.appendChild(row);
     });
     model.ghosts.forEach(function (g) {

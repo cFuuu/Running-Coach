@@ -25,6 +25,7 @@ export var state = {
   calendarStreak: null,  // { today, weeks }：行事曆「連續訓練 N 週」（錨定真實今天，與月份無關）
   calendarRaces: null,   // /api/today 的 races（首頁未載入時行事曆補抓，未來賽事名稱用）
   calendarLinkMessage: null, // { text, kind }：「這場是課表」寫入結果／錯誤訊息
+  calendarLinkPicker: null,  // { activityId, date, plans }：「連到課表…」展開中的活動與「其他日期」查到的課表（N-42）
   weekDays: null,        // /api/calendar 的本課表週（週一到週日；週條與執行表共用）
 
   // 今日頁的身體狀況趨勢與最近訓練清單。兩者都取固定區間（近 30 天），
@@ -151,7 +152,11 @@ export var DAY_STATE_LABEL = {
   planned_done: '完成',
   planned_missed: '未執行',
   today_pending: '待執行',
+  // N-42：週六的課、今天週日還沒跑（週日跑也算完成）
+  window_pending: '待執行',
   unplanned_activity: '額外訓練',
+  // N-42：當天沒排跑步課，跑的是別天的課表
+  shifted_done: '挪日完成',
   future: '尚未發生'
 };
 

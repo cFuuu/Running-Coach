@@ -311,7 +311,8 @@ CREATE TABLE metric_coverage (
 CREATE TABLE training_plan (
     id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
     planned_date TEXT NOT NULL, workout_type TEXT NOT NULL, plan_source TEXT NOT NULL,
-    linked_activity_id INTEGER, is_active INTEGER NOT NULL DEFAULT 1
+    planned_distance_km REAL, planned_duration_sec INTEGER, planned_pace_sec_per_km INTEGER,
+    notes TEXT, linked_activity_id INTEGER, is_active INTEGER NOT NULL DEFAULT 1
 );
 INSERT INTO athlete_profile (name) VALUES ('Test');
 """

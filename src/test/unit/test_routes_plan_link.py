@@ -107,7 +107,12 @@ class TestLinkAndCalendar(PlanLinkRouteTestCase):
             {
                 "plan_id": self.plan_id,
                 "linked_activity_id": self.main_run,
-                "plan_match": {"state": "exact", "method": "linked_activity_id", "reason": None},
+                "plan_match": {
+                    "state": "exact",
+                    "method": "linked_activity_id",
+                    "reason": None,
+                    "plan_date": "2026-03-09",
+                },
             },
         )
         self.assertEqual(self.linked_in_db(), self.main_run)

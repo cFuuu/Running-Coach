@@ -29,7 +29,6 @@
 | 🟡 | [N-23 TrailRunCoach 參考項目](#n-23) | 跑後 RPE 是否採用（須先 dump 真實 API）；停訓後復跑量的「中斷」定義 | 復跑量可併入 N-12 討論 |
 | 🟡 | [N-18 ② 強度分佈達標比對](#n-18) | 確認採用的區間定義（須用 Fu 手錶 %HRR 五區） | 無其他前置 |
 | ⚪ | [N-37 分享圖數字字體](#n-37) | 只用一套（推薦 Montserrat），或做成可切換選項 | |
-| 🟡 | [N-42 跨日完成課表（週末窗口＋手動跨日連結）](#n-42) | 計畫已寫好，等 Fu 確認明細裡的 5 個決策點 | 起因：11/14（六）的 LSD 在 11/15（日）跑完，行事曆卻顯示「未執行」＋「額外訓練」 |
 
 ### B. 可直接實作（規格已定或無決策爭議）
 
@@ -42,6 +41,7 @@
 | 🟡 | [N-14 tempo／interval 主課段切分](#n-14) | 抓主課段而非整場平均比對區間 | 依 N-10 結論 |
 | 🟡 | [Phase 0 重建規律期](#phase0-rebuild) | 正式週期前以頻率為目標的前置期 | 排程器純規則，可雲端做 |
 | 🟡 | [排程器強度分配改 Daniels 百分比](#daniels-split) | 現為「非 LSD 量的 35%」，與 N-6 定案不符 | 宜與 N-12 一併處理 |
+| 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 Fu 本機瀏覽器確認 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39) | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
 | ⚪ | [1B-6 Strava 備援層](#1b-6) | token 過期 vs 結構性失效的判斷；Strava OAuth | 低優先 |
@@ -1463,38 +1463,40 @@
   - [x] ① 後端端點＋單元測試（邊界 20／85、單調性、與 `compute_pace_zones` 一致）；更新 DASHBOARD_TASKS.md 契約。
   - [x] ② 大視窗元件與對照表 UI；離線快照把 `/api/vdot-table` 一併烘入（或離線時隱藏連結）。（2026-11-09：共用元件 `js/core/modal.js`、`js/views/vdot-table.js`；離線依首頁跑力值烘入）
   - [x] ③ 瀏覽器實測（2026-11-09 Playwright：桌機 9 欄並排、手機成績／配速分頁、所在列自動捲到中間、Esc 關閉後焦點回到 ⓘ；切換分頁後改為自動回到所在列；iPhone 真機併入 N-30 ⑤）：桌機與 390px 手機寬度、亮暗主題、自動捲到目前列。
-- <a id="n-42"></a>**📋 N-42 跨日完成課表：週末長距離窗口（A）＋手動跨日連結（B）（2026-11-19 Fu 提出，計畫待確認）**：11/14（六）排 LSD 16.5K（plan 307），Fu 在 11/15（日）跑了 16.1K（activity 1132）。目前配對只認同一天，所以 11/14 顯示 `planned_missed`、11/15 顯示 `unplanned_activity`，而且手動確認也做不到：`set_plan_link()` 會拒絕「活動日期 ≠ 課表日期」。Fu 決定 A、B 都做。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19（待確認）。
-  - **現況盤點**（受影響的呼叫端，都只拿「活動當天」的課表）：
+- <a id="n-42"></a>**✅ N-42 跨日完成課表：週末窗口（A）＋手動跨日連結（B）（2026-11-19 Fu 提出並定案，同日完成；剩 Fu 本機確認）**：11/14（六）排 LSD 16.5K（plan 307），Fu 在 11/15（日）跑了 16.1K（activity 1132）。原本配對只認同一天，所以 11/14 顯示 `planned_missed`、11/15 顯示 `unplanned_activity`，而且手動確認也做不到：`set_plan_link()` 會拒絕「活動日期 ≠ 課表日期」。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19。
+  - **現況盤點**（受影響的呼叫端，原本都只拿「活動當天」的課表）：
     - `plan_reconciliation.match_activity_to_plan()`：純函式，`plan_rows` 是當天的課表
     - `dashboard_queries.get_calendar()`：`plans_by_date`／`activities_by_date` 逐日配對、算 `day_state`
     - `dashboard_queries._fetch_planned()`：單場明細與 MCP `get_session_detail`
     - `workout_type_resolution.plan_type_for_activity()`：N-28 用課表決定課種
-    - `training_plan_store.set_plan_link()`：日期必須相同（第 357 行）
+    - `training_plan_store.set_plan_link()`：日期必須相同
     - 前端 `calendar.js` 的 `planFor()`：「這場是課表」只找當天的課表；`plan-week.js` 的完成場次只看 `day_state === 'planned_done'`
-  - **⚠️ 待 Fu 確認的決策點**（括號內是建議）：
-    1. A 適用哪些課表：（只有週六／週日的 `lsd`）／週末所有跑步課表
-    2. A 的距離下限：（活動距離要達到課表距離的 70%，用環境變數 `RC_PLAN_SHIFT_MIN_DISTANCE_RATIO` 設定）／不設下限。沒有下限的話，跳過週六 LSD、週日只慢跑 5K 也會算「完成」
-    3. A 是否改標課種（N-28）：（不改。自動推論只用來判斷「完成」，課種仍照分圈判斷；Fu 用 B 手動確認後才改標）／跟同日推論一樣改標
-    4. B 的範圍：（同一個課表週，週一到週日任一天都可以）／只限週末
-    5. 週六的課表、今天是週日、還沒跑：（顯示「待執行」，週日結束才算「未執行」）／照舊顯示「未執行」
-  - **A｜週末窗口自動配對**（依建議版本）：
-    - 規則（全部成立才配對）：①課表在週六或週日、課種 `lsd`；②課表當天沒有任何相容活動（同日配對優先，現有行為不變）；③同一課表週的另一天恰好一場相容的跑步主課（不含暖身）；④另一天自己沒有跑步課表（rest／沒有課表／重訓都可以），避免搶走別天的課；⑤那場活動沒有用 `linked_activity_id` 連到別份課表；⑥距離達到門檻（決策點 2）
-    - 輸出：`state='inferred'`、`method='weekend_window'`，`plan_match` 多一個 `plan_date`（課表原本的日期）。新增 bias code `plan_match_weekend_shift`（low），說明「依據是同一週末＋運動種類＋距離，不是學員確認」
-    - `plan_reconciliation` 保持純函式：新增 `match_weekend_window()`，鄰日資料由呼叫端傳入。三個呼叫端共用一個查詢函式來抓「課表週內的課表與活動」，不各寫一份
+  - **✅ Fu 定案（2026-11-19）**：
+    1. A 適用週六／週日的**所有課表**（`rest` 本來就沒有對應活動；`race` 除外——比賽日期固定，另一天的跑步不可能是那場比賽）
+    2. A **不設距離下限**：只要符合規則就算完成
+    3. A 改標課種（N-28）要加條件：活動距離達到課表距離的 **70%**（環境變數 `RC_PLAN_SHIFT_RELABEL_MIN_RATIO`，預設 0.7）才改標成課表的課種；未達標或課表沒寫距離就不改，照分圈判斷。B 手動確認一律改標
+    4. B 可以連到**任一天**的課表（不限同一週）
+    5. 週六的課表、今天是週日、還沒跑：先顯示「待執行」（`window_pending`），週日過完才算「未執行」
+  - **A｜週末窗口自動配對**：
+    - 規則（全部成立才配對）：①課表在週六或週日，課種不是 `rest`／`race`；②那場活動當天的配對結果是 `none`，而且當天沒有任何運動種類相容的課表（同日配對優先，現有行為不變）；③週末另一天恰好一份相容、未被連結的課表；④那份課表當天沒有任何相容活動；⑤活動當天沒有其他相容的主課（暖身不算）在搶
+    - 輸出：`state='inferred'`、`method='weekend_window'`，`plan_match` 多一個 `plan_date`（課表原本的日期）。新增 bias code `plan_match_weekend_shift`（low）
+    - 配對規則留在 `plan_reconciliation`（純函式 `match_activities()`）；新增唯讀的 `load_match_context()` 抓「日期範圍內＋週末鄰日＋跨日連結」的課表與活動，三個呼叫端共用，不各寫一份
   - **B｜手動跨日連結**：
-    - `set_plan_link()`：日期檢查從「同一天」放寬為「同一課表週」（決策點 4），其餘檢查不變；寫入後對**課表日、活動日、以及原本連結活動的日期**都跑 `resolve_for_dates()`
-    - 精確配對要能跨日找到課表：三個呼叫端改為「當天的課表＋任何日期 `linked_activity_id` 等於這場的課表」；`get_calendar()` 的課表查詢範圍前後各延伸到完整課表週，避免月初、月底切掉連結
-    - 跨日的 `exact` 配對照常讓 N-28 改標課種（學員親自確認過）
-  - **`day_state` 變更**（API 契約，需同步更新 DASHBOARD_TASKS.md）：
-    - 課表日：被別天執行時算 `planned_done`；週末窗口還沒結束時，新增 `window_pending`（決策點 5）
-    - 執行日：那場活動配到別天的課表時，新增 `shifted_done`（前端顯示「挪日完成」），不算 `unplanned_activity`，也不算 `rest_ok`
+    - `set_plan_link()`：拿掉日期檢查，其餘檢查不變；寫入後對**課表日、活動日、原本連結活動的日期**都跑 `resolve_for_dates()`
+    - 精確配對跨日也找得到課表：`linked_activity_id` 等於這場的課表，不論日期都是 `exact`
+    - 跨日的 `exact` 配對照常讓 N-28 改標課種
+  - **`day_state` 變更**（API 契約，同步更新 DASHBOARD_TASKS.md）：
+    - 課表日：課表被別天的活動執行時算 `planned_done`；週末窗口還沒結束時為 `window_pending`
+    - 執行日：自己沒有跑步課表、但有活動配到別天的課表時為 `shifted_done`（前端「挪日完成」）
+    - `/api/calendar` 的 `planned[]` 每份課表多 `executed_by: {activity_id, date, state, method} | null`；活動的 `plan_match` 多 `plan_id`、`plan_date`
     - 完成場次只算在課表日，避免一週算兩次；里程照舊算在實際跑的那天
   - **前端**：
-    - 課表日的膠囊顯示「已在 11/15 完成」；執行日的活動標示「週六課表」
-    - 「這場是課表」的候選改成同一課表週內、還沒被執行、運動種類相容的課表（多份時讓 Fu 選）；取消連結照舊
+    - 課表日：被別天執行的課表顯示「M/D 完成」膠囊；執行日的活動標示「推論為 M/D 的課表」＋「確認」，確認後為「已確認為 M/D 的課表」＋「取消」
+    - 沒配到的跑步多「連到課表…」：候選是同一課表週內、還沒被執行、運動種類相容的課表；另有「其他日期」可選任一天
     - `state.js` 補兩個新 `day_state` 的文字；圖例補說明
-  - [ ] ① Fu 確認上面 5 個決策點，PLAN §1 改為定案
-  - [ ] ② 後端：`plan_reconciliation`（A 的純函式＋單元測試）、共用查詢函式、三個呼叫端、`set_plan_link()`、`data_confidence` bias code、`get_calendar()` 的 `day_state`
-  - [ ] ③ 測試：週六 LSD 週日完成、週日 LSD 週六完成、週六短跑＋週日長跑（同日優先）、另一天有自己的跑步課表（不挪）、距離不足、跨日手動連結與取消、跨週拒絕、月界、窗口還沒結束的 `window_pending`；全部單元測試通過
-  - [ ] ④ 真實 DB：11/14 變 `planned_done`、11/15 變 `shifted_done`；單場明細（MCP `get_session_detail`）帶出週六的課表與低信賴度標記
-  - [ ] ⑤ 前端＋瀏覽器實測（桌機與 390px）：膠囊、當日明細、跨日「這場是課表」、課表週摘要的完成場次；更新 DASHBOARD_TASKS.md 契約
+  - [x] ① Fu 確認決策點（2026-11-19）
+  - [x] ② 後端：`plan_reconciliation`（A 的純函式＋載入器）、三個呼叫端、`set_plan_link()`、`data_confidence` bias code、`get_calendar()` 的 `day_state`
+  - [x] ③ 測試（新增 23 項；全部 1263 項中只有 `test_vdot_engine` 一項失敗，改動前就失敗，與日期有關）：週六課表週日完成、週日課表週六完成、週六短跑＋週日長跑（同日優先）、另一天有自己的相容課表（不挪）、race 不挪、改標的 70% 門檻、跨日手動連結與取消、月界、`window_pending`；全部單元測試通過
+  - [x] ④ 真實 DB（唯讀實測）：11/14 變 `planned_done`、11/15 變 `shifted_done`；單場明細（MCP `get_session_detail`）帶出週六的課表與低信賴度標記
+  - [x] ⑤ 前端＋瀏覽器實測（Playwright，DB 複本：確認／取消、跨日連到 10/30 並重算課種、390px 無橫向捲動、無 console 錯誤）（桌機與 390px）：膠囊、當日明細、跨日「這場是課表」、課表週摘要的完成場次；更新 DASHBOARD_TASKS.md 契約
+  - [ ] ⑥ Fu 本機瀏覽器確認（行事曆 11/14、11/15）

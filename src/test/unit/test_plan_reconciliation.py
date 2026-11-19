@@ -153,3 +153,96 @@ class TestMatchActivityToPlan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --------------------------------------------------------------------------
+# 跨日配對（N-42）：2026-04-18 是週六、04-19 是週日、04-20 是週一
+# --------------------------------------------------------------------------
+
+from src.main.python.services.plan_reconciliation import (  # noqa: E402
+    match_activities,
+    weekend_partner,
+    with_weekend_partners,
+)
+
+SAT, SUN, MON = "2026-04-18", "2026-04-19", "2026-04-20"
+
+
+def _dplan(plan_id, day, workout_type, linked=None):
+    return {**_plan(plan_id, workout_type, linked), "planned_date": day}
+
+
+class TestWeekendPartner(unittest.TestCase):
+    def test_saturday_and_sunday_pair_within_same_week(self):
+        self.assertEqual(weekend_partner(SAT), SUN)
+        self.assertEqual(weekend_partner(SUN), SAT)
+
+    def test_weekday_has_no_partner(self):
+        self.assertIsNone(weekend_partner(MON))
+
+    def test_with_weekend_partners_adds_pair(self):
+        self.assertEqual(with_weekend_partners([SUN, MON]), [SAT, SUN, MON])
+
+
+class TestMatchActivities(unittest.TestCase):
+    def test_saturday_plan_done_on_sunday_is_weekend_window(self):
+        plans = {SAT: [_dplan(1, SAT, "lsd")], SUN: [_dplan(2, SUN, "rest")]}
+        acts = {SUN: [_act(10, "running")]}
+        m = match_activities(acts, plans)[10]
+        self.assertEqual(
+            (m["state"], m["method"], m["plan"]["id"], m["plan_date"]),
+            ("inferred", "weekend_window", 1, SAT),
+        )
+
+    def test_sunday_plan_done_on_saturday(self):
+        plans = {SUN: [_dplan(1, SUN, "easy")]}
+        acts = {SAT: [_act(10, "running")]}
+        self.assertEqual(match_activities(acts, plans)[10]["plan_date"], SUN)
+
+    def test_any_workout_type_except_race_and_rest(self):
+        # Fu 2026-11-19：週末所有課表都適用；race 日期固定不挪
+        for workout_type, expected in (("tempo", "inferred"), ("strength", "none"), ("race", "none")):
+            plans = {SAT: [_dplan(1, SAT, workout_type)]}
+            acts = {SUN: [_act(10, "running")]}
+            self.assertEqual(match_activities(acts, plans)[10]["state"], expected, workout_type)
+        plans = {SAT: [_dplan(1, SAT, "strength")]}
+        acts = {SUN: [_act(10, "strength_training")]}
+        self.assertEqual(match_activities(acts, plans)[10]["method"], "weekend_window")
+
+    def test_same_day_wins_saturday_short_sunday_long(self):
+        plans = {SAT: [_dplan(1, SAT, "lsd")]}
+        acts = {SAT: [_act(10, "running")], SUN: [_act(11, "running")]}
+        result = match_activities(acts, plans)
+        self.assertEqual(result[10]["method"], "date_and_sport")
+        self.assertEqual(result[11]["state"], "none")
+
+    def test_partner_with_own_compatible_plan_does_not_shift(self):
+        # 週日自己有跑步課 → 週日那場配週日的課，週六的課不會被搶走
+        plans = {SAT: [_dplan(1, SAT, "lsd")], SUN: [_dplan(2, SUN, "easy")]}
+        acts = {SUN: [_act(10, "running")]}
+        m = match_activities(acts, plans)[10]
+        self.assertEqual((m["plan"]["id"], m["method"]), (2, "date_and_sport"))
+
+    def test_two_runs_on_partner_day_do_not_shift(self):
+        plans = {SAT: [_dplan(1, SAT, "lsd")]}
+        acts = {SUN: [_act(10, "running"), _act(11, "running")]}
+        result = match_activities(acts, plans)
+        self.assertEqual(result[10]["state"], "none")
+        self.assertEqual(result[11]["state"], "none")
+
+    def test_weekday_never_shifts(self):
+        plans = {"2026-04-17": [_dplan(1, "2026-04-17", "easy")]}
+        acts = {SAT: [_act(10, "running")]}
+        self.assertEqual(match_activities(acts, plans)[10]["state"], "none")
+
+    def test_linked_plan_on_any_date_is_exact(self):
+        # B：學員確認的連結不論日期
+        plans = {MON: [_dplan(1, MON, "tempo", linked=10)]}
+        acts = {"2026-04-22": [_act(10, "running")]}
+        m = match_activities(acts, plans)[10]
+        self.assertEqual((m["state"], m["plan_date"]), ("exact", MON))
+
+    def test_plan_linked_elsewhere_is_not_shift_candidate(self):
+        plans = {SAT: [_dplan(1, SAT, "lsd", linked=99)]}
+        acts = {SUN: [_act(10, "running")]}
+        self.assertEqual(match_activities(acts, plans)[10]["state"], "none")

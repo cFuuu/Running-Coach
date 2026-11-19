@@ -183,3 +183,45 @@ class TestHooks(_DbCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCrossDayPlanType(_DbCase):
+    """N-42：跨日連結一律採課表課種；週末窗口推論需距離達課表 70%。
+
+    2026-04-18 是週六、04-19 是週日。活動距離固定 8.0 km（見 _activity）。
+    """
+
+    def _plan_km(self, day, workout_type, km):
+        pid = self._plan(day, workout_type)
+        self.conn.execute("UPDATE training_plan SET planned_distance_km = ? WHERE id = ?", (km, pid))
+        return pid
+
+    def test_weekend_window_relabels_when_distance_reaches_ratio(self):
+        run = self._activity("2026-04-19T07:00:00")
+        self._plan_km("2026-04-18", "lsd", 10.0)  # 8 / 10 = 80%
+        self.assertEqual(plan_type_for_activity(self.conn, run), "lsd")
+
+    def test_weekend_window_keeps_laps_below_ratio(self):
+        run = self._activity("2026-04-19T07:00:00")
+        self._plan_km("2026-04-18", "lsd", 16.0)  # 8 / 16 = 50%
+        self.assertIsNone(plan_type_for_activity(self.conn, run))
+
+    def test_weekend_window_without_planned_distance_does_not_relabel(self):
+        run = self._activity("2026-04-19T07:00:00")
+        self._plan("2026-04-18", "lsd")
+        self.assertIsNone(plan_type_for_activity(self.conn, run))
+
+    def test_ratio_comes_from_env(self):
+        import os
+        from unittest import mock
+
+        run = self._activity("2026-04-19T07:00:00")
+        self._plan_km("2026-04-18", "lsd", 16.0)
+        with mock.patch.dict(os.environ, {"RC_PLAN_SHIFT_RELABEL_MIN_RATIO": "0.5"}):
+            self.assertEqual(plan_type_for_activity(self.conn, run), "lsd")
+
+    def test_manual_cross_day_link_always_relabels(self):
+        run = self._activity("2026-04-22T07:00:00")
+        pid = self._plan_km("2026-04-20", "tempo", 30.0)
+        self.conn.execute("UPDATE training_plan SET linked_activity_id = ? WHERE id = ?", (run, pid))
+        self.assertEqual(plan_type_for_activity(self.conn, run), "tempo")

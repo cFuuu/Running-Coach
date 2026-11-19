@@ -12,6 +12,8 @@
   2. 當日有生效中的**外部**課表，課種為 easy／tempo／interval／lsd，且
      `plan_reconciliation.match_activity_to_plan` 對該場為 exact／inferred
      → 採課表課種，`workout_type_basis='plan'`
+     （N-42 起也含跨日：學員確認的連結不論日期；週末窗口推論需距離達課表 70%，
+     見 `plan_type_for_activity()`）
   3. 否則採分圈判斷結果，`workout_type_basis='laps'`
 
 不由課表決定的情況：
@@ -29,6 +31,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from typing import Any
 
@@ -37,6 +40,8 @@ from src.main.python.services.activity_types import RUNNING_ACTIVITY_TYPES
 
 # 可由課表決定課種的課表課種。race 刻意不在內（見模組說明）。
 PLAN_DRIVEN_TYPES = frozenset({"easy", "tempo", "interval", "lsd"})
+
+DEFAULT_SHIFT_RELABEL_MIN_RATIO = 0.7
 
 BASIS_PLAN = "plan"
 BASIS_LAPS = "laps"
@@ -56,48 +61,58 @@ def resolve_workout_type(
     return None, None
 
 
+def shift_relabel_min_ratio() -> float:
+    """週末窗口推論的配對，活動距離至少要達課表距離的這個比例才改標課種（N-42）。
+
+    由環境變數 `RC_PLAN_SHIFT_RELABEL_MIN_RATIO` 設定，預設 0.7（Fu 2026-11-19 定）。
+    """
+    raw = os.environ.get("RC_PLAN_SHIFT_RELABEL_MIN_RATIO")
+    if raw is None or not raw.strip():
+        return DEFAULT_SHIFT_RELABEL_MIN_RATIO
+    return float(raw)
+
+
+def _reaches_planned_distance(activity_km: float | None, plan: dict[str, Any]) -> bool:
+    """跨日推論的活動距離是否夠格採用課表課種；課表沒寫距離時無從比較，視為不夠格。"""
+    planned_km = plan.get("planned_distance_km")
+    if not planned_km or not activity_km:
+        return False
+    return activity_km >= planned_km * shift_relabel_min_ratio()
+
+
 def plan_type_for_activity(conn: sqlite3.Connection, activity_id: int) -> str | None:
-    """這場活動當日對應到的外部課表課種；沒有、無法唯一對應、或課種不由課表決定時回 None。"""
+    """這場活動對應到的外部課表課種；沒有、無法唯一對應、或課種不由課表決定時回 None。
+
+    配對與行事曆同一套（`plan_reconciliation.match_activities`），所以學員確認的
+    跨日連結也算（N-42）。週末窗口推論的配對（`weekend_window`）另需活動距離達
+    課表距離 × `shift_relabel_min_ratio()` 才採用課表課種：跳過長距離、改跑短程時，
+    若把短程標成 LSD 會汙染 LSD 統計。
+    """
     row = conn.execute(
-        "SELECT athlete_id, activity_type, date(started_at) AS d, warmup_for_activity_id "
+        "SELECT athlete_id, date(started_at) AS d, distance_km, warmup_for_activity_id "
         "FROM activities WHERE id = ?",
         (activity_id,),
     ).fetchone()
-    if row is None or row["warmup_for_activity_id"] is not None:
+    if row is None or row["warmup_for_activity_id"] is not None or row["d"] is None:
         return None  # 暖身不參與配對
 
-    plans = [
-        dict(p)
-        for p in conn.execute(
-            """
-            SELECT id, workout_type, linked_activity_id
-            FROM training_plan
-            WHERE athlete_id = ? AND planned_date = ? AND is_active = 1
-              AND plan_source = 'external'
-            """,
-            (row["athlete_id"], row["d"]),
-        )
-    ]
-    if not plans:
-        return None
-
-    # 同日候選活動不含暖身：暖身是另存的獨立活動，不該和主課爭同一份課表
-    same_day = [
-        dict(a)
-        for a in conn.execute(
-            """
-            SELECT id, activity_type FROM activities
-            WHERE athlete_id = ? AND date(started_at) = ? AND warmup_for_activity_id IS NULL
-            """,
-            (row["athlete_id"], row["d"]),
-        )
-    ]
-    match = plan_reconciliation.match_activity_to_plan(
-        {"id": activity_id, "activity_type": row["activity_type"]}, plans, same_day
+    activities_by_date, plans_by_date = plan_reconciliation.load_match_context(
+        conn, row["athlete_id"], row["d"], row["d"]
     )
-    if match["state"] not in ("exact", "inferred"):
+    match = plan_reconciliation.match_activities(activities_by_date, plans_by_date).get(
+        activity_id
+    )
+    if match is None or match["state"] not in ("exact", "inferred"):
         return None
-    return match["plan"]["workout_type"]
+    plan = match["plan"]
+    # 自動產生的課表不當課種依據（見模組說明）
+    if plan.get("plan_source") != "external":
+        return None
+    if match["method"] == plan_reconciliation.WEEKEND_WINDOW_METHOD and not (
+        _reaches_planned_distance(row["distance_km"], plan)
+    ):
+        return None
+    return plan["workout_type"]
 
 
 def resolve_for_dates(

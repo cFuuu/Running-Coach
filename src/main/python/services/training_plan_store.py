@@ -34,7 +34,7 @@ import datetime
 import sqlite3
 from typing import Any
 
-from src.main.python.services.plan_reconciliation import is_compatible
+from src.main.python.services.plan_reconciliation import is_compatible, with_weekend_partners
 from src.main.python.services.workout_type_resolution import resolve_for_dates
 
 
@@ -224,9 +224,11 @@ def save_external_workouts(
     """
     created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     new_ids: list[int] = []
+    affected_dates: set[str] = set()
 
     for workout in workouts:
         planned_date = _to_iso_date(workout["planned_date"])
+        affected_dates.add(planned_date)
 
         workout_type = workout["workout_type"]
         if workout_type not in EXTERNAL_WORKOUT_TYPES:
@@ -237,11 +239,14 @@ def save_external_workouts(
 
         superseded_rows = conn.execute(
             """
-            SELECT id FROM training_plan
-            WHERE athlete_id = ? AND planned_date = ? AND is_active = 1
+            SELECT p.id, date(a.started_at) AS linked_date FROM training_plan p
+            LEFT JOIN activities a ON a.id = p.linked_activity_id
+            WHERE p.athlete_id = ? AND p.planned_date = ? AND p.is_active = 1
             """,
             (athlete_id, planned_date),
         ).fetchall()
+        # 被取代的課表若有跨日連結（N-42），那場活動的日期也要重算課種
+        affected_dates.update(r["linked_date"] for r in superseded_rows if r["linked_date"])
 
         cursor = conn.execute(
             """
@@ -285,8 +290,9 @@ def save_external_workouts(
         )
 
     # N-28：課種先看當日外部課表。課表寫入或更新後，重新決定受影響日期上跑步的生效課種
-    # （被取代的課表不再生效，該天會自動退回分圈判斷）。
-    resolve_for_dates(conn, athlete_id, sorted({_to_iso_date(w["planned_date"]) for w in workouts}))
+    # （被取代的課表不再生效，該天會自動退回分圈判斷）。週末鄰日一併重算：
+    # 週六的課表變了，週日那場的週末窗口推論也可能跟著變（N-42）。
+    resolve_for_dates(conn, athlete_id, with_weekend_partners(sorted(affected_dates)))
 
     conn.commit()
     return new_ids
@@ -324,8 +330,7 @@ def set_plan_link(
           與「是別人的」，避免透露其他學員的資料是否存在）
         - 課表 `is_active=1`：已被取代的舊版本不接受新連結
         - 活動存在、屬於這位學員（同上）
-        - 活動日期 `date(started_at)` 等於 `planned_date`（與行事曆
-          `dashboard_queries.get_calendar()` 同一種日期口徑）
+        - ~~活動日期等於 `planned_date`~~：2026-11-19（N-42）Fu 決定可連到任一天的課表
         - 活動不是已併入主課的暖身（`warmup_for_activity_id` 非空）——要連的是主課
         - 運動種類相容（`plan_reconciliation.is_compatible`，與配對規則同一份判斷）
         - 該活動沒有已連結到另一份生效課表：否則兩份課表都會宣稱被同一場執行
@@ -346,6 +351,17 @@ def set_plan_link(
     if not plan["is_active"]:
         raise PlanLinkRejectedError("這份課表已被新版本取代，不能再連結活動")
 
+    # 要重算課種的日期：課表日、新活動日、原本連結的活動日（跨日連結時三者可能不同），
+    # 再加週末鄰日（連結變動會讓鄰日的週末窗口推論跟著變）
+    affected_dates = {plan["planned_date"]}
+    previous = conn.execute(
+        "SELECT a.id, date(a.started_at) AS d FROM training_plan p "
+        "JOIN activities a ON a.id = p.linked_activity_id WHERE p.id = ?",
+        (plan_id,),
+    ).fetchone()
+    if previous is not None:
+        affected_dates.add(previous["d"])
+
     if activity_id is not None:
         activity = conn.execute(
             "SELECT id, activity_type, date(started_at) AS d, warmup_for_activity_id "
@@ -354,10 +370,7 @@ def set_plan_link(
         ).fetchone()
         if activity is None:
             raise PlanLinkNotFoundError(f"找不到活動 id={activity_id}")
-        if activity["d"] != plan["planned_date"]:
-            raise PlanLinkRejectedError(
-                f"活動日期（{activity['d']}）與課表日期（{plan['planned_date']}）不同"
-            )
+        affected_dates.add(activity["d"])
         if activity["warmup_for_activity_id"] is not None:
             raise PlanLinkRejectedError("這場是已併入主課的暖身，請改連結主課")
         if not is_compatible(plan["workout_type"], activity["activity_type"]):
@@ -380,7 +393,9 @@ def set_plan_link(
         (activity_id, plan_id),
     )
     # 配對改變後重算當天生效課種（N-28 課表優先），否則要等課表重寫或同步才會跟上
-    reclassified = resolve_for_dates(conn, athlete_id, [plan["planned_date"]])
+    reclassified = resolve_for_dates(
+        conn, athlete_id, with_weekend_partners(sorted(affected_dates))
+    )
     conn.commit()
     return {
         "plan_id": plan_id,
