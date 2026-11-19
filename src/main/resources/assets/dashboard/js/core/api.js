@@ -21,10 +21,13 @@ export function isOfflineSnapshot() {
   return !!(window.MOCK_API && window.MOCK_API.isOffline);
 }
 
-/** 離線快照的匯出資訊：{ at: 'YYYY-MM-DD HH:MM', today: 'YYYY-MM-DD' }；非離線回 null。 */
+/**
+ * 離線快照的匯出資訊：{ at: 'YYYY-MM-DD HH:MM', today: 'YYYY-MM-DD', homeSince: 'YYYY-MM-DD'|null }；
+ * 非離線回 null。homeSince 是首頁可往前切換的最早日期（匯出時逐日預烘），null＝不提供切換。
+ */
 export function offlineSnapshotInfo() {
   if (!isOfflineSnapshot()) return null;
-  return { at: window.MOCK_API.snapshotAt, today: window.MOCK_API.today };
+  return { at: window.MOCK_API.snapshotAt, today: window.MOCK_API.today, homeSince: window.MOCK_API.homeSince || null };
 }
 
 /**

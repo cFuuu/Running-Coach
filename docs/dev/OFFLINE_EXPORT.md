@@ -77,6 +77,7 @@ base64 會讓檔案多 33%。**只做 ①**，整份 HTML 約 1.3 MB，經過捷
 | `--out` | `output/offline/dashboard_offline.html` | 本機輸出位置 |
 | `--copy-to` | 讀環境變數 `RC_OFFLINE_EXPORT_DIR`；沒設就不複製 | iCloud Drive 裡的目標資料夾。**路徑不寫死在程式碼**，並把 key 加進 `.env.example`（本專案沒有 dotenv 載入器，要在 shell 設定或直接帶參數） |
 | `--detail-months` | `0`（全部） | 只保留近 N 個月的單場明細 |
+| `--home-days` | `90` | 首頁可往前切換的天數（逐日預烘，N-43）；`0`＝離線檔不顯示日期切換。約每 90 天增加 350 KB |
 | `--no-gzip` | 關 | 除錯用，輸出未壓縮的 JSON |
 | `--athlete-id` | 第一位學員 | 同其他 CLI |
 | `--profile-path` | 資料庫同資料夾的 `athlete_profile.md` | 學員檔（賽事名稱來源），與 dashboard server 相同預設 |

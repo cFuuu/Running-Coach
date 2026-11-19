@@ -59,6 +59,14 @@ STYLES = _bpc.STYLES
 DEFAULT_DB = ROOT / "output" / "running_coach.db"
 DEFAULT_OUT = ROOT / "output" / "offline" / "dashboard_offline.html"
 COPY_TO_ENV = "RC_OFFLINE_EXPORT_DIR"
+DEFAULT_HOME_DAYS = 90  # 離線檔首頁可切換回去的天數（N-43）；0＝不提供切換
+HOME_DAY_WINDOW = 30  # 與 views/home.js 的 HOME_KPI_DAYS 一致：切到某天時取「截至那天的近 30 天」
+# 首頁切日期時用到的 Garmin 卡片（views/home.js HOME_GARMIN_KEYS＋HOME_LOAD_GARMIN_KEYS）；
+# 其餘卡片只有趨勢頁會畫，逐日預烘時不帶，避免檔案暴增
+HOME_GARMIN_CARD_KEYS = (
+    "hrv", "sleep", "heart_rate", "training_readiness", "body_battery", "health_status",
+    "training_load", "training_status", "load_focus",
+)
 DEFAULT_KEEP_LONG_KM = 21.0  # 半馬 21.0975 km 以上；--detail-months 時舊場次的長跑仍保留明細
 MODULE_PREFIX = "@rc/js/"
 # 與 app.py 的 DEFAULT_PROFILE_FILENAME 相同語意：學員檔與資料庫放同一個資料夾
@@ -86,6 +94,7 @@ class SnapshotContext:
     span_end: datetime.date          # 行事曆／體感資料涵蓋的訖日
     prev_ranges: tuple[str, ...] = ()  # 趨勢 KPI 前期比較的 custom:起:訖（每個有起日的 range 一個）
     current_vdot: float | None = None  # 首頁跑力卡的 VDOT（/api/overview 的 vdot.race.value.value）
+    home_dates: tuple[datetime.date, ...] = ()  # 首頁可切換的過去日期（不含今天），逐日預烘
 
 
 # 首頁固定用 30d 的請求（views/home.js：loadHomeOverview、loadTodayKpi），與頂列 range 無關
@@ -135,9 +144,33 @@ def snapshot_requests(ctx: SnapshotContext) -> list[str]:
         urls += [f"{endpoint}?range={range_key}" for endpoint in RANGE_ENDPOINTS]
     for prev in ctx.prev_ranges:  # views/trends.js ensurePrevious
         urls += [f"{endpoint}?range={prev}" for endpoint in PREV_ENDPOINTS]
+    urls += home_day_requests(ctx)
     urls.append(vdot_table_request(ctx.current_vdot))  # views/home.js openVdotTable
     urls += [f"/api/sessions/{sid}" for sid in ctx.detail_ids]  # shell/loader.js loadSessionDetail
     return list(dict.fromkeys(urls))
+
+
+def home_day_requests(ctx: SnapshotContext) -> list[str]:
+    """首頁切到過去某天時的請求（views/home.js loadHomeDay、loadTodayKpi），每個可切換日期各三支。"""
+    urls: list[str] = []
+    for day in ctx.home_dates:
+        window = f"custom:{(day - datetime.timedelta(days=HOME_DAY_WINDOW - 1)).isoformat()}:{day.isoformat()}"
+        urls += [
+            f"/api/today?date={day.isoformat()}",
+            f"/api/training-load?range={window}",
+            f"/api/garmin-cards?range={window}",
+        ]
+    return urls
+
+
+def home_dates(today: datetime.date, home_days: int, earliest: str | None) -> tuple[datetime.date, ...]:
+    """今天之前的 home_days 天（不早於資料起日），由舊到新。"""
+    if home_days <= 0:
+        return ()
+    first = today - datetime.timedelta(days=home_days)
+    if earliest:
+        first = max(first, datetime.date.fromisoformat(earliest))
+    return tuple(first + datetime.timedelta(days=i) for i in range((today - first).days))
 
 
 def vdot_table_request(vdot: float | None) -> str:
@@ -249,6 +282,56 @@ def _identity_refs(conn: sqlite3.Connection) -> list[str]:
 # --------------------------------------------------------------------------
 
 
+def _trim_garmin_cards(data: dict) -> dict:
+    """逐日預烘的 Garmin 卡片只留首頁會畫的幾張。"""
+    cards = data.get("cards") or {}
+    return {**data, "cards": {k: v for k, v in cards.items() if k in HOME_GARMIN_CARD_KEYS}}
+
+
+def _pool_home_series(exact: dict[str, dict]) -> dict[str, dict[str, dict]]:
+    """逐日預烘的 custom 區間回應，近 30 天走勢彼此高度重疊（每天只往前一格）。
+
+    把名為 `series`、元素帶 `date` 的清單抽成共用的「資料點池」：每個 (清單路徑, 日期) 只存一份，
+    回應裡的清單換成 `{"$pool": 路徑, "dates": [...]}`，頁面載入程式取用時依日期還原
+    （LOADER_JS 的 restorePool）。同一路徑同一天若在不同回應裡內容不一致就不抽（原樣保留），
+    所以還原後與原回應逐位元相同。回傳池：{路徑: {日期: 資料點}}。
+    """
+    targets = [
+        k for k in exact
+        if k.startswith(("/api/training-load?range=custom:", "/api/garmin-cards?range=custom:"))
+    ]
+
+    def lists(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                sub = f"{path}.{key}" if path else key
+                if key == "series" and isinstance(value, list) and all(
+                    isinstance(i, dict) and isinstance(i.get("date"), str) for i in value
+                ):
+                    yield sub, node, key
+                else:
+                    yield from lists(value, sub)
+
+    pool: dict[str, dict[str, str]] = {}
+    conflict: set[str] = set()
+    for k in targets:
+        for path, node, key in lists(exact[k], k.split("?")[0]):
+            seen = pool.setdefault(path, {})
+            for item in node[key]:
+                text = json.dumps(item, ensure_ascii=False, sort_keys=True)
+                if seen.setdefault(item["date"], text) != text:
+                    conflict.add(path)
+    for k in targets:
+        for path, node, key in list(lists(exact[k], k.split("?")[0])):
+            if path in conflict:
+                continue
+            node[key] = {"$pool": path, "dates": [i["date"] for i in node[key]]}
+    return {
+        path: {d: json.loads(t) for d, t in items.items()}
+        for path, items in pool.items() if path not in conflict
+    }
+
+
 def _compact_records(detail: dict) -> dict:
     """逐秒資料改成欄式 {cols, rows}，頁面載入程式取用時還原成物件陣列。"""
     records = detail.get("records")
@@ -266,6 +349,7 @@ def collect_snapshot(
     profile_path: Path | None = None,
     today: datetime.date | None = None,
     keep_long_km: float = 0.0,
+    home_days: int = 0,
 ) -> tuple[dict, list[str]]:
     """回傳 (快照, 資料庫裡的帳號識別值)。來源資料庫只以唯讀模式開啟。"""
     from fastapi.testclient import TestClient
@@ -359,6 +443,7 @@ def collect_snapshot(
             ctx = dataclasses.replace(
                 ctx, detail_ids=detail_ids, prev_ranges=prev_ranges,
                 current_vdot=current_vdot(home_overview),
+                home_dates=home_dates(today, home_days, earliest),
             )
 
             exact: dict[str, dict] = {}
@@ -366,7 +451,11 @@ def collect_snapshot(
                 data = get(url)
                 if url.startswith("/api/sessions/"):
                     data = _compact_records(data)
+                elif url.startswith("/api/garmin-cards?range=custom:"):
+                    data = _trim_garmin_cards(data)
                 exact[canonical_key(url)] = data
+
+            series_pool = _pool_home_series(exact) if ctx.home_dates else {}
 
             # AI 教練面板的追蹤橫條（N-35／N-36）：追蹤事項與近期建議，離線唯讀
             tracking = get("/api/chat/tracking")["items"]
@@ -383,9 +472,11 @@ def collect_snapshot(
     snapshot = {
         "generated_at": datetime.datetime.now().isoformat(timespec="seconds"),
         "today": today.isoformat(),
+        "home_since": ctx.home_dates[0].isoformat() if ctx.home_dates else None,
         "detail_since": cutoff.isoformat() if cutoff else None,
         "detail_long_km": keep_long_km if cutoff and keep_long_km > 0 else None,
         "exact": exact,
+        "series_pool": series_pool,
         "calendar": spans["calendar"],
         "feels": spans["feels"].get("feels") or [],
         "chat": chat,
@@ -532,11 +623,26 @@ LOADER_JS = r"""
   }
   function offline(what) { return Promise.reject(new Error('離線快照不支援：' + what)); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  // 逐日預烘的走勢清單（見 build_dashboard_offline._pool_home_series）：依日期從資料點池還原
+  function restorePool(node) {
+    if (Array.isArray(node)) { node.forEach(restorePool); return; }
+    if (!node || typeof node !== 'object') return;
+    Object.keys(node).forEach(function (k) {
+      var v = node[k];
+      if (v && typeof v === 'object' && typeof v.$pool === 'string' && Array.isArray(v.dates)) {
+        var pool = (D.series_pool || {})[v.$pool] || {};
+        node[k] = v.dates.map(function (d) { return clone(pool[d]); });
+      } else {
+        restorePool(v);
+      }
+    });
+  }
   function routeNow(raw, body) {
     var r = canon(raw);
     if (body !== undefined) return offline('寫入資料（' + r.path + '）');
     if (Object.prototype.hasOwnProperty.call(D.exact, r.key)) {
       var out = clone(D.exact[r.key]);
+      restorePool(out);
       var pk = out.records && out.records.points;
       if (pk && !Array.isArray(pk)) {
         out.records.points = pk.rows.map(function (row) {
@@ -570,6 +676,7 @@ LOADER_JS = r"""
     isOffline: true,
     snapshotAt: window.__SNAPSHOT_AT__,      // 頁首「最後更新」
     today: window.__SNAPSHOT_TODAY__,        // 前端 todayISO() 的「今天」＝匯出日期
+    homeSince: window.__SNAPSHOT_HOME_SINCE__, // 首頁可切換的最早日期；null＝沒有預烘、不顯示切換
     request: function (raw, body) { return ready.then(function () { return routeNow(raw, body); }); },
     // AI 教練：只能唯讀瀏覽快照裡的對話（含分析近況）、追蹤事項與近期建議，不能發問、刪除或跑分析
     chatRequest: function (path, options) {
@@ -616,7 +723,8 @@ def build_page(snapshot: dict, snapshot_at: str, use_gzip: bool = True) -> tuple
 
     tail = (
         f"<script>window.__SNAPSHOT_AT__ = {json.dumps(snapshot_at)};\n"
-        f"window.__SNAPSHOT_TODAY__ = {json.dumps(snapshot['today'])};\n{data_js}</script>\n"
+        f"window.__SNAPSHOT_TODAY__ = {json.dumps(snapshot['today'])};\n"
+        f"window.__SNAPSHOT_HOME_SINCE__ = {json.dumps(snapshot.get('home_since'))};\n{data_js}</script>\n"
         f"  <script>{LOADER_JS}</script>\n"
         f"  <script type=\"importmap\">{_importmap(sources)}</script>\n"
         f"  <script type=\"module\">import '{MODULE_PREFIX}{_bpc._key(ENTRY)}';</script>"
@@ -646,10 +754,12 @@ def build(
     today: datetime.date | None = None,
     also_txt: bool = False,
     keep_long_km: float = 0.0,
+    home_days: int = 0,
 ) -> Path:
     if copy_to is not None and not copy_to.is_dir():
         raise SystemExit(f"--copy-to 指定的資料夾不存在：{copy_to}")
-    snapshot, identity_refs = collect_snapshot(db_path, detail_months, athlete_id, profile_path, today, keep_long_km)
+    snapshot, identity_refs = collect_snapshot(
+        db_path, detail_months, athlete_id, profile_path, today, keep_long_km, home_days)
     snapshot_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     html, snapshot_json, page_text = build_page(snapshot, snapshot_at, use_gzip)
     security_scan(snapshot_json, page_text, identity_refs)
@@ -684,6 +794,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--keep-long-km", type=float, default=DEFAULT_KEEP_LONG_KM,
                         help="搭配 --detail-months：更早的場次中，距離達這個公里數以上的長跑仍保留明細"
                              f"（預設 {DEFAULT_KEEP_LONG_KM:g}，0＝不保留）")
+    parser.add_argument("--home-days", type=int, default=DEFAULT_HOME_DAYS,
+                        help="首頁可往前切換的天數（逐日預烘，N-43）；0＝離線檔不提供切換"
+                             f"（預設 {DEFAULT_HOME_DAYS}）")
     parser.add_argument("--no-gzip", action="store_true", help="快照不壓縮（除錯用）")
     parser.add_argument("--athlete-id", type=int, default=None, help="學員 ID（預設第一位）")
     parser.add_argument("--profile-path", type=Path, default=None,
@@ -691,12 +804,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.detail_months < 0:
         parser.error("--detail-months 不可為負數")
+    if args.home_days < 0:
+        parser.error("--home-days 不可為負數")
     if args.dated:
         args.out = args.out.with_stem(f"{args.out.stem}_{datetime.date.today().isoformat()}")
     try:
         out = build(args.db_path, args.out, args.detail_months, not args.no_gzip,
                     args.athlete_id, args.copy_to, args.profile_path, also_txt=args.txt,
-                    keep_long_km=args.keep_long_km)
+                    keep_long_km=args.keep_long_km, home_days=args.home_days)
     except SecurityScanError as exc:
         print(str(exc), file=sys.stderr)
         return 2

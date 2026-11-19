@@ -327,8 +327,53 @@ class TestCli(BuildDashboardOfflineTestCase):
                 self.assertIn(f"{endpoint}?range={prev}", exact)
         self.assertGreaterEqual(expected, 4)
 
+    def test_home_days_bakes_past_dates(self):
+        """N-43：--home-days 逐日預烘首頁切日期的三支請求，並記下可切換的最早日期。"""
+        html = self.build(home_days=3)
+        snap = _read_snapshot(html)
+        self.assertEqual(snap["home_since"], "2026-03-07")
+        self.assertIn('window.__SNAPSHOT_HOME_SINCE__ = "2026-03-07";', html)
+        exact = snap["exact"]
+        for day, start in (("2026-03-07", "2026-02-06"), ("2026-03-09", "2026-02-08")):
+            window = f"custom:{start}:{day}"
+            self.assertIn(f"/api/today?date={day}", exact)
+            self.assertIn(f"/api/training-load?range={window}", exact)
+            cards = exact[f"/api/garmin-cards?range={window}"]["cards"]
+            self.assertLessEqual(set(cards), set(offline.HOME_GARMIN_CARD_KEYS))
+        self.assertNotIn("/api/today?date=2026-03-10", exact)  # 今天不用另烘
+
+    def test_home_days_zero_disables_switching(self):
+        html = self.build(home_days=0)
+        self.assertIn("window.__SNAPSHOT_HOME_SINCE__ = null;", html)
+        self.assertIsNone(_read_snapshot(html)["home_since"])
+
+    def test_pooled_series_restore_to_original(self):
+        """逐日預烘的走勢清單抽成資料點池後，依日期還原要與原回應完全相同。"""
+        exact = {
+            "/api/training-load?range=custom:a:b": {"series": [{"date": "d1", "v": 1}, {"date": "d2", "v": 2}]},
+            "/api/training-load?range=custom:c:d": {"series": [{"date": "d2", "v": 2}, {"date": "d3", "v": 3}]},
+            # 同一天內容不同 → 該路徑不抽，原樣保留
+            "/api/garmin-cards?range=custom:a:b": {"cards": {"x": {"series": [{"date": "d1", "v": 1}]}}},
+            "/api/garmin-cards?range=custom:c:d": {"cards": {"x": {"series": [{"date": "d1", "v": 9}]}}},
+        }
+        original = json.loads(json.dumps(exact))
+        pool = offline._pool_home_series(exact)
+        self.assertEqual(exact["/api/training-load?range=custom:a:b"]["series"],
+                         {"$pool": "/api/training-load.series", "dates": ["d1", "d2"]})
+        for key in ("/api/training-load?range=custom:a:b", "/api/training-load?range=custom:c:d"):
+            node = exact[key]["series"]
+            restored = [pool[node["$pool"]][d] for d in node["dates"]]
+            self.assertEqual(restored, original[key]["series"])
+        self.assertEqual(exact["/api/garmin-cards?range=custom:c:d"], original["/api/garmin-cards?range=custom:c:d"])
+
 
 class TestHelpers(unittest.TestCase):
+    def test_home_dates(self):
+        d = offline.home_dates(FIXTURE_TODAY, 3, None)
+        self.assertEqual([x.isoformat() for x in d], ["2026-03-07", "2026-03-08", "2026-03-09"])
+        self.assertEqual(len(offline.home_dates(FIXTURE_TODAY, 90, "2026-03-01")), 9)  # 不早於資料起日
+        self.assertEqual(offline.home_dates(FIXTURE_TODAY, 0, None), ())
+
     def test_canonical_key_drops_athlete_id_and_decodes(self):
         self.assertEqual(
             offline.canonical_key("/api/overview?range=custom%3A2026-01-01%3A2026-02-01&athlete_id=3"),

@@ -14,7 +14,7 @@
 
 import * as C from '../charts.js';
 import { state, WORKOUT_TYPE_LABEL, ACTIVITY_TYPE_LABEL, DAY_STATE_LABEL, CONFIDENCE_LABEL, HRV_STATUS_LABEL } from '../core/state.js';
-import { api, apiSend, isOfflineSnapshot } from '../core/api.js';
+import { api, apiSend, isOfflineSnapshot, offlineSnapshotInfo } from '../core/api.js';
 import { $, clear, h, showLoading, showError, showUnavailable, bindDropdown } from '../core/dom.js';
 import { confBadge, kpiCard, infoTip, closeInfoPopover, infoPopoverState, hrvStatusMark, tipSection } from '../core/facts.js';
 import { addDaysISO, todayISO, dowLabel, shortPlanNote, warmupsByMain, warmupLabel, raceDisplayName, displayDate } from '../core/format.js';
@@ -1469,7 +1469,7 @@ export function loadToday() {
 //
 // 「學員檔案／訓練負荷／體能狀態」可切到過去任一天，資料由 /api/today?date= 與
 // custom 區間當場計算，不另存。「當週課表／跑力綜覽／近期活動」維持真正的今天。
-// 所選日期只放記憶體，重新整理後回到今天。離線快照沒有其他日期的資料，不顯示切換。
+// 所選日期只放記憶體，重新整理後回到今天。離線快照只含匯出時預烘的近 N 天（N-43），更早的日期不可選。
 
 /** 首頁目前看的那一天的 /api/today（看今天時就是 state.today）。 */
 function homeDay() {
@@ -1483,7 +1483,11 @@ function isPastHomeDate() {
 /** 可切換的最早日期：/api/meta 的整體資料起日（meta 未到時不設下限）。 */
 function homeDateMin() {
   var bounds = state.meta && state.meta.data_bounds;
-  return (bounds && bounds.earliest_date) || null;
+  var min = (bounds && bounds.earliest_date) || null;
+  // 離線快照只預烘了近 N 天（匯出時 --home-days），更早的日期沒有資料
+  var offline = offlineSnapshotInfo();
+  if (offline && offline.homeSince && (!min || offline.homeSince > min)) min = offline.homeSince;
+  return min;
 }
 
 function homeDateLabel(iso) {
@@ -1552,7 +1556,9 @@ function renderHomeDateHints() {
  * （.cal-month-*，2026-11-10 Fu）；標題列不放「回到今天」，回到今天用面板底部的「今日」。
  */
 function renderHomeDateNav() {
-  if (isOfflineSnapshot()) return;
+  // 離線快照沒預烘過去日期（--home-days 0）時不顯示切換
+  var offline = offlineSnapshotInfo();
+  if (offline && !offline.homeSince) return;
   var heading = $('h-today');
   if (!heading) return;
   var nav = heading.querySelector('.home-date-nav');
