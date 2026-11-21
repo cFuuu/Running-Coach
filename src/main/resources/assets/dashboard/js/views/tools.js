@@ -30,6 +30,10 @@ var RACE_DISTANCES = [
   { km: 42.195, label: '全馬', note: '42.195 km' }
 ];
 
+// 完成時間的「自訂距離」：下拉最後一項；上限只擋明顯打錯的值（如 4219）
+var CUSTOM_KM_MAX = 1000;
+var CUSTOM_KM_STORAGE_KEY = 'rc-tools-custom-km';
+
 var WARMUP_TRACK_M = 300;
 var TRACK_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8].map(function (lane) {
   return { meters: laneLengthM(lane), label: '第 ' + lane + ' 道' };
@@ -98,8 +102,8 @@ function syncFields(editing) {
  * 全空＝清空所有欄位；格式錯誤（秒 ≥ 60 等）只標紅框，不動其他欄位。
  * toTotal／fromTotal 在每次換算時才呼叫，所以可以讀「目前單位」這類會變的狀態。
  * @param {Object} clock clockField() 的回傳值
- * @param {function} toTotal 每公里秒數 → 這一欄的總秒數
- * @param {function} fromTotal 這一欄的總秒數 → 每公里秒數
+ * @param {function} toTotal 每公里秒數 → 這一欄的總秒數（回 null＝清空這一欄）
+ * @param {function} fromTotal 這一欄的總秒數 → 每公里秒數（回 null＝不連動）
  */
 function bindClock(clock, toTotal, fromTotal) {
   var field = {
@@ -119,7 +123,9 @@ function bindClock(clock, toTotal, fromTotal) {
       clock.setInvalid(true);
     } else {
       clock.setInvalid(false);
-      setSpeed(fromTotal(total), clock.node);
+      // fromTotal 回 null＝這一欄暫時換算不了（例如自訂距離還沒填），不動其他欄位
+      var s = fromTotal(total);
+      if (s !== null) setSpeed(s, clock.node);
     }
   });
   clock.onBlur(function () {
@@ -406,21 +412,72 @@ function distanceOptionText(d) {
   return d.label + (d.note ? '（' + d.note + '）' : '');
 }
 
+/** 讀上次的自訂距離；localStorage 不可用或內容不合法一律當作沒有。 */
+function loadCustomKm() {
+  try {
+    var raw = localStorage.getItem(CUSTOM_KM_STORAGE_KEY);
+    var n = raw === null ? NaN : parseDecimal(raw);
+    return n > 0 && n <= CUSTOM_KM_MAX ? raw : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function saveCustomKm(raw) {
+  try { localStorage.setItem(CUSTOM_KM_STORAGE_KEY, raw); } catch (e) { /* 存不了就算了，不影響換算 */ }
+}
+
 function buildFinishPanel() {
   var p = panel('finish', '完成時間');
+  var customIndex = RACE_DISTANCES.length;
   var defaultIndex = RACE_DISTANCES.map(function (d) { return d.km; }).indexOf(tools.finishKm);
-  p.body.appendChild(selectField('距離', RACE_DISTANCES.map(distanceOptionText), defaultIndex,
+
+  // 自訂距離輸入列：只在下拉選「自訂距離」時顯示
+  var kmInput = h('input', 'tools-input');
+  kmInput.type = 'text';
+  kmInput.inputMode = 'decimal';
+  kmInput.autocomplete = 'off';
+  kmInput.spellcheck = false;
+  kmInput.placeholder = '15';
+  kmInput.value = loadCustomKm();
+  kmInput.setAttribute('aria-label', '自訂距離（公里）');
+  var kmRow = inputRow(kmInput, 'km').row;
+  kmRow.hidden = true;
+
+  // 依輸入欄更新 finishKm；空白或不合法＝null（完成時間欄清空、也不反推配速）
+  function applyCustomKm() {
+    var raw = kmInput.value.trim();
+    var n = raw === '' ? NaN : parseDecimal(raw);
+    var ok = n > 0 && n <= CUSTOM_KM_MAX;
+    kmInput.classList.toggle('is-invalid', raw !== '' && !ok);
+    tools.finishKm = ok ? n : null;
+    if (ok) saveCustomKm(raw);
+    syncFields(null);
+  }
+  kmInput.addEventListener('input', applyCustomKm);
+
+  p.body.appendChild(selectField('距離',
+    RACE_DISTANCES.map(distanceOptionText).concat(['自訂距離']), defaultIndex,
     function (i) {
-      tools.finishKm = RACE_DISTANCES[i].km;
-      syncFields(null);
+      var custom = i === customIndex;
+      kmRow.hidden = !custom;
+      if (custom) {
+        applyCustomKm();
+        kmInput.focus();
+      } else {
+        kmInput.classList.remove('is-invalid');
+        tools.finishKm = RACE_DISTANCES[i].km;
+        syncFields(null);
+      }
     }));
+  p.body.appendChild(kmRow);
   p.body.appendChild(bindClock(
     clockField({
       parts: ['h', 'm', 's'], ariaLabel: '完成時間', blankLeadingZero: true,
       placeholders: ['0', '00', '00'], plainUnitSec: 60, size: 'lg'
     }),
-    function (s) { return s * tools.finishKm; },
-    function (t) { return t / tools.finishKm; }
+    function (s) { return tools.finishKm === null ? null : s * tools.finishKm; },
+    function (t) { return tools.finishKm === null ? null : t / tools.finishKm; }
   ));
   return p.sec;
 }
