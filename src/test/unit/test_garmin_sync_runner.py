@@ -232,6 +232,8 @@ CREATE TABLE daily_wellness (
     readiness_level TEXT, readiness_feedback_short TEXT,
     readiness_sleep_feedback TEXT, readiness_recovery_feedback TEXT, readiness_hrv_feedback TEXT,
     readiness_load_feedback TEXT, readiness_sleep_history_feedback TEXT, readiness_stress_feedback TEXT,
+    readiness_latest_score INTEGER, readiness_latest_level TEXT, readiness_latest_context TEXT,
+    readiness_latest_timestamp_local TEXT, recovery_time_latest_hours REAL,
     sleep_start_local TEXT, sleep_end_local TEXT,
     respiration_sleep_avg REAL, respiration_low REAL, respiration_high REAL,
     spo2_lowest REAL, spo2_latest REAL,
@@ -1207,6 +1209,38 @@ class TestSelectReadinessSnapshot(unittest.TestCase):
 
     def test_empty_list_returns_empty_dict(self):
         self.assertEqual(runner._select_readiness_snapshot([]), {})
+
+
+class TestLatestReadinessSnapshot(unittest.TestCase):
+    """N-44：另存當日最新一筆快照，對齊 Garmin 手錶顯示（實測 2026-11-28 的四筆）。"""
+
+    SNAPSHOTS = [
+        {"timestampLocal": "2026-11-28T19:48:33.0", "inputContext": "AFTER_POST_EXERCISE_RESET",
+         "score": 25, "level": "LOW", "recoveryTime": 2131},
+        {"timestampLocal": "2026-11-28T14:11:58.0", "inputContext": "AFTER_WAKEUP_RESET",
+         "score": 53, "level": "MODERATE", "recoveryTime": 1},
+        {"timestampLocal": "2026-11-28T10:54:26.0", "inputContext": "AFTER_WAKEUP_RESET",
+         "score": 54, "level": "MODERATE", "recoveryTime": 1},
+        {"timestampLocal": "2026-11-28T09:42:23.0", "inputContext": "UPDATE_REALTIME_VARIABLES",
+         "score": 45, "level": "LOW", "recoveryTime": 0},
+    ]
+
+    def test_picks_max_timestamp_regardless_of_order(self):
+        shuffled = list(reversed(self.SNAPSHOTS))
+        self.assertEqual(runner._select_latest_readiness_snapshot(shuffled)["score"], 25)
+
+    def test_empty_list_returns_empty_dict(self):
+        self.assertEqual(runner._select_latest_readiness_snapshot([]), {})
+
+    def test_normalize_keeps_wakeup_score_and_adds_latest(self):
+        row = runner.normalize_wellness({"date": "2026-11-28", "training_readiness": self.SNAPSHOTS})
+        # 決策用的分數仍是起床那筆
+        self.assertEqual((row["training_readiness_score"], row["recovery_time_hours"]), (53, 1 / 60))
+        self.assertEqual(
+            (row["readiness_latest_score"], row["readiness_latest_level"],
+             row["readiness_latest_context"], row["readiness_latest_timestamp_local"]),
+            (25, "LOW", "AFTER_POST_EXERCISE_RESET", "2026-11-28T19:48:33.0"))
+        self.assertAlmostEqual(row["recovery_time_latest_hours"], 2131 / 60)
 
 
 class TestNormalizeWellnessNewFields(unittest.TestCase):

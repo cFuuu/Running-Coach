@@ -118,6 +118,23 @@ class TestGetGarminCards(unittest.TestCase):
         self.assertEqual(card["sleep_history_feedback"], "MODERATE")
         self.assertEqual(card["stress_feedback"], "GOOD")
 
+    def test_training_readiness_card_carries_latest_snapshot(self):
+        """N-44：卡片同時帶起床分數與當日最新一筆（Garmin 手錶顯示的「目前」）。"""
+        self.conn.execute(
+            "UPDATE daily_wellness SET training_readiness_score = 53, "
+            "readiness_timestamp_local = '2026-10-21T08:05:00.0', "
+            "readiness_latest_score = 25, readiness_latest_level = 'LOW', "
+            "readiness_latest_context = 'AFTER_POST_EXERCISE_RESET', "
+            "readiness_latest_timestamp_local = '2026-10-21T19:48:33.0', "
+            "recovery_time_latest_hours = 35.5 WHERE date = '2026-10-21'")
+        card = garmin_cards.get_garmin_cards(self.conn, 1, "7d")["cards"]["training_readiness"]
+        self.assertEqual(card["score"], 53)
+        self.assertEqual(card["timestamp_local"], "2026-10-21T08:05:00.0")
+        self.assertEqual(
+            (card["latest_score"], card["latest_level"], card["latest_context"],
+             card["latest_timestamp_local"], card["latest_recovery_time_hours"]),
+            (25, "LOW", "AFTER_POST_EXERCISE_RESET", "2026-10-21T19:48:33.0", 35.5))
+
     def test_training_status_strips_variant_suffix_and_uses_garmin_since(self):
         """PRODUCTIVE_3 → PRODUCTIVE；起始日用 Garmin 給的，即使早於 7d 區間。"""
         ts = self.cards["training_status"]

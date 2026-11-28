@@ -43,6 +43,7 @@
 | 🟡 | [排程器強度分配改 Daniels 百分比](#daniels-split) | 現為「非 LSD 量的 35%」，與 N-6 定案不符 | 宜與 N-12 一併處理 |
 | 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 Fu 本機瀏覽器確認 |
 | 🟡 | [N-43 離線快照可切換首頁日期](#n-43) | 逐日預烘近 90 天（`--home-days`），2026-11-19 已完成 | 剩 iPhone 開離線檔實測 |
+| 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 Fu 本機確認；同日多筆起床快照取哪筆待定 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39) | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
 | ⚪ | [1B-6 Strava 備援層](#1b-6) | token 過期 vs 結構性失效的判斷；Strava OAuth | 低優先 |
@@ -1507,3 +1508,11 @@
   - [x] ③ 測試：`test_build_dashboard_offline.py` 新增逐日預烘、`--home-days 0`、資料點池還原與 `home_dates` 四項；全檔 31 項通過。另以真實資料庫匯出，並比對全部預烘回應還原後與原回應 0 筆不一致。
   - [x] ④ 容量（真實資料庫，無 `--detail-months`）：關閉 3058 KB → 90 天 3407 KB（+349 KB）。
   - [ ] ⑤ 實測：Playwright 擋 `file:` 協定、本機起 server 被權限拒絕，瀏覽器端的離線檔實測沒做。請 Fu 在 iPhone 開新匯出的離線檔：切前一天／日曆選日期，確認數字隨日期變動、最早只能到 90 天前、當週課表與體感跟著切。
+- <a id="n-44"></a>**✅ N-44 訓練完備程度另存當日最新快照（2026-11-29 Fu 提出並定案，同日完成；剩 Fu 本機確認）**：11/28 17:00 跑完 25K 後，Dashboard 的訓練完備程度與 Garmin 不同，恢復時間顯示 `<1 hr`。原因：同步只存起床那筆快照（缺陷 C 的決策），Garmin 手錶顯示的是當日最新一筆。實測 11/28 四筆快照：09:42 即時 45、10:54 起床 54、14:11 起床 53（恢復 1 分鐘，被採用）、19:48 運動後 25（恢復 2131 分鐘≈35.5 hr，即手錶顯示值）。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-29。
+  - [x] ① 後端：`daily_wellness` 新增 `readiness_latest_score`／`readiness_latest_level`／`readiness_latest_context`／`readiness_latest_timestamp_local`／`recovery_time_latest_hours`（`schema.sql`＋`db.py` 遷移）；`garmin_sync_runner._select_latest_readiness_snapshot()` 以 `timestampLocal` 最大者為準，不依賴回傳順序。起床那筆與既有欄位不變。
+  - [x] ② `/api/garmin-cards` 的 `training_readiness` 卡多帶 `timestamp_local`、`latest_score`、`latest_level`、`latest_context`、`latest_timestamp_local`、`latest_recovery_time_hours`。
+  - [x] ③ 前端 `views/garmin.js`：最新一筆與起床那筆不同時，儀表下多一行「目前 25 低・恢復 36 hr・19:48 運動後」；儀表與因素清單仍是起床那筆。
+  - [x] ④ 測試：新增 4 項（最新快照選取、空清單、`normalize_wellness` 兩組並存、卡片欄位）；全部 1271 項只有改動前就失敗的 `test_vdot_engine` 一項失敗。真實帳號同步 11/25–11/29，11/28 寫入 25 LOW、35.5 hr；Playwright（390px）卡片顯示正確、無橫向捲動、無 console 錯誤。
+  - [ ] ⑤ Fu 本機確認卡片。
+  - [ ] ⑥ 待定：11/28 有兩筆 `AFTER_WAKEUP_RESET`（10:54、14:11，後者疑似午睡），現在取回傳順序中的第一筆（較晚的 14:11）。「今天能不能練」應該取當日最早那筆？要不要改請 Fu 決定。
+  - 歷史日期的 `*_latest_*` 欄位為空，只有之後同步到的日子才有值（卡片只顯示最新一天，不影響）；要回填舊資料需重抓，暫不做。

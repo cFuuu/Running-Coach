@@ -75,6 +75,12 @@ _COLUMN_MIGRATIONS: list[tuple[str, str, str]] = [
     ("daily_wellness", "readiness_load_feedback", "TEXT"),
     ("daily_wellness", "readiness_sleep_history_feedback", "TEXT"),
     ("daily_wellness", "readiness_stress_feedback", "TEXT"),
+    # 2026-11-29（N-44）：當日最新一筆 Training Readiness 快照（見 schema.sql 註解）
+    ("daily_wellness", "readiness_latest_score", "INTEGER"),
+    ("daily_wellness", "readiness_latest_level", "TEXT"),
+    ("daily_wellness", "readiness_latest_context", "TEXT"),
+    ("daily_wellness", "readiness_latest_timestamp_local", "TEXT"),
+    ("daily_wellness", "recovery_time_latest_hours", "REAL"),
     ("daily_wellness", "sleep_start_local", "TEXT"),
     ("daily_wellness", "sleep_end_local", "TEXT"),
     ("daily_wellness", "respiration_sleep_avg", "REAL"),

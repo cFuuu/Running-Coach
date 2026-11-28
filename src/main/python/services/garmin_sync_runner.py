@@ -450,6 +450,19 @@ def _select_readiness_snapshot(readiness_list: list[dict]) -> dict:
     return readiness_list[0]
 
 
+def _select_latest_readiness_snapshot(readiness_list: list[dict]) -> dict:
+    """選出當日最新一筆 Training Readiness 快照（N-44）。
+
+    Garmin 手錶／App 顯示的是最新一筆：跑完步後會多一筆
+    `AFTER_POST_EXERCISE_RESET`，分數下降、恢復時間跳升（實測 2026-11-28：
+    起床 53 分恢復 1 分鐘 → 跑後 19:48 為 25 分、恢復 2131 分鐘）。
+    以 `timestampLocal` 最大者為準，不依賴回傳順序；缺時間戳的快照排最後。
+    """
+    if not readiness_list:
+        return {}
+    return max(readiness_list, key=lambda e: e.get("timestampLocal") or "")
+
+
 def normalize_wellness(raw: dict) -> dict | None:
     """把單日各來源的原始回傳彙整成 `daily_wellness` 表的欄位。
 
@@ -468,6 +481,7 @@ def normalize_wellness(raw: dict) -> dict | None:
     hrv = raw.get("hrv") or {}
     readiness_list = raw.get("training_readiness") or []
     readiness = _select_readiness_snapshot(readiness_list)
+    latest_readiness = _select_latest_readiness_snapshot(readiness_list)
 
     sleep_dto = sleep.get("dailySleepDTO") or {}
     hrv_summary = hrv.get("hrvSummary") or {}
@@ -532,6 +546,16 @@ def normalize_wellness(raw: dict) -> dict | None:
         "readiness_load_feedback": readiness.get("acwrFactorFeedback"),
         "readiness_sleep_history_feedback": readiness.get("sleepHistoryFactorFeedback"),
         "readiness_stress_feedback": readiness.get("stressHistoryFactorFeedback"),
+        # --- 2026-11-29（N-44）：當日最新一筆快照，對齊 Garmin 手錶顯示的「目前」狀態 ---
+        "readiness_latest_score": latest_readiness.get("score"),
+        "readiness_latest_level": latest_readiness.get("level"),
+        "readiness_latest_context": latest_readiness.get("inputContext"),
+        "readiness_latest_timestamp_local": latest_readiness.get("timestampLocal"),
+        "recovery_time_latest_hours": (
+            latest_readiness["recoveryTime"] / _SECONDS_PER_MINUTE
+            if latest_readiness.get("recoveryTime") is not None
+            else None
+        ),
         "sleep_start_local": _local_ms_to_iso(sleep_dto.get("sleepStartTimestampLocal")),
         "sleep_end_local": _local_ms_to_iso(sleep_dto.get("sleepEndTimestampLocal")),
         "respiration_sleep_avg": sleep_dto.get("averageRespirationValue"),

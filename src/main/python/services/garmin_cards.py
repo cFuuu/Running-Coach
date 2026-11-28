@@ -59,6 +59,9 @@ _WELLNESS_COLUMNS = (
     "readiness_sleep_feedback", "readiness_recovery_feedback", "readiness_hrv_feedback",
     "readiness_load_feedback", "readiness_sleep_history_feedback", "readiness_stress_feedback",
     "recovery_time_hours", "acute_load",
+    "readiness_timestamp_local",
+    "readiness_latest_score", "readiness_latest_level", "readiness_latest_context",
+    "readiness_latest_timestamp_local", "recovery_time_latest_hours",
     "sleep_score", "sleep_duration_sec", "sleep_start_local", "sleep_end_local",
     "sleep_deep_sec", "sleep_light_sec", "sleep_rem_sec", "sleep_awake_sec",
     "steps", "steps_goal",
@@ -277,6 +280,12 @@ def get_garmin_cards(
         "load_feedback": "readiness_load_feedback", "acute_load": "acute_load",
         "sleep_history_feedback": "readiness_sleep_history_feedback",
         "stress_feedback": "readiness_stress_feedback",
+        # N-44：起床那筆是決策用的分數；另附當日最新一筆（Garmin 手錶顯示的「目前」狀態）
+        "timestamp_local": "readiness_timestamp_local",
+        "latest_score": "readiness_latest_score", "latest_level": "readiness_latest_level",
+        "latest_context": "readiness_latest_context",
+        "latest_timestamp_local": "readiness_latest_timestamp_local",
+        "latest_recovery_time_hours": "recovery_time_latest_hours",
     })
     if readiness:
         readiness["series"] = _series(w, "training_readiness_score")

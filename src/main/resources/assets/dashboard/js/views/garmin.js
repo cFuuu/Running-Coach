@@ -320,6 +320,29 @@ function readinessFactors(c) {
   return list;
 }
 
+// 快照來源（Garmin inputContext）→ 顯示用的短標籤
+var READINESS_CONTEXT_LABEL = {
+  AFTER_WAKEUP_RESET: '起床', AFTER_POST_EXERCISE_RESET: '運動後', UPDATE_REALTIME_VARIABLES: '即時更新'
+};
+
+/**
+ * N-44：儀表是起床那筆（決策用）；Garmin 手錶顯示的是當日最新一筆。
+ * 兩筆不同時多一行「目前」狀態，讓跑完步後的分數與恢復時間能和手錶對上。
+ */
+function readinessNowLine(c) {
+  if (!present(c.latest_score) || c.latest_timestamp_local === c.timestamp_local) return null;
+  var parts = ['目前 ' + num(c.latest_score) + (c.latest_level ? ' ' + (READINESS_LEVEL_LABEL[c.latest_level] || c.latest_level) : '')];
+  if (present(c.latest_recovery_time_hours)) {
+    parts.push('恢復 ' + recoveryHoursText(c.latest_recovery_time_hours) + ' hr');
+  }
+  var when = (c.latest_timestamp_local || '').slice(11, 16);
+  var ctx = READINESS_CONTEXT_LABEL[c.latest_context];
+  if (when || ctx) parts.push([when, ctx].filter(Boolean).join(' '));
+  var line = h('div', 'gc-center-caption', parts.join('・'));
+  line.title = '儀表為起床時的分數（課表判斷用）；這行是 Garmin 當日最新一筆，與手錶顯示一致';
+  return line;
+}
+
 function renderReadiness(c, body) {
   var gauge = gaugeWithCenter(C.bandArc(c.score, { min: 0, max: 100, bands: READINESS_BANDS }), num(c.score));
   gauge.classList.add('gc-gauge-readiness');
@@ -327,6 +350,8 @@ function renderReadiness(c, body) {
   if (c.level) body.appendChild(h('div', 'gc-center-label', READINESS_LEVEL_LABEL[c.level] || c.level));
   var feedback = READINESS_FEEDBACK_LABEL[c.feedback_short];
   if (feedback) body.appendChild(h('div', 'gc-center-caption', feedback));
+  var now = readinessNowLine(c);
+  if (now) body.appendChild(now);
   var factors = readinessFactors(c);
   if (factors) body.appendChild(factors);
   // 序列的 key 是欄位名 training_readiness_score（見 garmin_cards._series），不是卡片上的 score

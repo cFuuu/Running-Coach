@@ -242,6 +242,15 @@ CREATE TABLE IF NOT EXISTS daily_wellness (
     readiness_load_feedback           TEXT,
     readiness_sleep_history_feedback  TEXT,
     readiness_stress_feedback         TEXT,
+    -- 2026-11-29（N-44）：當日「最新一筆」Training Readiness 快照（timestampLocal 最大者）。
+    -- 上面的分數與因素取起床那筆（決策用）；Garmin 手錶／App 顯示的是最新一筆，
+    -- 跑完步後分數會下降、恢復時間會跳升，故另存一組供卡片顯示「目前」狀態。
+    -- 黑盒衍生值，僅供顯示，不進規則引擎。恢復時間單位為小時（API 原值為分鐘）。
+    readiness_latest_score            INTEGER,
+    readiness_latest_level            TEXT,
+    readiness_latest_context          TEXT,
+    readiness_latest_timestamp_local  TEXT,
+    recovery_time_latest_hours        REAL,
     -- 主睡眠的入睡／起床時間（當地時間 ISO 字串）
     sleep_start_local            TEXT,
     sleep_end_local              TEXT,
