@@ -18,6 +18,7 @@
 | [8. 個人資料存放位置](#8-個人資料存放位置) | `output/` 下的學員檔案與編號慣例 | 穩定 |
 | [9. 擱置的構想](#9-擱置的構想) | 調查過但決定不做的功能與重啟條件 | ⏸️ |
 | [10. AI 教練的寫入權限](#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review) | Dashboard 對話框能寫／不能寫什麼 | ✅ 定案；需定期 review |
+| [11. 部署到 minipc AP server](#11-部署到-minipc-ap-server2026-12-04-定案尚未實作) | Linux＋Docker＋Cloudflare Tunnel；資料正本搬到 server；備份拉回開發機；預留開放他人使用 | ✅ 定案；實作見 [N-45](TODO.md#n-45) |
 
 ## 1. 決策記錄（Decisions Log）
 
@@ -108,6 +109,7 @@
 | **課表可在別天完成：週末窗口自動配對＋任一天手動連結**（2026-11-19／N-42） | ①**自動（A）**：週六或週日的課表（`rest`／`race` 以外），當天沒有相容活動；週末另一天恰好一場相容主課、那天沒有相容課表也沒有別的相容主課在搶時，推論為已執行（`method=weekend_window`，bias `plan_match_weekend_shift`，信賴度 low）。同日配對永遠優先；**不設距離下限**。課種（N-28）只在活動距離 ≥ 課表距離 × `RC_PLAN_SHIFT_RELABEL_MIN_RATIO`（預設 0.7）時改標，課表沒寫距離就不改。②**手動（B）**：`PUT /api/plan/{id}/link` 拿掉日期限制，可連到任一天的課表；跨日確認的連結照常改標課種，寫入後重算課表日、活動日與原連結活動日。③`day_state` 新增 `shifted_done`（執行日自己沒有跑步課表、活動配到別天的課表）與 `window_pending`（週六課表、今天週日、還沒跑）；`planned[]` 附 `executed_by`、活動 `plan_match` 附 `plan_id`／`plan_date`；完成場次算在課表日、里程算在實際跑的那天。④配對規則仍集中在 `plan_reconciliation`，新增唯讀的 `load_match_context()` 給行事曆、單場明細、課種判定三處共用 | 11/14（六）的 LSD 在 11/15（日）跑完，行事曆顯示「未執行」＋「額外訓練」，而且 2026-10-24 開放的手動確認也因日期不同被拒絕。週末挪一天是常態，自動處理；其他挪法由 Fu 手動確認。race 不挪：比賽日期固定。改標要門檻：跳過長距離改跑短程時，若把短程標成 LSD 會汙染 LSD 統計；70% 為 🔴 工程決策（Fu 2026-11-19 定）。完成判斷不設下限：只回答「這份課表有沒有被執行」，執行品質由評估層判斷（2026-09-01 原則） |
 | **離線快照可切換首頁日期：逐日預烘近 90 天**（2026-11-19／N-43） | ①匯出腳本新增 `--home-days`（預設 90，0＝不提供切換），對今天之前每一天預烘首頁切日期的三支請求：`/api/today?date=`、`/api/training-load?range=custom:<日−29>:<日>`、`/api/garmin-cards?range=custom:<日−29>:<日>`；起日不早於資料起日。②逐日的 Garmin 卡片只留首頁會畫的九張（`HOME_GARMIN_CARD_KEYS`，須與 `home.js` 的 `HOME_GARMIN_KEYS`／`HOME_LOAD_GARMIN_KEYS` 同步）。③近 30 天走勢（`series`）彼此只差一天，抽成共用「資料點池」（每個清單路徑＋日期只存一份），頁面載入程式依日期還原；同一天內容不一致的路徑不抽，還原後與原回應逐位元相同。④快照記 `home_since`，前端離線時以它為日期下限；沒預烘（`home_since` 為 null）才隱藏切換。⑤當週課表與體感沿用既有的行事曆／體感整段快照切片，不另烘 | 原本離線檔隱藏切換，Fu 在 iPhone 開離線檔（Files）看不到日期切換（2026-11-19）。90 天是 Fu 定案：以 iPhone 看近期為主，更早的回顧用連線版。實測增量約 +350 KB（3058→3407 KB，無 `--detail-months`）；未做資料點池時為 +931 KB，其中 Garmin 卡片走勢佔大宗。逐日 `/api/today` 只佔約 19 KB（gzip）。剩下的大頭是當日的心率／身體能量 intraday 曲線（約 230 KB gzip），保留以維持與連線版一致 |
 | **訓練完備程度另存當日最新快照**（2026-11-29／N-44） | ①起床那筆（`AFTER_WAKEUP_RESET`）維持為決策用分數，既有欄位語意不變。②另存當日 `timestampLocal` 最大的那筆到 `readiness_latest_*`／`recovery_time_latest_hours`，對齊 Garmin 手錶與 App 的「目前」顯示。③卡片儀表與因素清單仍是起床那筆；兩筆不同時多一行「目前 分數 等級・恢復 X hr・時間 來源」。④最新一筆是 Garmin 黑盒衍生值，只供顯示，不進規則引擎 | 11/28 跑完 25K 後，Dashboard 顯示 53 分、恢復 `<1 hr`，手錶顯示 25 分、恢復約 36 hr（Fu 2026-11-29 提出）。兩者都有用：起床分數回答「今天能不能練」，最新一筆回答「現在恢復得如何」，所以兩個都存、都顯示，而不是改掉起床分數 |
+| **部署到 minipc AP server**（2026-12-04／N-45） | ①x86 minipc 改裝 Linux，以 Docker Compose 執行；開發機只寫程式，不再持有資料正本。②現有 SQLite 整份搬過去，不建新 DB、不換 PostgreSQL。③server 上 AI 聊天改走 API key。④開發機的 MCP 走 Tailscale＋SSH 遠端 stdio。⑤保留 Cloudflare 網域＋Access 對外，先用不機密的專案試跑。⑥不做全碟加密、暫不做正式備份（改為定期拉回開發機）、Access JWT 先不做但預留。細節見 [§11](#11-部署到-minipc-ap-server2026-12-04-定案尚未實作) | Fu 要一台常駐機器跑專案，不必開著開發機；平時從其他網路也要能直接開網頁。SQLite 對單一學員綽綽有餘，換 PostgreSQL 是重大架構變更且多一個要維運的服務；容器裡沒有 Claude Code 登入，所以改走 API key |
 
 ## 2. 專案願景與核心目標
 
@@ -487,6 +489,8 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 **離線 Dashboard 匯出檔**（N-30，2026-10-24 定案）：`output/offline/dashboard_offline.html` 是本機資料庫的唯讀快照，內含健康資料，不含任何帳密或 token。匯出時寫出前會掃描，發現 token、cookie、email 或 `userProfileId` 就中止。這份檔案另外會複製一份到 **Fu 本人的 iCloud Drive**（路徑由 `RC_OFFLINE_EXPORT_DIR` 設定，不寫死在程式碼），供 iPhone 離線閱讀。資料庫仍是唯一的真實來源，匯出檔只是快照，不會再寫回資料庫。流程見 [OFFLINE_EXPORT.md](OFFLINE_EXPORT.md)。
 
+> **搬到 minipc 之後**（[§11](#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)），上表兩份 md 與資料庫的正本都在 server 的資料夾，開發機的 `output/` 只放拉回來的快照與備份，不再寫入。
+
 > 這些 md 是**資料庫就緒前的過渡方案**。Phase 1 資料匯入完成後應遷移進 SQLite，避免同一份資料存在兩處而互相矛盾。
 
 編號慣例：本檔與 TODO.md 用 `P-`（專案層級待確認事項）；`output/athlete_profile.md` 用 `A-`（學員個人層級）。兩組編號各自獨立，不互相延續。
@@ -560,3 +564,118 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 - 白名單在後端強制執行（工具清單），不是靠提示詞要求教練自律；與現行 `READ_ONLY_TOOL_NAMES`／`WRITE_TOOL_NAMES` 同一處維護。
 - `claude -p` 路徑有兩道關：CLI 的 `--allowedTools`／`--disallowedTools`，以及 **MCP server 自己移除白名單外的工具**（`--panel` 留 `PANEL_TOOL_NAMES`、`--read-only` 只留唯讀，2026-11-01 N-38）。後者不可省：CLI 會載入專案與使用者的 settings，裡面的 allow 規則不在本專案控制內。API 路徑則由 `coach_chat.execute_tool` 在程式內拒絕。三處共用同一份清單，不各記一份。
+
+## 11. 部署到 minipc AP server（2026-12-04 定案，尚未實作）
+
+> 實作與勾選清單見 [TODO.md N-45](TODO.md#n-45)；裝機、佈版、還原、重灌的操作步驟日後寫在 `docs/dev/DEPLOY.md`（N-45 ⑥）。Fu 第一次架 server、用 Docker，所以本節把「為什麼這樣做」與容易踩的雷一併寫下。
+
+### 11.1 角色與連線路徑
+
+- **開發機（Windows）**：寫程式、跑測試、開 Claude Code。不再持有資料正本。
+- **AP server（x86 minipc）**：Ubuntu Server LTS，以 Docker Compose 執行 app 與 `cloudflared`。資料庫、兩份學員 md、Garmin token 的正本都在這裡。
+
+| 誰要連 | 路徑 | 誰負責驗證身分 |
+|---|---|---|
+| 瀏覽器（任何網路，不必裝 Tailscale） | Cloudflare 網域 → Tunnel → `cloudflared` 容器 → app | Cloudflare Access（限定 Access group 內的 email） |
+| 瀏覽器（自己的裝置） | Tailscale → app | Tailscale 裝置身分 |
+| 開發機 Claude Code 的 MCP | Tailscale → SSH → `docker compose exec -T` 啟動 MCP server（stdio） | SSH 金鑰 |
+| iPhone 離線檔更新 | Tailscale → 唯讀下載網址 → 存進 iCloud | Tailscale |
+| 維運 SSH | 只開在 `tailscale0` 介面 | SSH 金鑰（關閉密碼登入） |
+
+- app 的 port **不 publish 到 `0.0.0.0`**：只綁 Tailscale IP，`cloudflared` 在同一個 Docker network 內連 app。原因是 Docker 開出的 port 會直接改 iptables，**繞過 `ufw`**，不能靠防火牆擋。
+- 容器內 app 要綁 `0.0.0.0`（否則別的容器連不到）並加 `--no-browser`。「不對外」由上一點保證，不是靠綁 127.0.0.1。
+
+### 11.2 決策
+
+| 項目 | 結論 | 原因 |
+|---|---|---|
+| AI 聊天後端 | `RC_COACH_BACKEND=api`；「AI 分析」按鈕也要能走 API（後端改動，N-45 ③-2） | 容器裡沒有 Claude Code 的登入；伺服器上用 API key 最單純 |
+| 開發機連 MCP | SSH 遠端 stdio，不改 MCP 程式；HTTP transport 等到想從手機 App 直接接 MCP 再評估 | 零程式改動、不多開對外入口；Fu 已有 Tailscale，人在外面也能用 |
+| 資料庫 | 整份搬現有 SQLite，不建新 DB、不換 PostgreSQL；開 WAL＋`busy_timeout`（N-45 ③-1） | 主觀感受、課表、對話等資料抓不回來；20 MB 單一學員遠在 SQLite 能力內。開 WAL 是因為 app、SSH 啟動的 MCP、定時同步三個程式會同時寫入 |
+| 學員 md | 仍是檔案，正本放 server；每週更新課表的流程不變，md 由 Claude 經 SSH 直接改 server 上的檔 | 不必改程式；DB 與 md 在同一處同時更新，不會兩份打架。日後可改成週表格從 DB 產生，md 只留人寫的部分 |
+| Garmin 同步 | 每天 09:00、22:00 各一次，加 0–10 分鐘隨機延遲；手動同步保留；失敗要通知 | 09:00 睡眠／HRV 已算完，22:00 抓當天的跑步；月跑 4–7 次，更頻繁沒有好處，反而增加被反爬蟲盯上的風險 |
+| 離線匯出（iCloud） | 每次同步後在 server 產生；iPhone「更新」自動化經 Tailscale 下載並覆蓋 iCloud 的檔案；「開啟」捷徑只讀 iCloud | Linux 沒有 iCloud 程式。拆成兩個捷徑是因為「取得 URL 內容」一失敗整個捷徑就中斷，開啟不能依賴網路。不用 rclone 寫 iCloud：要定期重做雙重驗證，太脆弱 |
+| 對外連線 | 保留 Cloudflare 網域＋Access；**先用不機密的其他專案試跑** Tunnel 與 Access，驗證後才搬本專案 | Fu 要在沒開 Tailscale 時也能直接開網頁 |
+| Access JWT 驗證 | 現階段不做，但上線當天一定要用手機 4G、未登入實測（見 11.4）；開放他人使用時改為必做（11.5） | 只有 Tunnel 一個入口時，Access 就是唯一防線；JWT 防的是 Access 設錯 |
+| 全碟加密（LUKS） | 不做 | 機器放家中，被偷機率低；外流的 token 與 API key 都可撤銷。代價是每次開機要在機器前輸入密碼，斷電復電後服務會停到有人回家。**LUKS 只能在裝 OS 時決定**，事後要加只能重灌；開放他人使用或 server 搬出家裡時再評估 |
+| 重開機 | 手動；裝 `needrestart`，SSH 登入看到 `*** System restart required ***` 就找時間重開；每月固定檢查一次 | Fu 選擇手動控制 |
+| 套件版本 | Python 套件照 `uv.lock`，Dockerfile 用 `uv sync --frozen`；base image 鎖小版號（≥3.12.16）＋`@sha256:` digest；`cloudflared` 等 image 鎖版本，不用 `latest`；程式沒改也每月重 build 一次拿安全性修補 | 開發機與 server 裝出一模一樣的東西。`garminconnect` 是例外：Garmin 一改反爬蟲機制就要盡快升 |
+| 佈版方式 | **待定**（N-45 ⓪）：開發機 build image 推 GHCR private，或 server 上 `git pull` 後自己 build | 前者回滾快、server 不需要原始碼；後者不用管 registry 帳密與 image 是否公開 |
+
+### 11.3 資料、搬遷與備份
+
+**server 上的資料都在同一個資料夾**（例如 `/srv/running-coach/data/`），用 bind mount 掛進容器：DB、兩份 md、Garmin token、離線匯出檔。容器本身隨時可丟，**沒掛進 volume 的東西重建容器就消失**。
+
+**搬遷**（一次性）：
+1. 開發機停掉 Dashboard 與 MCP，避免搬的過程有寫入。
+2. 用 SQLite 的 online backup（`.backup`）產生一致的副本；**不要直接複製正在使用的 `.db` 檔**。
+3. 副本與兩份 md 經 Tailscale `scp` 到 server，跑 `PRAGMA integrity_check`。
+4. 在容器內做一次 `garmin_auth login`（Fu 親自執行），token 要寫在掛載的資料夾。
+5. 啟動後確認無誤，**server 上的才是正本**。開發機原本的 DB 保留，不刪。
+
+**備份：定期拉回開發機**（Fu 2026-12-04：暫不做正式備份）
+
+| 項目 | 做法 |
+|---|---|
+| 時機 | ①**每週更新課表時順手做**（綁在既有的每週流程上，最不會忘）②每次佈版前 ③會改 schema 的版本上線前一定要做 |
+| 產生 | 在 server 上用 SQLite online backup 產生快照（開了 WAL 之後 `.db` 旁還有 `-wal`／`-shm`，直接複製會拿到不一致的檔） |
+| 拉回 | 快照連同兩份 md 經 Tailscale `scp` 到開發機 `output/backups/YYYY-MM-DD/`（`output/` 已在 `.gitignore`） |
+| 保留 | 最近 8 份，約兩個月 |
+| 檢查 | 拉回後跑 `PRAGMA integrity_check`；每季做一次還原演練（沒還原過的備份等於沒有備份） |
+| 不備份 | Garmin token：失效重新登入就好 |
+
+> ⚠️ **已知風險**：兩次備份之間的資料只存在 minipc 一顆硬碟上；開發機很久沒開、或忘了做，備份就會斷。主觀感受、課表、教練對話這些都抓不回來。日後要補，可改用 Litestream 把每筆變更串流到 Cloudflare R2（前提是 WAL，已在計畫內）。
+
+> ⚠️ **schema 改了回不去**：app 啟動時 `db.py` 會自動 `ALTER TABLE`（含 `DROP COLUMN`）。新版一啟動 schema 就變了，把 image 退回舊版 DB 也不會跟著退，所以佈版前的備份是必要步驟。
+
+### 11.4 資安要點
+
+- **`.dockerignore` 第一天就寫**：`.env`、`output/`、`.git`、`.venv` 不可進 image。image 若推到 registry，必須是 private；build 完用 `docker history` 檢查。
+- `.env` 只放在 server，權限 `600`（Linux 上 `chmod` 才真的有效；CLAUDE.md §5 屆時要改寫）。API key 與 Tunnel token 另存密碼管理器，重灌時從這裡還原。
+- 容器以非 root 使用者執行；資料夾擁有者的 uid 要與容器內一致。
+- 經 Tunnel 進來的請求，來源 IP 都是 `cloudflared` 容器的內網 IP。開 `RC_CHAT_ALLOW_PRIVATE_NETWORK=1` 後 app 這層等於全部放行，**Access 是唯一防線**。
+- `RC_ALLOWED_HOSTS` 要列 Cloudflare 網域與 Tailscale MagicDNS 名稱。
+- Access 規則涵蓋整個 hostname（含 `/api/*`），不加 bypass 規則；session 時間設長（例如 1 個月），前端要看得懂「session 過期拿到登入頁 HTML」的情況。
+- **上線當天的外網檢查**：手機切 4G、不登入，打首頁、`/api/...`、聊天端點，全部要被導到 Access 登入頁。
+- Anthropic Console 設每月花費上限，避免 bug 或被冒用把錢燒掉。
+- 能登入 server 的帳號等同 root（`docker` 群組），server 上只放必要帳號。
+
+### 11.5 預留：將來開放給別人使用
+
+現在不做，但現在的設定不要把路堵死：
+
+- **身分驗證留在 app 前面**（Access），app 不做帳號系統。Access 規則從第一天就用 **Access group**，不寫死單一 email，之後加人只改 group。
+- 開放時 app 從 Access JWT（`Cf-Access-Jwt-Assertion`）取得 email 當身分；驗證的插入點和現有 `client_access.LocalRequestGuard` 放在同一處。
+
+開放前必須完成（屆時另開需求）：
+
+| 項目 | 為什麼 |
+|---|---|
+| Access JWT 驗證改為必做 | 多人時 app 必須知道「這個請求是誰」，也不能只靠 Access 設定正確 |
+| 資料表加學員區隔、email 對應學員 | 目前整個 DB 只有一位學員 |
+| 每人一份 Garmin token | 目前 token 目錄只有一份 |
+| API 花費歸屬與上限 | 別人用聊天會花 Fu 的錢 |
+| 正式備份（Litestream） | 別人的資料不能只靠手動拉回 |
+| 重新評估 LUKS | 存放他人的健康資料 |
+| 隱私告知與同意 | 健康資料屬個資法的特種個資 |
+| review [§10 寫入權限](#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review) | 白名單是照 Fu 一人設計的 |
+| 評估 SQLite 是否仍夠用 | 少數人仍夠；多人同時大量寫入或要拆多台機器時才需要換 |
+
+### 11.6 新手容易踩的雷
+
+| 雷 | 後果 | 對策 |
+|---|---|---|
+| **`docker compose down -v`** | `-v` 會刪掉 volume | 永遠不加 `-v` |
+| 資料寫在容器裡、沒掛 volume | 重建容器資料就消失 | 所有資料都在 11.3 的資料夾 |
+| 改了 `.env` 只做 `restart` | 新的環境變數不生效 | 用 `docker compose up -d` 重建容器 |
+| app 在容器內綁 127.0.0.1 | 服務有跑卻怎樣都連不到 | 容器內綁 `0.0.0.0`，對外由 publish 設定控制 |
+| uid 不一致 | permission denied，或檔案變成 root 擁有 | 固定容器使用者 uid |
+| Ubuntu 用 snap 裝 Docker | 路徑與權限有怪問題 | 用 Docker 官方 apt 套件 |
+| 關 SSH 密碼登入前沒確認金鑰可用；開 `ufw` 前沒放行 SSH | 把自己鎖在門外，只能接螢幕鍵盤救 | 先開另一個視窗確認金鑰登得進去；先 `ufw allow` 再 `ufw enable` |
+| 容器沒設開機自動啟動 | 停電復電後服務沒起來 | `systemctl enable docker`＋`restart: unless-stopped`；BIOS 設斷電復電自動開機 |
+| log 沒設 rotation、舊 image 沒清 | 磁碟塞滿，DB 寫入失敗甚至毀損 | compose 設 `max-size`；定期 `docker image prune`；監控剩餘空間 |
+| 容器沒設時區 | 「今天」差一天 | `TZ=Asia/Taipei` |
+| NTP 沒開 | OAuth 與日期判斷出錯 | `timedatectl` 確認同步 |
+| Garmin login 時 token 沒寫進掛載的資料夾 | 重建容器就要重登，可能觸發 rate limit | `GARMINTOKENS` 指向 volume 內路徑 |
+| Cloudflare 回應逾時（約 100 秒內沒回第一個 byte 就 524） | AI 分析被切斷 | 長時間的請求走 SSE 串流並持續送資料；上線前實測 |
+| 只在 Windows 跑測試 | 檔名大小寫、換行字元在 Linux 才出錯 | 在 Linux 容器內跑一次測試；`.gitattributes` 讓 `*.sh`、Dockerfile 一律 LF |

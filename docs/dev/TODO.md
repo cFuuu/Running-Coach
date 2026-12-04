@@ -44,6 +44,7 @@
 | 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 Fu 本機瀏覽器確認 |
 | 🟡 | [N-43 離線快照可切換首頁日期](#n-43) | 逐日預烘近 90 天（`--home-days`），2026-11-19 已完成 | 剩 iPhone 開離線檔實測 |
 | 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 Fu 本機確認；同日多筆起床快照取哪筆待定 |
+| 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 Fu 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 Fu 執行 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39) | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
 | ⚪ | [1B-6 Strava 備援層](#1b-6) | token 過期 vs 結構性失效的判斷；Strava OAuth | 低優先 |
@@ -64,6 +65,7 @@
 | 項目 | 內容 |
 |---|---|
 | [iPhone 真機驗收](#n-30) | N-30 ④ 開啟 iCloud 雲碟並改捷徑、⑤ 真機開離線檔；[N-40](#n-40) 首頁切換日期、[N-41](#n-41) VDOT 對照表大視窗（底部滑出、安全區）；一併驗 N-32 地圖、N-37「分享…」存相簿、[手機實機測試](#mobile-test) |
+| [N-45 部署](#n-45) | minipc 裝機、網域轉 Cloudflare、用不機密專案試跑 Tunnel／Access、容器內 `garmin_auth login`、iPhone「更新」自動化、Anthropic 花費上限 |
 | [N-31 GitHub 殘留清理](#n-31) | 關閉／重開 PR #22 並聯絡 Support 清快取；另一台電腦重新 clone；全域 email 改 noreply |
 | [N-38 資安確認](#n-38) | 瀏覽器能否被公開網頁存取 127.0.0.1；`settings.local.json` 的 sync allow 規則去留；用主機名稱連線時設 `RC_ALLOWED_HOSTS` |
 | [N-32 路線目視比對](#n-32) | 與 Garmin Connect 網頁逐場比對路線形狀 |
@@ -1516,3 +1518,42 @@
   - [ ] ⑤ Fu 本機確認卡片。
   - [ ] ⑥ 待定：11/28 有兩筆 `AFTER_WAKEUP_RESET`（10:54、14:11，後者疑似午睡），現在取回傳順序中的第一筆（較晚的 14:11）。「今天能不能練」應該取當日最早那筆？要不要改請 Fu 決定。
   - 歷史日期的 `*_latest_*` 欄位為空，只有之後同步到的日子才有值（卡片只顯示最新一天，不影響）；要回填舊資料需重抓，暫不做。
+
+- <a id="n-45"></a>**🟡 N-45 部署到 minipc AP server（2026-12-04 Fu 提出並定案，尚未實作）**：x86 minipc 改裝 Linux 當常駐 server，以 Docker 執行；開發機只寫程式，佈版後丟到 server；經 Cloudflare 網域從網際網路連線。決策、架構、備份與踩雷清單見 [PLAN.md §11](PLAN.md#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)。標 **Fu** 的項目要 Fu 親自執行。
+  - ⓪ 待決定
+    - [ ] 佈版方式：開發機 build 推 GHCR private image，或 server 上 `git pull` 後 build（PLAN §11.2）。
+  - ① 主機（**Fu**，照 DEPLOY.md 操作）
+    - [ ] 安裝 Ubuntu Server LTS（不做 LUKS）；BIOS 設斷電復電自動開機、關休眠；路由器 DHCP 保留固定 IP。
+    - [ ] SSH 金鑰登入、關閉密碼與 root 登入（先另開視窗確認金鑰可用）；`ufw` 預設拒絕連入，SSH 只開 `tailscale0`。
+    - [ ] 安裝 Tailscale、Docker 官方 apt 套件（不用 snap）；`systemctl enable docker`。
+    - [ ] `unattended-upgrades`＋`needrestart`；確認 NTP 同步。
+  - ② Cloudflare 試跑（**Fu**，用不機密的其他專案）
+    - [ ] 網域 nameserver 轉到 Cloudflare。
+    - [ ] `cloudflared` 容器＋Tunnel；Access 用 Access group 設規則；Tunnel token 存密碼管理器。
+    - [ ] 手機 4G 未登入實測：首頁與 API 路徑都被導到登入頁。
+    - [ ] 實測 SSE 串流會不會被緩衝、長請求會不會 524。
+  - ③ 後端改動（**先寫細部計畫給 Fu 確認再動手**）
+    - [ ] ③-1 SQLite 開 `journal_mode=WAL`＋`busy_timeout`（app、MCP、定時同步會同時寫入）。
+    - [ ] ③-2 「AI 分析」按鈕可走 API 路徑（目前固定 `claude -p`）。
+    - [ ] ③-3 同步後自動產生離線檔；提供只有 Tailscale 連得到的唯讀下載網址。
+    - [ ] ③-4 定時同步：09:00、22:00＋0–10 分鐘隨機延遲（host 的 systemd timer 或 cron 呼叫 `garmin_sync_runner`）；失敗要通知 Fu（例如 Uptime Kuma push monitor）。
+    - [ ] ③-5 `/health` 回傳 git SHA。
+    - [ ] ③-6 備份指令：在 server 產生 online backup 快照，拉回開發機 `output/backups/YYYY-MM-DD/`，保留 8 份（PLAN §11.3）。
+  - ④ 容器化
+    - [ ] Dockerfile：`python:3.12.x-slim`＋digest、`uv sync --frozen`、非 root 使用者、`--host 0.0.0.0 --no-browser`、`TZ=Asia/Taipei`。
+    - [ ] `.dockerignore`（`.env`、`output/`、`.git`、`.venv`）；build 後用 `docker history` 確認沒有個資與憑證。
+    - [ ] `compose.yaml`：`env_file`、資料夾 bind mount、`GARMINTOKENS` 指向 volume、`restart: unless-stopped`、`healthcheck`、log `max-size`、app port 只綁 Tailscale IP、`cloudflared` 鎖版本。
+    - [ ] `.gitattributes`：`*.sh`、Dockerfile 一律 LF。
+    - [ ] 在 Linux 容器內跑一次完整單元測試。
+  - ⑤ 搬遷（PLAN §11.3）
+    - [ ] 停開發機的 Dashboard／MCP → online backup → `scp` DB 與兩份 md → `PRAGMA integrity_check`；開發機原 DB 保留。
+    - [ ] **Fu**：容器內 `garmin_auth login`。
+    - [ ] `.env`：`RC_COACH_BACKEND=api`、`ANTHROPIC_API_KEY`、`RC_ALLOWED_HOSTS`（Cloudflare 網域＋MagicDNS 名稱）、`RC_CHAT_ALLOW_PRIVATE_NETWORK=1`。
+    - [ ] `.mcp.json` 的 running-coach 改為經 SSH 啟動 server 上的 MCP。
+    - [ ] 煙霧測試：Cloudflare 與 Tailscale 兩條路徑都能開 Dashboard、聊天、手動同步；MCP 讀寫正常。
+  - ⑥ 收尾
+    - [ ] 撰寫 `docs/dev/DEPLOY.md`：裝機、佈版、回滾、備份拉回、還原、重灌（含「哪些東西不在 git 裡、存在哪」）。
+    - [ ] 更新 CLAUDE.md：§5 Windows 平台注意、常用指令、Python 路徑；每週課表流程改成經 SSH 改 server 上的 md。
+    - [ ] **Fu**：iPhone「更新」自動化（09:30、22:30 經 Tailscale 下載並覆蓋 iCloud 檔），「開啟」捷徑維持只讀 iCloud。
+    - [ ] **Fu**：Anthropic Console 設每月花費上限。
+    - [ ] 第一次備份還原演練；用 VM 照 DEPLOY.md 演練一次重灌。
