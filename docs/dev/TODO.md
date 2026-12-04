@@ -1522,14 +1522,14 @@
 - <a id="n-45"></a>**🟡 N-45 部署到 minipc AP server（2026-12-04 Fu 提出並定案，尚未實作）**：x86 minipc 改裝 Linux 當常駐 server，以 Docker 執行；開發機只寫程式，佈版後丟到 server；經 Cloudflare 網域從網際網路連線。決策、架構、備份與踩雷清單見 [PLAN.md §11](PLAN.md#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)。標 **Fu** 的項目要 Fu 親自執行。
   - ⓪ 待決定
     - [ ] 佈版方式：開發機 build 推 GHCR private image，或 server 上 `git pull` 後 build（PLAN §11.2）。
-  - ① 主機（**Fu**，照 DEPLOY.md 操作）
+  - ① 主機（**Fu**，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 1 節操作）
     - [ ] 安裝 Ubuntu Server LTS（不做 LUKS）；BIOS 設斷電復電自動開機、關休眠；路由器 DHCP 保留固定 IP。
     - [ ] SSH 金鑰登入、關閉密碼與 root 登入（先另開視窗確認金鑰可用）；`ufw` 預設拒絕連入，SSH 只開 `tailscale0`。
     - [ ] 安裝 Tailscale、Docker 官方 apt 套件（不用 snap）；`systemctl enable docker`。
     - [ ] `unattended-upgrades`＋`needrestart`；確認 NTP 同步。
-  - ② Cloudflare 試跑（**Fu**，用不機密的其他專案）
+  - ② Cloudflare 試跑（**Fu**，用不機密的其他專案，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 2、3 節）
     - [ ] 網域 nameserver 轉到 Cloudflare。
-    - [ ] `cloudflared` 容器＋Tunnel；Access 用 Access group 設規則；Tunnel token 存密碼管理器。
+    - [ ] `cloudflared` 容器＋Tunnel；Access 套用可共用的 policy `owners`；Tunnel token 存密碼管理器。
     - [ ] 手機 4G 未登入實測：首頁與 API 路徑都被導到登入頁。
     - [ ] 實測 SSE 串流會不會被緩衝、長請求會不會 524。
   - ③ 後端改動（**先寫細部計畫給 Fu 確認再動手**）
@@ -1552,8 +1552,8 @@
     - [ ] `.mcp.json` 的 running-coach 改為經 SSH 啟動 server 上的 MCP。
     - [ ] 煙霧測試：Cloudflare 與 Tailscale 兩條路徑都能開 Dashboard、聊天、手動同步；MCP 讀寫正常。
   - ⑥ 收尾
-    - [ ] 撰寫 `docs/dev/DEPLOY.md`：裝機、佈版、回滾、備份拉回、還原、重灌（含「哪些東西不在 git 裡、存在哪」）。
+    - [ ] 撰寫 `docs/dev/DEPLOY.md`（本專案專用；通用的裝機與 Cloudflare 已在 [SERVER_SETUP.md](SERVER_SETUP.md)）：佈版、回滾、備份拉回、還原、重灌（含「哪些東西不在 git 裡、存在哪」）。
     - [ ] 更新 CLAUDE.md：§5 Windows 平台注意、常用指令、Python 路徑；每週課表流程改成經 SSH 改 server 上的 md。
     - [ ] **Fu**：iPhone「更新」自動化（09:30、22:30 經 Tailscale 下載並覆蓋 iCloud 檔），「開啟」捷徑維持只讀 iCloud。
     - [ ] **Fu**：Anthropic Console 設每月花費上限。
-    - [ ] 第一次備份還原演練；用 VM 照 DEPLOY.md 演練一次重灌。
+    - [ ] 第一次備份還原演練；用 VM 照 SERVER_SETUP.md＋DEPLOY.md 演練一次重灌。

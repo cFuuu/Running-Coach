@@ -567,7 +567,7 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 ## 11. 部署到 minipc AP server（2026-12-04 定案，尚未實作）
 
-> 實作與勾選清單見 [TODO.md N-45](TODO.md#n-45)；裝機、佈版、還原、重灌的操作步驟日後寫在 `docs/dev/DEPLOY.md`（N-45 ⑥）。Fu 第一次架 server、用 Docker，所以本節把「為什麼這樣做」與容易踩的雷一併寫下。
+> 實作與勾選清單見 [TODO.md N-45](TODO.md#n-45)；裝機與 Cloudflare 設定照通用手冊 [SERVER_SETUP.md](SERVER_SETUP.md)（其他專案也可沿用）；本專案的佈版、還原、重灌步驟日後寫在 `docs/dev/DEPLOY.md`（N-45 ⑥）。Fu 第一次架 server、用 Docker，所以本節把「為什麼這樣做」與容易踩的雷一併寫下。
 
 ### 11.1 角色與連線路徑
 
@@ -576,7 +576,7 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 | 誰要連 | 路徑 | 誰負責驗證身分 |
 |---|---|---|
-| 瀏覽器（任何網路，不必裝 Tailscale） | Cloudflare 網域 → Tunnel → `cloudflared` 容器 → app | Cloudflare Access（限定 Access group 內的 email） |
+| 瀏覽器（任何網路，不必裝 Tailscale） | Cloudflare 網域 → Tunnel → `cloudflared` 容器 → app | Cloudflare Access（可共用的 policy `owners` 內的 email） |
 | 瀏覽器（自己的裝置） | Tailscale → app | Tailscale 裝置身分 |
 | 開發機 Claude Code 的 MCP | Tailscale → SSH → `docker compose exec -T` 啟動 MCP server（stdio） | SSH 金鑰 |
 | iPhone 離線檔更新 | Tailscale → 唯讀下載網址 → 存進 iCloud | Tailscale |
@@ -644,7 +644,7 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 現在不做，但現在的設定不要把路堵死：
 
-- **身分驗證留在 app 前面**（Access），app 不做帳號系統。Access 規則從第一天就用 **Access group**，不寫死單一 email，之後加人只改 group。
+- **身分驗證留在 app 前面**（Access），app 不做帳號系統。Access 從第一天就套用可共用的 policy（`owners`，見 SERVER_SETUP.md 2.4），不在各網站寫死單一 email，之後加人只改這條 policy。
 - 開放時 app 從 Access JWT（`Cf-Access-Jwt-Assertion`）取得 email 當身分；驗證的插入點和現有 `client_access.LocalRequestGuard` 放在同一處。
 
 開放前必須完成（屆時另開需求）：
