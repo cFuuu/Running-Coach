@@ -1109,10 +1109,12 @@ function hrvBandChart(points) {
     svg.appendChild(el('path', { d: 'M' + top.concat(bottom).join(' L') + ' Z', class: 'hrv-trend-band' }));
   });
 
-  // 圓點：零長度線段加圓端點（理由同 sparkline，preserveAspectRatio:none 會把 <circle> 拉成橢圓）
-  var groups = { in: [], out: [], none: [] };
+  // 圓點：零長度線段加圓端點（理由同 sparkline，preserveAspectRatio:none 會把 <circle> 拉成橢圓）。
+  // 有 Garmin 狀態語氣（tone）就照它上色，與卡片狀態圖示一致；沒有才退回帶內／帶外判斷
+  var groups = { good: [], warn: [], bad: [], muted: [], in: [], out: [], none: [] };
   pts.forEach(function (p) {
-    var kind = !(isNum(p.low) && isNum(p.upper)) ? 'none' : (p.value >= p.low && p.value <= p.upper ? 'in' : 'out');
+    var kind = p.tone && groups[p.tone] ? p.tone
+      : !(isNum(p.low) && isNum(p.upper)) ? 'none' : (p.value >= p.low && p.value <= p.upper ? 'in' : 'out');
     var x = xOf(p).toFixed(1);
     var y = yOf(p.value).toFixed(1);
     groups[kind].push('M' + x + ' ' + y + ' L' + x + ' ' + y);

@@ -15,7 +15,7 @@ import * as C from '../charts.js';
 import { h, clear, showLoading, showUnavailable } from '../core/dom.js';
 import { todayISO, displayDate, recoveryHoursText } from '../core/format.js';
 import { infoTip, hrvStatusMark, toneMark } from '../core/facts.js';
-import { HRV_STATUS_LABEL, GARMIN_TRAINING_STATUS_LABEL, GARMIN_ACWR_STATUS_LABEL } from '../core/state.js';
+import { HRV_STATUS_LABEL, HRV_STATUS_MARK, GARMIN_TRAINING_STATUS_LABEL, GARMIN_ACWR_STATUS_LABEL } from '../core/state.js';
 
 // Training Readiness 等級。MODERATE「中」對照 Garmin 網頁；其餘依 Garmin 的五級
 // （差／低／中／高／最佳）。分數區間是 Garmin 公布的：1–24／25–49／50–74／75–94／95–100。
@@ -213,17 +213,19 @@ function renderHrv(c, body) {
   return hrvTrend(c.series);
 }
 
-/** HRV 趨勢：灰色區間帶＋7 天平均點，下方標註涵蓋期間（仿 Garmin 網頁） */
+/** HRV 趨勢：灰色區間帶＋7 天平均點，點色照當天 HRV 狀態（與卡片上方圖示同色），下方標註涵蓋期間（仿 Garmin 網頁） */
 function hrvTrend(series) {
   var svg = C.hrvBandChart((series || []).map(function (p) {
+    var mark = HRV_STATUS_MARK[p.hrv_status];
     return {
       date: p.date, value: p.hrv_weekly_avg_ms,
-      low: p.hrv_baseline_balanced_low, upper: p.hrv_baseline_balanced_upper
+      low: p.hrv_baseline_balanced_low, upper: p.hrv_baseline_balanced_upper,
+      tone: mark ? mark.tone : null
     };
   }));
   if (!svg) return null;
   var wrap = h('div', 'gc-spark');
-  wrap.title = '過去 4 週：灰帶＝每日平衡區間，圓點＝每日 7 天平均';
+  wrap.title = '過去 4 週：灰帶＝每日平衡區間，圓點＝每日 7 天平均（綠＝平衡、橘＝不平衡、紅＝偏低／不佳）';
   wrap.appendChild(svg);
   return wrap;
 }

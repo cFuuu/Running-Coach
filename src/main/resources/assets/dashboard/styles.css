@@ -3665,7 +3665,7 @@ body.coach-open .coach-panel {
   height: 28px;
 }
 
-/* HRV 趨勢：灰帶＝每日平衡區間，點＝每日 7 天平均（帶內綠、帶外橘、無區間用主色） */
+/* HRV 趨勢：灰帶＝每日平衡區間，點＝每日 7 天平均（照當天狀態上色；無狀態時帶內綠、帶外橘、無區間用主色） */
 .gc-spark .hrv-trend {
   display: block;
   width: 100%;
@@ -3704,6 +3704,23 @@ body.coach-open .coach-panel {
 
 .hrv-trend-dot.is-none {
   stroke: var(--accent);
+}
+
+/* 有 Garmin 狀態時照狀態上色（與 .hrv-mark-* 同色）：平衡綠、不平衡橘、偏低／不佳紅、資料不足灰 */
+.hrv-trend-dot.is-good {
+  stroke: var(--pct-green);
+}
+
+.hrv-trend-dot.is-warn {
+  stroke: var(--pct-orange);
+}
+
+.hrv-trend-dot.is-bad {
+  stroke: var(--pct-red);
+}
+
+.hrv-trend-dot.is-muted {
+  stroke: var(--text-muted);
 }
 
 /* ---- 今日頁：KPI 條（大數字 + 迷你趨勢線） ---- */

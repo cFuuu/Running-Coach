@@ -264,9 +264,10 @@ def get_garmin_cards(
         "baseline_balanced_upper": "hrv_baseline_balanced_upper",
     })
     if hrv:
-        # 每日平衡區間一併送出，前端用來畫 Garmin 風格的「區間帶＋7 天平均點」趨勢圖
+        # 每日平衡區間與 HRV 狀態一併送出，前端用來畫 Garmin 風格的「區間帶＋7 天平均點」趨勢圖，
+        # 點的顏色照當天 Garmin 狀態（與卡片狀態圖示一致），不由前端自行判斷帶內帶外
         hrv["series"] = _series(w, "hrv_weekly_avg_ms", "hrv_ms",
-                                "hrv_baseline_balanced_low", "hrv_baseline_balanced_upper")
+                                "hrv_baseline_balanced_low", "hrv_baseline_balanced_upper", "hrv_status")
         cards["hrv"] = hrv
 
     readiness = _card(w, "training_readiness_score", {
