@@ -18,6 +18,18 @@
 - 額外參數會原樣轉給 `src.main.python.api.app`，後面的 `--host`／`--port` 會蓋掉前面的。
 - ⚠️ 預設綁 `0.0.0.0` 且**沒有身分驗證**，只能放在可信任的家用區網，不要對外網開放。
 
+### 先同步再啟動
+
+腳本：`scripts\dashboard_sync.cmd`（先跑 `garmin_sync_runner --yes`，再呼叫 `scripts\dashboard.cmd`）
+
+| 指令 | 說明 |
+|---|---|
+| `scripts\dashboard_sync` | 同步 Garmin 後再啟動，其餘同 `scripts\dashboard` |
+| `scripts\dashboard_sync --host 127.0.0.1 --no-browser` | 參數全部轉給 `scripts\dashboard`，不影響同步 |
+
+- 同步範圍自動回推（上次同步＋3 天重疊），不詢問確認；要等同步跑完 server 才會起來（通常幾十秒到一分多鐘）。想馬上打開就用 `scripts\dashboard`，進去後再按「同步」。
+- 同步失敗（token 過期、rate limit、沒網路）只顯示警告，Dashboard 照常啟動。token 過期要自己跑 `garmin_auth login`，腳本不會用帳密重登。
+
 ---
 
 ## 2. 匯出離線 HTML

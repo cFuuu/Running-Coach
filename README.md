@@ -7,7 +7,7 @@ AI 跑步教練：評估訓練品質與身體數據，給出訓練建議與課�
 1. 建立環境：`uv sync`（見下方「環境設定」）
 2. Garmin 一次性認證（互動輸入帳密與 MFA，token 存到 `~/.garminconnect/`）：
    `.venv/Scripts/python.exe -m src.main.python.services.garmin_auth login`
-3. 啟動 Dashboard：`scripts/dashboard.cmd`（區網存取、無身分驗證，勿對外網開放）
+3. 啟動 Dashboard：`scripts/dashboard.cmd`（區網存取、無身分驗證，勿對外網開放）；要先同步 Garmin 再啟動用 `scripts/dashboard_sync.cmd`
 
 開發規則見 [CLAUDE.md](CLAUDE.md)；待辦與進度見 [docs/dev/TODO.md](docs/dev/TODO.md)。
 
