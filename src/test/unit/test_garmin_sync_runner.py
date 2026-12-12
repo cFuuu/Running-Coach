@@ -18,11 +18,11 @@ import unittest.mock
 
 from src.main.python.services import garmin_sync_runner as runner
 
-# 取自 2026-09-01 對真實帳號的實測回傳（活動 23997807612），數值未改，
+# 取自 2026-09-01 對真實帳號的實測回傳（活動 10000000001），數值未改，
 # 僅保留測試需要的欄位。DB 既有值：10.1586km / 3794s / avgHR 150 / maxHR 161。
 REAL_ACTIVITY = {
-    "activityId": 23997807612,
-    "activityName": "士林區 跑步",
+    "activityId": 10000000001,
+    "activityName": "某區 跑步",
     "startTimeLocal": "2026-08-16 18:43:31",
     "activityType": {"typeKey": "running"},
     "distance": 10158.5703125,
@@ -870,7 +870,7 @@ class TestSyncReportsPlanAndCost(unittest.TestCase):
         )
 
 
-# 取自 2026-09-01 對真實帳號 get_activity_splits(24171213902) 的回傳，
+# 取自 2026-09-01 對真實帳號 get_activity_splits(10000000002) 的回傳，
 # 保留測試需要的欄位。該場為 15.1km、16 圈整齊每公里分圈。
 REAL_LAP_DTOS = [
     {"lapIndex": i, "distance": 1000.0, "duration": d, "averageHR": hr, "maxHR": hr + 8}
@@ -926,7 +926,7 @@ class TestNormalizeLaps(unittest.TestCase):
     def test_real_laps_classify_as_lsd(self):
         """★ 端到端：真實分圈餵進既有分類器應得 lsd（15.1km 為近期均值 1.5 倍以上）。
 
-        這是本功能的目的——讓同步進來的活動走**與歷史 243 場相同**的分類標準，
+        這是本功能的目的——讓同步進來的活動走**與歷史 約 240 場相同**的分類標準，
         而非另建一套依心率區間推算的分類器（那會在同一欄位混入兩種語意）。
         """
         from src.main.python.services.workout_classifier import classify_workout
@@ -970,7 +970,7 @@ class TestDedupByExternalId(unittest.TestCase):
         self.conn.execute(
             """INSERT INTO activities (athlete_id, external_id, activity_type, started_at,
                distance_km, source, fetched_at, workout_type, workout_type_source)
-               VALUES (1, '23997807612', 'running', '2026-08-16T18:43:31', 10.1586,
+               VALUES (1, '10000000001', 'running', '2026-08-16T18:43:31', 10.1586,
                        'garmin_export', 'x', 'easy', 'auto')"""
         )
         self.conn.commit()
@@ -984,7 +984,7 @@ class TestDedupByExternalId(unittest.TestCase):
         self.conn.execute(
             """INSERT INTO activities (athlete_id, external_id, activity_type, started_at,
                distance_km, source, fetched_at, workout_type, workout_type_source)
-               VALUES (1, '23997807612', 'running', '2026-08-16T18:43:31', 10.1586,
+               VALUES (1, '10000000001', 'running', '2026-08-16T18:43:31', 10.1586,
                        'garmin_export', 'x', 'interval', 'manual')"""
         )
         self.conn.commit()
@@ -1004,7 +1004,7 @@ class TestSyncFetchesSplitsAndClassifies(unittest.TestCase):
         self.conn.close()
 
     def test_laps_written_for_running_activity(self):
-        api = FakeApi(splits={"23997807612": REAL_LAP_DTOS})
+        api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
         result = runner.sync(
             self.conn, 1, days=1, client=api, today=self.today, fetch_splits=True
         )
@@ -1015,7 +1015,7 @@ class TestSyncFetchesSplitsAndClassifies(unittest.TestCase):
 
     def test_workout_type_classified_from_fetched_laps(self):
         """★ 這是整個功能的目的：同步進來的活動不再是 workout_type NULL。"""
-        api = FakeApi(splits={"23997807612": REAL_LAP_DTOS})
+        api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
         runner.sync(self.conn, 1, days=1, client=api, today=self.today, fetch_splits=True)
         row = self.conn.execute(
             "SELECT workout_type, workout_type_source FROM activities"
@@ -1024,7 +1024,7 @@ class TestSyncFetchesSplitsAndClassifies(unittest.TestCase):
         self.assertEqual(row["workout_type_source"], "auto")
 
     def test_splits_not_fetched_when_disabled(self):
-        api = FakeApi(splits={"23997807612": REAL_LAP_DTOS})
+        api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
         runner.sync(self.conn, 1, days=1, client=api, today=self.today, fetch_splits=False)
         self.assertEqual(api.split_calls, [])
         self.assertEqual(
@@ -1073,7 +1073,7 @@ class TestSyncFetchesSplitsAndClassifies(unittest.TestCase):
 
     def test_existing_laps_not_refetched(self):
         """★ 已有分圈的活動不重抓——省 API，也是冪等的一部分。"""
-        api = FakeApi(splits={"23997807612": REAL_LAP_DTOS})
+        api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
         runner.sync(self.conn, 1, days=1, client=api, today=self.today, fetch_splits=True)
         first_calls = len(api.split_calls)
         runner.sync(self.conn, 1, days=1, client=api, today=self.today, fetch_splits=True)
@@ -1164,7 +1164,7 @@ class TestSyncActivityRecords(unittest.TestCase):
         return self.conn.execute("SELECT id FROM activities").fetchone()["id"]
 
     def test_sync_writes_downsampled_records_with_coords(self):
-        api = FakeApi(details={"23997807612": _details_payload(_track(60))})
+        api = FakeApi(details={"10000000001": _details_payload(_track(60))})
         result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         rows = self.conn.execute(
             "SELECT elapsed_sec, lat FROM activity_records ORDER BY elapsed_sec"
@@ -1182,7 +1182,7 @@ class TestSyncActivityRecords(unittest.TestCase):
                 "INSERT INTO activity_records (activity_id, elapsed_sec, hr_bpm) VALUES (?, ?, 999)",
                 (aid, t),
             )
-        api = FakeApi(details={"23997807612": _details_payload(_track(30, step=4))})
+        api = FakeApi(details={"10000000001": _details_payload(_track(30, step=4))})
         result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         rows = self.conn.execute(
             "SELECT elapsed_sec, hr_bpm, lat FROM activity_records ORDER BY elapsed_sec"
@@ -1193,7 +1193,7 @@ class TestSyncActivityRecords(unittest.TestCase):
         self.assertEqual(result["record_coords_filled"], 3)
 
     def test_activity_with_coords_not_refetched(self):
-        api = FakeApi(details={"23997807612": _details_payload(_track(60))})
+        api = FakeApi(details={"10000000001": _details_payload(_track(60))})
         runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         self.assertEqual(len(api.detail_calls), 1, "已有座標不應重抓")

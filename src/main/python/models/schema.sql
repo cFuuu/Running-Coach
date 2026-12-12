@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS activities (
     avg_grade_adj_pace_sec_per_km INTEGER,
     -- --- 跑步動態（Running Dynamics）：需錶端支援，實測覆蓋率約 72% ---
     -- ⚠️ 左右平衡（GCT Balance）在 Forerunner 965 單錶（無 HRM-Pro／RD Pod）
-    -- 下不產生，實測 271 場覆蓋率 0%，故不建欄位。
+    -- 下不產生，實測 約 270 場覆蓋率 0%，故不建欄位。
     -- 觸地時間（Ground Contact Time，毫秒）
     avg_ground_contact_time_ms  REAL,
     -- 垂直振幅（Vertical Oscillation，公分）
@@ -446,7 +446,7 @@ CREATE TABLE IF NOT EXISTS performance_metrics (
 
 -- 每公里（或每圈）分段，來源為 FIT 檔的 lap 訊息。
 -- 注意：這與 activities.raw_data_json 裡的 splits 不同——後者是使用者手動按錶的
--- 不規則分段（實測 266 場中僅 94 場有多於一段），FIT 的 lap 才是整齊的每公里分圈。
+-- 不規則分段（實測 約 270 場中僅約三分之一有多於一段），FIT 的 lap 才是整齊的每公里分圈。
 CREATE TABLE IF NOT EXISTS activity_laps (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     activity_id         INTEGER NOT NULL REFERENCES activities(id),
@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS activity_laps (
 );
 
 -- 逐秒紀錄降頻後保存（預設每 10 秒一筆），供配速/心率曲線與心率漂移分析。
--- 不存完整逐秒：266 場 × 約 9000 筆 ≈ 240 萬列，對畫圖與漂移計算並無實益。
+-- 不存完整逐秒：約 270 場 × 約 9000 筆 ≈ 240 萬列，對畫圖與漂移計算並無實益。
 CREATE TABLE IF NOT EXISTS activity_records (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,
     activity_id         INTEGER NOT NULL REFERENCES activities(id),

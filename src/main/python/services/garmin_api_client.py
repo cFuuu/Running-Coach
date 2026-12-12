@@ -191,7 +191,7 @@ class GarminApiClient:
         `fastestSplit_1000` 之類也只是單一極值。摘要的 `lapCount` 告知圈數
         存在，明細需另打本端點。
 
-        實測（2026-09-01，活動 24171213902）：摘要 `lapCount=16`，本端點回
+        實測（2026-09-01，活動 10000000002）：摘要 `lapCount=16`，本端點回
         `{'activityId', 'lapDTOs', 'eventDTOs'}`，`lapDTOs` 為 16 圈完整明細，
         每圈含 `distance`（公尺）／`duration`（秒）／`averageHR`／`maxHR`。
 

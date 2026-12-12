@@ -63,7 +63,7 @@ commit 前額外掃一次 diff。
 
 ### Issue tracker
 
-Issue 存於 GitHub Issues（cFuuu/Running-Coach），用 gh CLI 操作。見 `docs/agents/issue-tracker.md`。
+Issue 存於 GitHub Issues（本 repo），用 gh CLI 操作。見 `docs/agents/issue-tracker.md`。
 
 ### Triage labels
 

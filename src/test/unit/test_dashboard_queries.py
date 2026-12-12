@@ -510,7 +510,7 @@ class TestSessionDetail(DashboardQueryTestCase):
 
     def test_hr_zones_excludes_zone_6_device_padding(self):
         """zone 6 是 Garmin 裝置對「超過最高區間」固定產生的 padding 桶位
-        （實測 266 場全部恆為 0），不在 5 列固定軸線之列，也不計入分母。"""
+        （實測 約 270 場全部恆為 0），不在 5 列固定軸線之列，也不計入分母。"""
         zones = self._detail("測試晨跑")["hr_zones"]
         self.assertNotIn(6, [z["zone"] for z in zones["zones"]])
         self.assertEqual(zones["total_seconds"], 3000)  # 不含 zone6 的 0

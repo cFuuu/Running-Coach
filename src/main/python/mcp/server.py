@@ -245,7 +245,7 @@ def get_session_detail(
 
     ⚠️ **務必先看 `assessability.blocked`**：其中列出的判讀維度缺的是
     「前提」而非資料品質微瑕，**不得對這些維度下任何結論**。最常見的情形是
-    `workout_type` 為 unknown/NULL（全體 266 場中佔 25.6%）——這不是
+    `workout_type` 為 unknown/NULL（全體約 270 場中約四分之一）——這不是
     「未知的課種」而是分類器失敗，該場可能是任何課種，拿 easy 的標準去評
     一場其實是間歇的課會產出完全錯誤的「執行度不佳」。此時應明說「這場無法
     評配速執行度，因為課種未知」，而非自行猜測課種後照評。
@@ -938,7 +938,7 @@ _BEHAVIOR_CONSTRAINTS = """\
 - `not_assessed[]`（`assess_session_quality`）與 `assessability.blocked[]`
   （`get_session_detail`）列出的維度**不得下結論**。
 - 正確做法是明說「這項無法評估」並附上 `reason`，**不是**自行猜測後照評。
-- 最常見的情形是 `workout_type` 為 unknown/NULL（全體 266 場中佔 25.6%）。
+- 最常見的情形是 `workout_type` 為 unknown/NULL（全體約 270 場中約四分之一）。
   這**不是**「未知的課種」而是分類器失敗——該場可能是任何課種。拿 easy 的
   標準去評一場其實是間歇的課，會得到完全錯誤的結論。
 - 少評一項，永遠優於在錯誤前提上給出有信心的錯誤判讀。

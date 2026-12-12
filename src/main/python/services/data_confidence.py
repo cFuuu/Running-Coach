@@ -43,13 +43,13 @@ KNOWN_BIASES: dict[str, tuple[ConfidenceLevel, str]] = {
     ),
     "hrv_short_baseline": (
         "low",
-        "HRV 個人基準線僅約 292 天樣本（2025-10-25 起，佔 wellness 全期 17.7%），"
+        "HRV 個人基準線僅不到一年樣本（2025-10-25 起，佔 wellness 全期 17.7%），"
         "且該期間訓練量由 15 次/月降至 1–4 次/月再回升，基準線建立於訓練狀態"
         "劇烈變動中，不宜當作穩定的『你的正常值』",
     ),
     "workout_type_unknown": (
         "unusable",
-        "該場活動的 workout_type 為 unknown/NULL（全體 266 場中佔 25.6%）。"
+        "該場活動的 workout_type 為 unknown/NULL（全體約 270 場中約四分之一）。"
         "這不是『未知的課種』而是分類器失敗——它可能是任何課種，"
         "拿 easy 的標準評一場其實是間歇的課會得到完全錯誤的結論",
     ),

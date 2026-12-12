@@ -572,7 +572,7 @@ def _build_assessability(row: sqlite3.Row) -> dict:
 
     不改既有欄位形狀（dashboard 前端契約依賴它們），而是另闢一個區塊
     告訴判斷層「這裡不要下結論」。`workout_type` 為 unknown/NULL 時
-    （全體 266 場中佔 25.6%）不評需要課種前提的維度——unknown 不是
+    （全體約 270 場中約四分之一）不評需要課種前提的維度——unknown 不是
     「未知的課種」而是分類器失敗，拿 easy 的標準評一場其實是間歇的課
     會得到完全錯誤的「執行度不佳」。
     """
@@ -820,7 +820,7 @@ HR_ZONE_BELOW_FIRST = 0
 
 # 使用者要求跨場次比較時圖表軸線一致：不管某場實際進過幾個區間，
 # zones 永遠回傳 Z1~Z5 這 5 列（沒進過的區間 seconds=0），而非依實際
-# 資料的最高 zone 動態增減列數。實測 266 場的 hrTimeInZone_6 恆為 0
+# 資料的最高 zone 動態增減列數。實測 約 270 場的 hrTimeInZone_6 恆為 0
 # （Garmin 錶只設定 5 個訓練區間時，「超過最高區間」的桶位固定產生但
 # 收不到資料），故上限訂為 5、不含 zone 6 這個裝置 padding。
 HR_ZONE_MAX = 5

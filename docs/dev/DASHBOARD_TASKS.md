@@ -51,7 +51,7 @@ FIT 解析（每公里分圈＋逐秒降頻＋訓練類型自動分類）已完�
 [`workout_classifier.py`](../../src/main/python/services/workout_classifier.py)（分類）、
 [`fit_import_runner.py`](../../src/main/python/services/fit_import_runner.py)（orchestration + CLI）。
 
-**最終實測結果**（2026-08-17，非預估）：掃描 20,778 個 FIT，成功匯入 **243/266 場跑步（91%）**，分圈 2,381 筆、逐秒降頻 68,884 筆，對應失敗 1 場、錯誤 0，耗時約 12 分鐘。訓練類型分布：easy 87、tempo 50、unknown 45（~18%，分圈數不足 3 圈無法判斷）、lsd 39、interval 22。
+**最終實測結果**（2026-08-17，非預估）：掃描 兩萬餘個 FIT，成功匯入 **約九成跑步場次**，分圈 約 2,400 筆、逐秒降頻 約 7 萬筆，對應失敗 1 場、錯誤 0，耗時約 12 分鐘。訓練類型分布：easy 87、tempo 50、unknown 45（~18%，分圈數不足 3 圈無法判斷）、lsd 39、interval 22。
 
 **⚠️ Task A 寫查詢時必須知道的兩個關鍵事實**：
 
@@ -429,7 +429,7 @@ Task A 完成前，依上方 contract 自建**虛構**假資料開發。
 RC=".venv/Scripts/python.exe"
 ```
 1. `"$RC" -m unittest discover -s src/test/unit -p "test_*.py" -v` — 既有 44 項（Task C 完成時的數字，Task A/B 會再增加）全過
-2. 資料已在 `output/running_coach.db`（520 活動、1651 daily_wellness、243 場有分圈/逐秒），**不需重新匯入**，除非要驗證匯入本身的冪等性
+2. 資料已在 `output/running_coach.db`（約 500 活動、約 1,600 daily_wellness、約 240 場有分圈/逐秒），**不需重新匯入**，除非要驗證匯入本身的冪等性
 3. 啟動 API：`"$RC" -m src.main.python.api.app --db-path output/running_coach.db --host 0.0.0.0 --port 8000`
 4. curl 各端點，與已知真實數字交叉比對：
    - 2025-11-23 那場 10K：配速 5:12/km、avgHR 148、maxHR 159、10.1089km

@@ -9,9 +9,9 @@
 --classifiable-sports 則控制哪些運動要套用配速結構分類，見 fit_parser.py 開頭說明。
 
 ⚠️ FIT 檔名的編號無法對應到資料庫（2026-08-17 實測結論）
-    FIT 檔名：<email>_152627722646.fit → 12 位數的 upload ID
-    DB external_id：23997807612        → 11 位數的 activity ID
-    實測用 external_id 比對 266 場跑步：0 筆對得上。
+    FIT 檔名：<email>_100000000000.fit → 12 位數的 upload ID
+    DB external_id：10000000001        → 11 位數的 activity ID
+    實測用 external_id 比對 約 270 場跑步：0 筆對得上。
 因此改用 FIT session 的起始時間（UTC）＋總距離來比對既有活動，
 時區偏移由資料自行推導，不預設任何地區（多使用者可用性要求）。
 """

@@ -59,7 +59,7 @@
 
 匯出包那套 `cm_to_km()`／`ms_to_sec()`／`kj_to_kcal()` 套到 API 回傳會
 產生 100～1000 倍的錯誤，故本模組自行換算。實測佐證：API `distance=10158.57`
-對應 DB 既有的 10.1586km（活動 23997807612）。
+對應 DB 既有的 10.1586km（活動 10000000001）。
 
 ## 去重機制
 
@@ -287,7 +287,7 @@ def normalize_activity(raw: dict) -> dict | None:
     duration_sec = _round_or_none(duration_sec_f)
 
     # ⚠️ 配速以**四捨五入後的整數秒**為分子，與 garmin_export_parser 一致
-    # （該處分子是已換算成整數秒的 duration_sec）。實測活動 23997807612
+    # （該處分子是已換算成整數秒的 duration_sec）。實測活動 10000000001
     # 真值為 373.5 s/km，正好落在進位邊界：用原始浮點秒得 374，用整數秒得
     # 373——DB 既有值為 373。若此處不對齊，每次重新同步都會讓配速在
     # ±1 秒間跳動，產生假的資料變動。
