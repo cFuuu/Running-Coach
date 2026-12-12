@@ -44,6 +44,32 @@
 `git status` 確認沒有 `.env`／token 檔被 track。涉及憑證的變更，
 commit 前額外掃一次 diff。
 
+### 7. 公開 repo 去識別化（個人資料不進版控）
+> 本 repo 是 **PUBLIC**。文件、程式碼註解、測試 fixture、commit message、
+> GitHub Issue／PR 本文與留言、CI log 全部任何人可讀，且一旦公開就收不回來。
+
+**一律不得出現：**
+- **真實人名**：指涉學員一律寫「學員」，不寫本名
+- **真實 ID**：Garmin activity ID、upload ID、`userProfileId`、deviceId
+- **精確地點**：區里層級以下的地名、活動名稱（Garmin 自動命名含行政區）、
+  GPS 座標、固定起跑點；城市層級（如台北）可以
+- **作息細節**：特定日期的起跑時刻、各時段場次分布、出國或不在家的日期
+- **可還原資料規模的精確計數**：總活動數、資料天數、各類場次數等，
+  改寫成約略敘述（「約三年」「不到一年」「約四分之一」），**結論與設計理由照留**
+- **本機環境識別**：Windows 使用者名稱、含使用者名稱的絕對路徑
+  （寫成 `<使用者>` 等佔位符）。例外：`.mcp.json` 因啟動需求暫留，不得再擴散
+
+**可以保留：** 心率、配速、成績、錶款等身體與訓練指標（已決定不視為敏感）。
+
+**做法：**
+- 測試 fixture 用**合成資料**；從真實 API 取樣後須先改掉 ID、名稱、座標再入庫，
+  註解不得寫「取自某日對真實帳號的回傳」並附真實 ID
+- 需要引用真實數據當決策佐證時，只寫約略敘述；原始數字留在 `output/`（已 gitignore）
+- AI 寫 Issue／PR／commit／文件時同樣遵守，**不得**把 DB 查到的真實數值貼進去
+
+**commit 前自檢：** 對 diff 掃一次 `git diff --cached | grep -nE '[0-9]{10,}'`
+（長數字多半是 ID）與人名、地名；涉及文件或 fixture 的變更必做。
+
 ## 🐍 Python 環境
 - **不可用裸 `python`**（本機 Windows 上會指向無關的 `hermes-agent` venv），一律用專案 `.venv` 的直譯器 `.venv/Scripts/python.exe`（從專案根目錄執行，不靠 activate）
 - Python 下限 3.12.16（`pyproject.toml` 的 `requires-python`，安全性更新），不得降版
