@@ -252,7 +252,7 @@ class TestProjectToMarathonTimeSec(unittest.TestCase):
 
     def test_half_marathon_projects_slower_than_its_own_pace_scaled(self):
         """半馬推算全馬時間，應比「半馬配速直接乘以全馬距離」慢（Riegel 指數 >1 的效果）。"""
-        pace = 356  # 5:56/km，Fu 的半馬配速
+        pace = 356  # 5:56/km，學員 的半馬配速
         time_sec = project_to_marathon_time_sec("half_marathon", pace)
         naive_time_sec = pace * 42.195
         self.assertGreater(time_sec, naive_time_sec)
@@ -284,7 +284,7 @@ class TestVdotFromRace(unittest.TestCase):
 
 class TestEstimateVdot(unittest.TestCase):
     def test_known_marathon_time_produces_plausible_vdot(self):
-        """4:24 全馬（Fu 的 Riegel 推算值，見 athlete_profile.md）應落在合理 VDOT 範圍。"""
+        """4:24 全馬（學員 的 Riegel 推算值，見 athlete_profile.md）應落在合理 VDOT 範圍。"""
         marathon_time_sec = 4 * 3600 + 24 * 60
         vdot = estimate_vdot(marathon_time_sec)
         self.assertGreater(vdot, 30)
@@ -389,7 +389,7 @@ class TestVdotEquivalenceTable(unittest.TestCase):
 
 class TestEstimateVdotAndPaces(unittest.TestCase):
     def test_full_pipeline_with_known_half_marathon_produces_expected_range(self):
-        """端到端驗證：用近似 Fu 真實半馬成績（5:56/km）算出的 VDOT 應落在
+        """端到端驗證：用近似 學員 真實半馬成績（5:56/km）算出的 VDOT 應落在
         athlete_profile.md 記載的可信區間（約 34~35）附近。"""
         activities = [
             _activity(

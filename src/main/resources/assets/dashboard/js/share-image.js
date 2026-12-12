@@ -233,7 +233,7 @@ var ROUTE_GAP = 60;        // 數據欄與路線的間距
 var ROUTE_MIN_H = 360;     // 路線最少保留的高度，不夠時數據欄往上讓
 var ROUTE_BOTTOM = 100;    // 路線離畫布底的留白
 
-/** 版型 route：數據欄上下置中，路線畫在數據欄下方（2026-10-27 Fu：路線不壓字、線條細一點） */
+/** 版型 route：數據欄上下置中，路線畫在數據欄下方（2026-10-27 學員：路線不壓字、線條細一點） */
 function drawRouteTemplate(ctx, detail, prefs) {
   var metas = selectedFields(detail, prefs, 'meta');
   var stats = selectedFields(detail, prefs, 'stat');

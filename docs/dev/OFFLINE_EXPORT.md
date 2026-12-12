@@ -152,7 +152,7 @@ scripts\export_offline
 | 線上功能 | 需要連到本機伺服器才能用 | 離線模式隱藏（見 §2） |
 | 觸控 | 圖表提示偏向滑鼠設計 | 改成點一下顯示提示；趨勢頁的開關列可換行；數字卡在手機上改 2 欄 |
 | 「今天」 | 匯出後隔天打開，日期會對不上 | 改用匯出日期，並在頁首標示資料時間 |
-| 隱私 | 檔案含健康資料（不含帳密），存放在 Fu 本人的 iCloud | 不要把檔案或 iCloud 分享連結轉給他人 |
+| 隱私 | 檔案含健康資料（不含帳密），存放在 學員 本人的 iCloud | 不要把檔案或 iCloud 分享連結轉給他人 |
 
 ---
 
@@ -160,5 +160,5 @@ scripts\export_offline
 
 - [x] 匯出腳本有單元測試：用 fixture DB 產生輸出、gzip 能還原、資安掃描能擋下假 token、`--detail-months` 生效（`src/test/unit/test_build_dashboard_offline.py`）。
 - [x] 用 Playwright 以 `file://` 開啟產出的 HTML：五個 view 都能顯示，console 沒有錯誤；390px 寬度沒有橫向捲動（W4a 以 fixture 與真實資料各驗一次；W4b 改完前端後以真實資料在 390 與 1280 再驗，見 §2「W4b 離線模式」）。
-- [x] 檔案大小：目標原為約 1.3 MB，實測全部歷史＋gzip 為 2.31 MB（`--detail-months 12` 約 1.25 MB），見 §2「實測大小」。Fu 決定預設保留全部歷史（`--detail-months 0`）。
-- [ ] 真機測試：Fu 用 iPhone 經 iCloud 加捷徑開啟成功。這項只能由 Fu 本人確認。
+- [x] 檔案大小：目標原為約 1.3 MB，實測全部歷史＋gzip 為 2.31 MB（`--detail-months 12` 約 1.25 MB），見 §2「實測大小」。學員 決定預設保留全部歷史（`--detail-months 0`）。
+- [ ] 真機測試：學員 用 iPhone 經 iCloud 加捷徑開啟成功。這項只能由 學員 本人確認。

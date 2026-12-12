@@ -1,6 +1,6 @@
 """AI 教練聊天紀錄（coach_conversations／coach_messages）的存取層。
 
-承 DASHBOARD_TASKS.md D.3、D.0 決策 3（2026-09-08 Fu 拍板）。
+承 DASHBOARD_TASKS.md D.3、D.0 決策 3（2026-09-08 學員 拍板）。
 
 ⚠️ **硬邊界：本模組的輸出永不進事實層、規則引擎不讀。**
 存的是原始對話，不是 TODO.md N-8 的「跨對話結構化記憶」——它只是其日後的

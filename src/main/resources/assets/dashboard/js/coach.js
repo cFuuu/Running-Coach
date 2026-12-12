@@ -212,7 +212,7 @@ function localTimeLabel(createdAt) {
 }
 
 /**
- * 點氣泡顯示／收起這則訊息的時間（2026-10-27 Fu）：時間列插在該列之後，
+ * 點氣泡顯示／收起這則訊息的時間（2026-10-27 學員）：時間列插在該列之後，
  * 不進 state——重繪（串流中每個事件）後自然收起，不影響任何資料。
  * 點到工具 chip、按鈕、連結，或正在選取文字時不切換。
  */
@@ -268,7 +268,7 @@ function inlineMarkdown(escaped) {
 }
 
 // 表格（GFM 寫法）：| 開頭的列，第二列是 |---|:---:| 這種分隔列才算表格。
-// 2026-10-27 Fu：教練回覆的事實清單常用表格，原本顯示成一堆 | 原始文字。
+// 2026-10-27 學員：教練回覆的事實清單常用表格，原本顯示成一堆 | 原始文字。
 var TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 function isTableRow(line) {
@@ -307,7 +307,7 @@ function renderTable(rows) {
   return html + '</tbody></table></div>';
 }
 
-// 「本次用到的事實清單」（行為約束 4）預設收起，學員點開才看（2026-10-27 Fu）。
+// 「本次用到的事實清單」（行為約束 4）預設收起，學員點開才看（2026-10-27 學員）。
 // 教練的寫法不固定：「## 本次使用的事實清單」「**本次用到的事實**：」都有，標題或整行粗體都算。
 var FACTS_HEADING_RE = /^本次(?:用到|使用)的事實/;
 
@@ -971,7 +971,7 @@ function messageNodes(msg) {
     var node = specialToolNode(tool);
     if (node) nodes.push(node);
   });
-  // 還在回覆：最後放一個「…」跳動的泡泡，像一般 AI 聊天（2026-10-27 Fu，取代「教練準備中」文字）
+  // 還在回覆：最後放一個「…」跳動的泡泡，像一般 AI 聊天（2026-10-27 學員，取代「教練準備中」文字）
   if (msg.pending) nodes.push(typingNode());
   return nodes;
 }

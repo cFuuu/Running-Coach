@@ -1702,7 +1702,7 @@ def get_calendar(
                     "duration_sec": activity_row["duration_sec"],
                     "avg_hr_bpm": activity_row["avg_hr_bpm"],
                     "title": activity_row["title"],
-                    # 當日明細顯示開始時間（N-29，2026-10-24 Fu 要求）；ISO 當地時間
+                    # 當日明細顯示開始時間（N-29，2026-10-24 學員 要求）；ISO 當地時間
                     "started_at": activity_row["started_at"],
                     # N-25：非 NULL 代表這筆是暖身，值為主課的 activity id
                     "warmup_for_activity_id": activity_row["warmup_for_activity_id"],
@@ -1856,7 +1856,7 @@ def _garmin_load_reference(
     start_date: datetime.date,
     end_date: datetime.date,
 ) -> dict | None:
-    """Garmin 自己的急性／慢性負荷與訓練狀態，僅供對照（2026-10-21 Fu 拍板）。
+    """Garmin 自己的急性／慢性負荷與訓練狀態，僅供對照（2026-10-21 學員 拍板）。
 
     主指標是本專案的 TSB；Garmin 的單場負荷是 EPOC 黑盒、尺度與 TRIMP 不同，
     只能對照方向，不可比絕對值或相加。與 _garmin_vdot_reference() 同一個
@@ -1902,7 +1902,7 @@ def _garmin_load_reference(
 # /api/overview
 # --------------------------------------------------------------------------
 
-# 「有效訓練」的篩選條件（2026-10-14 Fu 拍板）。意思是「資料品質足以拿來分析
+# 「有效訓練」的篩選條件（2026-10-14 學員 拍板）。意思是「資料品質足以拿來分析
 # 的場次」，**不是**「練得好不好」——後者要對照課表，屬 session_quality 的範疇。
 # 排除的是手錶誤觸、起跑就停、沒戴心率的場次。
 EFFECTIVE_SESSION_MIN_DURATION_SEC = 600
@@ -2091,7 +2091,7 @@ def _this_week_volume(
     }
 
 
-# 「近期跑量」的滾動視窗天數（2026-10-14 Fu 指定看近 1 週）
+# 「近期跑量」的滾動視窗天數（2026-10-14 學員 指定看近 1 週）
 RECENT_VOLUME_DAYS = 7
 
 
@@ -2223,8 +2223,8 @@ def _aerobic_efficiency(conn: sqlite3.Connection, athlete_id: int, today: dateti
     return result
 
 
-# 手錶五區的顯示名稱（英文沿用 Garmin Connect 用語，Z2 依 Fu 指定為 Easy run），
-# 中文為 Fu 指定譯名
+# 手錶五區的顯示名稱（英文沿用 Garmin Connect 用語，Z2 依 學員 指定為 Easy run），
+# 中文為 學員 指定譯名
 HR_ZONE_NAMES: dict[int, tuple[str, str]] = {
     1: ("熱身", "Warm Up"),
     2: ("輕鬆", "Easy run"),

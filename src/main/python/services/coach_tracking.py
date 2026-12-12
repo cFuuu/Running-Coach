@@ -1,6 +1,6 @@
 """追蹤事項（TODO N-35 ①②）的判斷層：「這次該不該追問」由程式算好。
 
-Fu 的情境（2026-10-26）：上次提到受傷，這次沒講，教練就不會注意。追蹤事項
+學員 的情境（2026-10-26）：上次提到受傷，這次沒講，教練就不會注意。追蹤事項
 存在 context_notes（tracking_status ≠ 'none'，存取與狀態轉換見
 context_notes_store.py），本模組只做**唯讀計算**：
 
@@ -24,9 +24,9 @@ from typing import Any
 
 from src.main.python.services import context_notes_store
 
-# Fu 2026-10-26 決策：每件事最多每 3 天追問一次。
+# 學員 2026-10-26 決策：每件事最多每 3 天追問一次。
 FOLLOWUP_INTERVAL_DAYS = 3
-# Fu 2026-10-26 決策：學員 30 天都沒提起的事項，教練只問一次「還要繼續追蹤嗎？」，
+# 學員 2026-10-26 決策：學員 30 天都沒提起的事項，教練只問一次「還要繼續追蹤嗎？」，
 # 不自動結案——傷沒好也可能只是沒提。
 STALE_DAYS = 30
 

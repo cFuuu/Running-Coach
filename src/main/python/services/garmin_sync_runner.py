@@ -42,7 +42,7 @@
 （下限 0.5 秒，設錯會回報錯誤而非默默改用預設值）；耗時預估跟著實際間隔算。
 
 ⚠️ 同步前應先以 `dry_run=True` 取得 `estimate` 並告知使用者預計耗時
-——這是與 Fu 議定的行為（2026-09-01）。CLI 已內建詢問確認；MCP tool
+——這是與 學員 議定的行為（2026-09-01）。CLI 已內建詢問確認；MCP tool
 無互動能力，改以回傳值中的 `estimate` 讓 AI 在對話中轉述。
 
 ## 為何不重用 `garmin_export_parser` 的換算函式
@@ -174,7 +174,7 @@ MAX_AUTO_SYNC_DAYS = 90
 # garmin_api_client.fetch_daily_wellness_raw() 的來源數一致。
 # 2026-09-02：Task 1B-9 新增 training_status，由 4 → 5；2026-10-22 新增
 # 兩支日內序列（Garmin 卡片的日內圖）與健康狀態，5 → 8
-# ——若忘記同步更新，耗時預告會低估，違反與 Fu 議定的預告行為。
+# ——若忘記同步更新，耗時預告會低估，違反與 學員 議定的預告行為。
 _WELLNESS_ENDPOINTS_PER_DAY = 8
 
 # 預設節流間隔；實際間隔可用環境變數 RC_GARMIN_REQUEST_INTERVAL_SEC 調整（N-46），
@@ -1171,7 +1171,7 @@ def _sync_hr_settings(
     - HRmax：`max_hr_source='measured'` 時**不覆寫**——實測值比手錶設定可信；
       其餘來源一律以 Garmin 值覆寫並把來源標為 `watch_display`。
     - 靜止心率：一律覆寫。Garmin 預設自動更新（`restingHrAutoUpdateUsed`），
-      2026-05～10 間 Fu 由約 57 降到約 48，固定手動值會讓 %HRR 一路偏低。
+      2026-05～10 間 學員 由約 57 降到約 48，固定手動值會讓 %HRR 一路偏低。
 
     回傳實際有變動的欄位清單 `[{field, old, new}]`，供同步結果告知使用者
     「所有負荷已依新值重算」。抓取失敗不影響同步。

@@ -1,8 +1,8 @@
 """總覽「分析近況」按鈕的執行層：在背景啟動 Claude Code 無互動 session（`claude -p`），
 接本專案的 running-coach MCP server 查資料並寫出分析，串流回傳事件。
 
-為什麼不走 Anthropic API：Fu 不必另設 `ANTHROPIC_API_KEY`，直接用本機已登入的
-Claude Code（2026-10-14 Fu 決定）。指令組裝、子程序執行與執行鎖與聊天的 session
+為什麼不走 Anthropic API：學員 不必另設 `ANTHROPIC_API_KEY`，直接用本機已登入的
+Claude Code（2026-10-14 學員 決定）。指令組裝、子程序執行與執行鎖與聊天的 session
 後端共用（services/claude_session.py，安全旗標的說明也在那裡）。
 2026-10-14 實測：要求它呼叫 add_context_note，結果被 dontAsk 拒絕、資料庫未被寫入。
 
@@ -41,7 +41,7 @@ TOOL_RESULT_PREVIEW_CHARS = 1200
 
 # 按鈕送出的分析問題（唯一來源；前端不帶 prompt）。刻意寫明「先查哪些」，
 # 讓模型呼叫工具取得含信賴度的事實，而不是憑印象作答。
-# 2026-10-15 Fu 回饋：第一版產出約 3,000 字太複雜，改要「簡易分析」——格式與字數
+# 2026-10-15 學員 回饋：第一版產出約 3,000 字太複雜，改要「簡易分析」——格式與字數
 # 上限寫在 _ANALYSIS_CONTEXT_NOTE，這裡只講要查什麼、要回答什麼。
 ANALYSIS_PROMPT = (
     "請給我最近一週訓練與身體狀況的簡易分析：查今日狀態、近 7 天跑步、恢復狀態與身體數據、"

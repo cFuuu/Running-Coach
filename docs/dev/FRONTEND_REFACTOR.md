@@ -2,7 +2,7 @@
 
 > 建立 2026-10-21。分支 `feature/frontend-redesign`。
 > 範圍：`src/main/resources/assets/dashboard/` 的架構重構＋視覺精修（方案 A）＋頁面分工調整。
-> 依據：anthropics/skills 的 `frontend-design` skill，以及 2026-10-21 與 Fu 的三輪討論。
+> 依據：anthropics/skills 的 `frontend-design` skill，以及 2026-10-21 與 學員 的三輪討論。
 
 ## 已定案的決策
 
@@ -27,7 +27,7 @@
 
 ## 階段
 
-每階段完成即 commit；push 時機由 Fu 決定。
+每階段完成即 commit；push 時機由 學員 決定。
 
 ### 階段 1：ES modules 拆檔（畫面不變）
 - [x] `app.py` 註冊 `.js` 的 MIME 為 `text/javascript`（Windows 登錄檔可能把 `.js` 標成 `text/plain`，module 會被瀏覽器拒絕）
@@ -71,7 +71,7 @@
 - [x] 指標卡說明文字不截斷（字級 token 化後已正常換行，實測確認）
 - [x] 手機週條三字類型（輕鬆跑）不再折行
 - [x] 浮動 AI 按鈕不遮擋內容：內容區底部留白加上浮動鈕高度
-- **驗證**：6 個 view × 1440／768／390px × 日夜共 36 組，自動檢查無橫向溢出、捲到底時最後區塊不被浮動鈕遮住、console 無錯誤；851 項測試通過。**手機實機待 Fu 確認**
+- **驗證**：6 個 view × 1440／768／390px × 日夜共 36 組，自動檢查無橫向溢出、捲到底時最後區塊不被浮動鈕遮住、console 無錯誤；851 項測試通過。**手機實機待 學員 確認**
 - ✅ 2026-10-21 完成（實機測試除外）
 
 ### 階段 6：總覽與今日合併為首頁、趨勢頁依類別重組（2026-10-21 追加）

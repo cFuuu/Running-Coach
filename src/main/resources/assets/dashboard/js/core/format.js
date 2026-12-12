@@ -118,7 +118,7 @@ export function shortPlanNote(notes) {
 }
 
 /**
- * 畫面上的日期一律寫成 YYYY/MM/DD（2026-10-24 Fu）。把字串裡所有 YYYY-MM-DD 換成斜線，
+ * 畫面上的日期一律寫成 YYYY/MM/DD（2026-10-24 學員）。把字串裡所有 YYYY-MM-DD 換成斜線，
  * 可以直接丟整句（「活動 2026-10-22，身體數據 …」）。只用在顯示：API、資料庫、
  * 比較與計算仍用 ISO 的 YYYY-MM-DD，aria-label 也不必換。
  */

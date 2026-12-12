@@ -113,7 +113,7 @@ export function applyRoute() {
   if (titleEl) {
     titleEl.textContent = '';
     // 標題前放該頁在底部分頁列（系統設定則是右上齒輪）的同一個圖示，手機上與選取中的分頁對得起來
-    // （2026-10-24 Fu 選 B）。直接複製導覽列的 SVG，不另存一份；只在手機顯示，見 styles.css
+    // （2026-10-24 學員 選 B）。直接複製導覽列的 SVG，不另存一份；只在手機顯示，見 styles.css
     var iconSrc = document.querySelector('.tab-link[data-view="' + view + '"] svg, .tool-btn[data-view="' + view + '"] svg');
     if (iconSrc) {
       var icon = document.createElement('span');

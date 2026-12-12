@@ -74,7 +74,7 @@ PACE_EXECUTION_ASSESSABLE_TYPES = frozenset({"easy", "lsd"})
 _INTERVAL_ZONE_ORDER = ("interval", "tempo", "marathon", "easy")
 _ZONE_SHORT_NAMES = {"interval": "I", "tempo": "T", "marathon": "M", "easy": "E"}
 
-# 間歇課的強度不看心率（N-24，2026-10-23 Fu 決定）：Daniels 的間歇以配速處方，
+# 間歇課的強度不看心率（N-24，2026-10-23 學員 決定）：Daniels 的間歇以配速處方，
 # 而 1–5 分鐘的反覆心率還在爬升，整場或各趟平均心率都會低估強度——
 # 2026-10-22 那場 4 趟 1000m 配速落在 T～I 之間，各趟平均心率卻只有 66–77% HRR。
 _INTERVAL_INTENSITY_NOT_ASSESSED_REASON = (

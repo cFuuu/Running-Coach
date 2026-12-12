@@ -17,7 +17,7 @@ import { loadRangeData } from './loader.js';
 //   1. dry_run=True 拿 estimate.summary（「45 天／226 次請求／約 3 分 46 秒」）
 //   2. 使用者確認後才真的執行
 //
-// 這是 2026-09-01 與 Fu 議定的行為，CLI 與 MCP 都照做，dashboard 沒有理由
+// 這是 2026-09-01 與 學員 議定的行為，CLI 與 MCP 都照做，dashboard 沒有理由
 // 自己發明一套。兩顆鈕（右上角工具列與設定頁）都標了 data-action="sync"，
 // 狀態一起更新——否則會出現「設定頁顯示同步中、右上角還能再按一次」。
 

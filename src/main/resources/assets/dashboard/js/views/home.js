@@ -30,7 +30,7 @@ import { renderSidebarSync } from '../shell/sync.js';
 
 // ------------------------------------------------------------ 區塊版面
 
-// 預設順序（2026-10-24 Fu）；名稱與各區塊標題一致，自訂面板顯示的就是這些名稱
+// 預設順序（2026-10-24 學員）；名稱與各區塊標題一致，自訂面板顯示的就是這些名稱
 var HOME_BLOCKS = [
   { key: 'today', label: '學員檔案', icon: 'bib' },
   { key: 'week', label: '當週課表', icon: 'clipboard' },
@@ -40,7 +40,7 @@ var HOME_BLOCKS = [
   { key: 'recent', label: '近期活動', icon: 'footprints' }
 ];
 
-// 首頁的單色圖示（2026-10-28 Fu 定案），用 currentColor 跟著所在位置變色。內容是固定的字面值，不含任何外部資料。
+// 首頁的單色圖示（2026-10-28 學員 定案），用 currentColor 跟著所在位置變色。內容是固定的字面值，不含任何外部資料。
 // 區塊標題與賽事卡用雙色調（面積 22% 填色、次要筆畫 40%，同運動種類圖示）；學員檔案子標題用純線條。
 var DUO = ' fill="currentColor" fill-opacity=".22"';
 var DOT = ' fill="currentColor" stroke="none"';
@@ -117,7 +117,7 @@ export function applyHomeLayout() {
   }
 }
 
-/** 「自訂首頁」面板掛在系統設定頁（2026-10-26 Fu：由首頁移入設定）。首頁區塊的 DOM 一直存在，改完立刻套用。 */
+/** 「自訂首頁」面板掛在系統設定頁（2026-10-26 學員：由首頁移入設定）。首頁區塊的 DOM 一直存在，改完立刻套用。 */
 function mountHomeCustomizer() {
   var node = $('settings-home-customize');
   if (!node) return;
@@ -317,7 +317,7 @@ function readinessRow(def, entry) {
   row.appendChild(val);
   var tips = [];
   if (trigger) {
-    // 信賴度不在列尾掛標章（2026-10-25 Fu：卡片太擠），改放進這列的提示文字（hover／長按），連同已知偏誤一併寫出
+    // 信賴度不在列尾掛標章（2026-10-25 學員：卡片太擠），改放進這列的提示文字（hover／長按），連同已知偏誤一併寫出
     var conf = trigger.confidence || {};
     var level = conf.level || 'high';
     tips.push(trigger.detail);
@@ -465,7 +465,7 @@ function renderFeelBlock(dateStr) {
 
 // 判定圖示：形狀＋單色線條圖示（與 HRV 狀態的綠圓／橘方／紅三角同一套語言，色盲也分得出來）。
 // 良好＝圓＋勾、注意＝圓角方＋驚嘆號、低落＝三角＋驚嘆號（警示標誌）、未評＝虛線圓＋橫線。
-// 低落原本是三角＋向下箭頭，三角朝上、箭頭朝下兩個方向打架（2026-10-25 Fu）。
+// 低落原本是三角＋向下箭頭，三角朝上、箭頭朝下兩個方向打架（2026-10-25 學員）。
 // 內容是固定字面值，不含外部資料；圖示畫在 24×24，再平移縮放到 60×60 的形狀中央。
 var RD_ICON = {
   check: '<path d="M6 12.5l4.2 4.2L18 8"/>',
@@ -654,7 +654,7 @@ export function renderRaceCountdownBlock(races) {
   var all = (races && races.all) || [];
   var shownCount = grid.classList.contains('is-merged') ? 1 : (next ? 1 : 0) + (target ? 1 : 0);
   if (all.length > shownCount) {
-    // 清單預設展開（2026-10-24 Fu），標題旁的「全部賽事」鈕仍可收合／展開整份清單；
+    // 清單預設展開（2026-10-24 學員），標題旁的「全部賽事」鈕仍可收合／展開整份清單；
     // 清單只列最近 RACE_LIST_DEFAULT 場，更多的由清單底部的「顯示全部」鈕展開
     var panel = raceListPanel(all);
     var toggle = h('button', 'race-all-btn is-open', '全部賽事（' + all.length + '）');
@@ -864,7 +864,7 @@ export function renderHomeLoad() {
     tip: loadTip('ctl', rows, '近 30 天').concat(confidenceTip(load.ctl))
   }));
 
-  // Garmin 的訓練負荷、訓練狀態、負荷焦點（2026-10-22 Fu 指定）：與趨勢頁「Garmin 數據」
+  // Garmin 的訓練負荷、訓練狀態、負荷焦點（2026-10-22 學員 指定）：與趨勢頁「Garmin 數據」
   // 同一組卡片。排成兩列：上列本專案 TSB／ATL／CTL，下列這三張 Garmin。
   var garmin = (kpi.garminCards && kpi.garminCards.cards) || {};
   HOME_LOAD_GARMIN_KEYS.forEach(function (key) {
@@ -878,8 +878,8 @@ export function renderHomeLoad() {
 
 // ------------------------------------------------------------ 體能狀態卡片
 
-// 首頁體能狀態要放的 Garmin 卡片（2026-10-22 Fu 指定）：原有四張＋身體能量指數＋健康狀態
-// （健康狀態取代原本的最大攝氧量，VO2max 仍在趨勢頁）。陣列順序就是顯示順序（2026-10-24 Fu 調整）。
+// 首頁體能狀態要放的 Garmin 卡片（2026-10-22 學員 指定）：原有四張＋身體能量指數＋健康狀態
+// （健康狀態取代原本的最大攝氧量，VO2max 仍在趨勢頁）。陣列順序就是顯示順序（2026-10-24 學員 調整）。
 // 卡片本身與趨勢頁「Garmin 數據」共用 views/garmin.js，這裡只決定放哪幾張。
 var HOME_GARMIN_KEYS = ['hrv', 'sleep', 'heart_rate', 'training_readiness', 'body_battery', 'health_status'];
 
@@ -1182,7 +1182,7 @@ function vdotCard(vdot) {
         return p.distance + ' ' + C.formatDuration(p.time_sec) + ' → ' + C.formatNumber(p.vdot, 1);
       }), { note: '把手錶 ' + ref.as_of + ' 的完賽預測用同一公式換算。Garmin 演算法未公開，僅供對照，不作為依據。' }));
   }
-  // 放最上面：說明很長、小視窗會在內部捲動，放底部要先捲才看得到（2026-11-10 Fu）
+  // 放最上面：說明很長、小視窗會在內部捲動，放底部要先捲才看得到（2026-11-10 學員）
   tip.unshift(vdotTableLink(race));
   if (!race.value) {
     return kpiCard({
@@ -1509,7 +1509,7 @@ function loadHomeDay() {
     if (seq !== homeDaySeq || date !== state.homeDate) return;
     showError($('today-body'), err.message);
   });
-  // 本週訓練狀況跟著所選日期的那一週（2026-11-10 Fu）
+  // 本週訓練狀況跟著所選日期的那一週（2026-11-10 學員）
   loadPlanWeek(date).then(function (days) {
     if (seq !== homeDaySeq || date !== state.homeDate) return;
     state.homeWeekDays = days;
@@ -1553,7 +1553,7 @@ function renderHomeDateHints() {
 /**
  * 學員檔案標題列右側的「‹ 日期 ▾ ›」。元素只建一次（掛在 #h-today 裡），之後每次
  * renderToday 只更新文字與上下限。點日期開日曆面板，外觀沿用行事曆的月份選擇器
- * （.cal-month-*，2026-11-10 Fu）；標題列不放「回到今天」，回到今天用面板底部的「今日」。
+ * （.cal-month-*，2026-11-10 學員）；標題列不放「回到今天」，回到今天用面板底部的「今日」。
  */
 function renderHomeDateNav() {
   // 離線快照沒預烘過去日期（--home-days 0）時不顯示切換
@@ -1670,7 +1670,7 @@ function buildHomeDatePicker() {
     }
     panel.appendChild(grid);
 
-    // 同行事曆月份面板的「回到本月」（2026-11-11 Fu 選方案 A）
+    // 同行事曆月份面板的「回到本月」（2026-11-11 學員 選方案 A）
     var todayBtn = h('button', 'cal-month-today', '今日');
     todayBtn.type = 'button';
     todayBtn.addEventListener('click', function () { close(); setHomeDate(todayISO()); });

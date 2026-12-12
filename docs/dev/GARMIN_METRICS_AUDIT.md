@@ -2,7 +2,7 @@
 
 > **審計日期**：2026-09-01
 > **狀態**：📋 待決策 — 本報告**未修改**任何 schema 或程式碼
-> **實測帳號**：Fu 本人（Forerunner 965）｜**基準日**：2026-08-31
+> **實測帳號**：學員 本人（Forerunner 965）｜**基準日**：2026-08-31
 > **函式庫版本**：`garminconnect` 0.3.11（cyberjunky/python-garminconnect, MIT）
 > **方法**：DB schema 盤點 + 已落庫 `raw_data_json` 統計（528 筆活動 / 1667 筆 wellness）+ 對 8 個未使用端點做即時探測 + `garminconnect` 原始碼審讀
 
@@ -112,7 +112,7 @@ schema 註解明確寫著這兩欄「範疇不同，不可互相取代，故分�
 
 > ⚠️ **結構陷阱**：`latestTrainingStatusData` 與 `metricsTrainingLoadBalanceDTOMap` 的 key 是 **deviceId 字串**（`'3453515234'`），不是固定名稱。取值須挑 `primaryTrainingDevice == True` 的那筆，**不可寫死 device id，也不可直接取第一個 key**（換錶或多錶並用時會取錯）。
 
-> 📊 **實測解讀**：`monthlyLoadAerobicHigh = 0.0`、`monthlyLoadAnaerobic = 0.0`，配合 `AEROBIC_HIGH_SHORTAGE` — Garmin 判定完全缺乏高強度有氧刺激。這與 Fu 目前的訓練型態一致，也正是 Phase 2 規則引擎該給出建議的地方。
+> 📊 **實測解讀**：`monthlyLoadAerobicHigh = 0.0`、`monthlyLoadAnaerobic = 0.0`，配合 `AEROBIC_HIGH_SHORTAGE` — Garmin 判定完全缺乏高強度有氧刺激。這與 學員 目前的訓練型態一致，也正是 Phase 2 規則引擎該給出建議的地方。
 
 ### 2.2 已在現有 payload 裡、但正規化層丟棄（零 API 成本）
 
@@ -187,7 +187,7 @@ schema 註解明確寫著這兩欄「範疇不同，不可互相取代，故分�
 
 > ⚠️ **P0 不等於「可直接用於判讀」**。訓練狀態、Training Readiness、HRV status 皆為 Firstbeat 黑盒衍生值，依 PLAN.md §1 須帶 `garmin_blackbox` 標記、只作對照。
 >
-> **但 acute/chronic load 與真 ACWR 是可解釋的累加量** — `dailyAcuteChronicWorkloadRatio` 有明確公開定義（急性負荷 ÷ 慢性負荷），可作為判讀依據。這是它與其他黑盒值的關鍵區別。**此判斷需經 Fu 確認**（見 §6）。
+> **但 acute/chronic load 與真 ACWR 是可解釋的累加量** — `dailyAcuteChronicWorkloadRatio` 有明確公開定義（急性負荷 ÷ 慢性負荷），可作為判讀依據。這是它與其他黑盒值的關鍵區別。**此判斷需經 學員 確認**（見 §6）。
 
 ### P1 — 建議部分加入
 
@@ -197,7 +197,7 @@ schema 註解明確寫著這兩欄「範疇不同，不可互相取代，故分�
 
 熱適應（73%，趨勢 `DEACCLIMATIZING`）在台北夏季對配速預期有實質影響，但屬修正項而非決策項。
 
-> 💡 **與 Fu 訓練量的交互作用**：以目前每月 4–7 次跑步的頻率，跑姿類指標要累積出可信的個人基準線需要數個月。這是把它們放 P1 而非 P0 的實際理由——不是指標不好，是**樣本數還撐不起判讀**。
+> 💡 **與 學員 訓練量的交互作用**：以目前每月 4–7 次跑步的頻率，跑姿類指標要累積出可信的個人基準線需要數個月。這是把它們放 P1 而非 P0 的實際理由——不是指標不好，是**樣本數還撐不起判讀**。
 
 ### P2 — 可暫緩或忽略
 
@@ -206,7 +206,7 @@ schema 註解明確寫著這兩欄「範疇不同，不可互相取代，故分�
 | `hrvReadings[]`（每晚 72 筆） | 每日 72 列 × 365 天 ≈ 26K 列/年，而教練判讀只需 baseline 與 lastNightAvg。已被摘要涵蓋。 |
 | `powerTimeInZone_1..5` | 與 `hrTimeInZone` 高度共線；跑步功率本身在 P1 已足夠。 |
 | `fastestSplit_*` | 可由 `activity_laps` 直接導出，存了就是第二真實來源。 |
-| 高海拔適應 | Fu 在台北訓練，實測恆為 0。有意義的只有出國移地訓練時 — 屆時再加。 |
+| 高海拔適應 | 學員 在台北訓練，實測恆為 0。有意義的只有出國移地訓練時 — 屆時再加。 |
 | `get_hill_score` | 冷門且與耐力分數重疊。 |
 | **GCT 左右平衡** | **硬體不支援，覆蓋率 0%**（見 §2.3 註記）。 |
 | `ownerProfileImageUrl*` / `userRoles` / `ownerId` | 個資與 OAuth scope，依 CLAUDE.md §🔐 第 3 條不應落庫（見 §5 風險提示）。 |
@@ -240,15 +240,15 @@ schema 註解明確寫著這兩欄「範疇不同，不可互相取代，故分�
 
 **上傳/排程 API**：`upload_running_workout()`、`schedule_workout()`、`push_workout_to_device()`、`get_scheduled_workouts()`、`unschedule_workout()`
 
-**為何這重要**：目前 `training_plan` 表產生的課表**只存在於本專案的 DB 裡**，Fu 實際跑步時手錶並不知道。這條 API 可以讓 Phase 2 排程器產生的課表**直接推送到 Forerunner 965**，形成完整迴圈：
+**為何這重要**：目前 `training_plan` 表產生的課表**只存在於本專案的 DB 裡**，學員 實際跑步時手錶並不知道。這條 API 可以讓 Phase 2 排程器產生的課表**直接推送到 Forerunner 965**，形成完整迴圈：
 
 ```
-規則引擎產生課表 → 推送到手錶 → Fu 照錶執行 → 同步回來 → 比對遵從度 → 調整下次課表
+規則引擎產生課表 → 推送到手錶 → 學員 照錶執行 → 同步回來 → 比對遵從度 → 調整下次課表
 ```
 
 `create_interval_step(duration_seconds, step_order, target_type)` 與 `create_distance_interval_step(distance_meters, ...)` 的參數，與現有 `training_plan` 的 `planned_duration_sec` / `planned_distance_km` / `planned_pace_sec_per_km` **幾乎一對一對應**，映射成本低。
 
-> ⚠️ **但這不屬於本次審計的範圍，且風險等級不同**：所有既有功能都是**唯讀**，這是本專案第一個會**寫入 Fu 的 Garmin 帳號**的操作。需要獨立評估寫入權限、失敗回滾、以及誤推課表到錶上的後果。**建議記錄為 Phase 2 的候選任務，本次不動。**
+> ⚠️ **但這不屬於本次審計的範圍，且風險等級不同**：所有既有功能都是**唯讀**，這是本專案第一個會**寫入 學員 的 Garmin 帳號**的操作。需要獨立評估寫入權限、失敗回滾、以及誤推課表到錶上的後果。**建議記錄為 Phase 2 的候選任務，本次不動。**
 
 ### 4.3 🟡 `fit.py` — FIT 檔編碼器（**與現有實作重疊，不建議切換**）
 
@@ -328,7 +328,7 @@ CREATE TABLE training_status (
 | 請求數 | 361 | ~451 |
 | 預估耗時 | ~6 分鐘 | ~7.5 分鐘 |
 
-仍在 `garmin_sync_runner.py` 註解所述的安全範圍內，但 `estimate_sync_cost()` 的 `_WELLNESS_ENDPOINTS_PER_DAY` 常數**必須同步改為 5**，否則耗時預告會低估 — 而那是與 Fu 議定的行為（2026-09-01）。
+仍在 `garmin_sync_runner.py` 註解所述的安全範圍內，但 `estimate_sync_cost()` 的 `_WELLNESS_ENDPOINTS_PER_DAY` 常數**必須同步改為 5**，否則耗時預告會低估 — 而那是與 學員 議定的行為（2026-09-01）。
 
 ### 🔐 附帶資安觀察（不在本次範圍）
 
@@ -338,7 +338,7 @@ CREATE TABLE training_status (
 
 ---
 
-## 6. 待 Fu 決策事項
+## 6. 待 學員 決策事項
 
 > **✅ 本節三項已於 2026-09-02 全數定案並實作完成，保留原文作為當時的決策紀錄。**
 > ①**採納範圍**：採**方案 A′**（P0+P1 全部入庫，分析邏輯後續分階段加入）。

@@ -515,7 +515,7 @@ class TestSyncWritesAndIsIdempotent(unittest.TestCase):
 class TestResolveSyncDays(unittest.TestCase):
     """★ 自動補齊：依資料庫現況回推需要同步幾天，避免長期未同步時漏資料。
 
-    設計依據（2026-09-01 與 Fu 議定）：
+    設計依據（2026-09-01 與 學員 議定）：
     1. 斷點取 activities／daily_wellness **兩者較舊**的最新日期——兩表天生
        不同步（沒運動的日子沒有活動列），取較新的會讓活動出現永久缺口。
     2. 往前多抓 `OVERLAP_DAYS` 天：Garmin 的睡眠分數／HRV／Training Readiness
@@ -1703,7 +1703,7 @@ class TestSyncWritesIntradayAndSex(unittest.TestCase):
         self.assertEqual(api.sex_calls, 1)
 
 
-# 2026-10-23 對 Fu 真實帳號 dump 的 /biometric-service/heartRateZones（識別欄位已移除）
+# 2026-10-23 對 學員 真實帳號 dump 的 /biometric-service/heartRateZones（識別欄位已移除）
 REAL_HR_ZONES = [{
     "trainingMethod": "HR_RESERVE", "restingHeartRateUsed": 48,
     "lactateThresholdHeartRateUsed": 179, "zone1Floor": 126, "zone2Floor": 134,

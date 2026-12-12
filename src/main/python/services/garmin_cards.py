@@ -26,7 +26,7 @@ GARMIN_NOTE = "Garmin 數據：手錶與 Garmin Connect 的輸出，僅供顯示
 # Institute）。每列為該年齡層 95／80／60／40 百分位的下限，低於 40 百分位即「不佳」。
 # 2026-10-22 自 Garmin Forerunner 55 手冊頁核對門檻：
 # https://www8.garmin.com/manuals-apac/webhelp/forerunner55/EN-SG/GUID-B0ED81E9-0F80-415F-A27D-C7BF197EE566-2379.html
-# ⚠️ 中文名稱用 Garmin 台灣網站的譯名（Fu 提供截圖）：95＝優異、80＝傑出。
+# ⚠️ 中文名稱用 Garmin 台灣網站的譯名（學員 提供截圖）：95＝優異、80＝傑出。
 # 不可照英文 Superior 直譯成「傑出」——會整排錯一級（52.5 在 Garmin 網頁是「傑出」）。
 VO2MAX_RATING_LABELS = ("優異", "傑出", "良好", "普通", "不佳")
 VO2MAX_RATING_TABLE: dict[str, tuple[tuple[int, int, tuple[float, float, float, float]], ...]] = {

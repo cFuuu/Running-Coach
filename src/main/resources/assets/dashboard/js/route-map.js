@@ -5,7 +5,7 @@
  * 與配速／心率曲線共用同一份資料，所以滑過曲線時能在地圖上標出同一個時間點。
  *
  * 底圖：Leaflet + Esri 灰階底圖（Light／Dark Gray Canvas），不需要 API key，
- * 深淺色各有原生版本。2026-10-25 Fu 比較後選定：OSM 標準圖資訊太多，路線被淹沒。
+ * 深淺色各有原生版本。2026-10-25 學員 比較後選定：OSM 標準圖資訊太多，路線被淹沒。
  * 未選：Google／Apple 地圖要 key 與帳單帳戶，key 會跟著離線檔外流；CARTO 已改成要 key。
  * Esri 灰階只到第 16 級，更近時由 Leaflet 放大第 16 級圖磚（maxNativeZoom）。
  * 來源標示是 Esri 使用條款要求，不能拿掉；只拿掉 Leaflet 自己的前綴並縮小字級。

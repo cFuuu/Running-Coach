@@ -3,7 +3,7 @@
  *
  * 趨勢頁「Garmin 數據」類別與首頁「體能狀態」共用同一組卡片：GARMIN_CARD_DEFS
  * 是唯一的卡片定義，每張卡的 render(card) 吃 API 回傳裡對應的那一塊。
- * 版面仿 Garmin Connect 網頁（2026-10-22 Fu 提供的截圖）：卡片標題、主數字、
+ * 版面仿 Garmin Connect 網頁（2026-10-22 學員 提供的截圖）：卡片標題、主數字、
  * 環形／分段量表或日內小圖、底部說明。
  *
  * 這裡的數字全是 Garmin 的輸出，只供顯示；本專案的判斷（綜合整備狀態等）
@@ -32,8 +32,8 @@ var READINESS_FEEDBACK_LABEL = { RECOVERED_AND_READY: '已恢復且準備好', W
 // 訓練完備程度的「因素」評級：Garmin 代碼 → 語氣（圖示形狀與顏色，與 HRV 狀態同一套）。
 // 只分語氣，不代表本專案的判讀。
 var READINESS_FACTOR_TONE = { VERY_GOOD: 'good', GOOD: 'good', MODERATE: 'warn', POOR: 'bad', VERY_POOR: 'bad' };
-// 各因素右側的中文：先查對照過 Garmin 網頁的組合（2026-10-23 Fu 截圖），沒收錄的退回
-// READINESS_FACTOR_LEVEL_TEXT 的通用等級字（2026-10-25 Fu：只有紅三角看不出是什麼）。
+// 各因素右側的中文：先查對照過 Garmin 網頁的組合（2026-10-23 學員 截圖），沒收錄的退回
+// READINESS_FACTOR_LEVEL_TEXT 的通用等級字（2026-10-25 學員：只有紅三角看不出是什麼）。
 // 代碼仍放在滑鼠提示；看到網頁上的實際用語再補進下表。
 var READINESS_FACTOR_LEVEL_TEXT = { VERY_GOOD: '極佳', GOOD: '良好', MODERATE: '普通', POOR: '差', VERY_POOR: '極差' };
 var READINESS_FACTOR_TEXT = {
@@ -612,7 +612,7 @@ function renderTrainingLoad(c, body) {
   return sparkFrom(c.series, 'acute_load');
 }
 
-// 負荷焦點三類，由上而下的順序與配色對照 Garmin 網頁（2026-10-22 Fu 截圖）：
+// 負荷焦點三類，由上而下的順序與配色對照 Garmin 網頁（2026-10-22 學員 截圖）：
 // 高強度有氧亮橘、低強度有氧青藍；無氧在截圖中太短看不出顏色，暫用紫色
 var LOAD_FOCUS_LABEL = { anaerobic: '無氧', aerobic_high: '高強度有氧', aerobic_low: '低強度有氧' };
 var LOAD_FOCUS_TONE = { anaerobic: 'gc-focus-anaerobic', aerobic_high: 'gc-focus-high', aerobic_low: 'gc-focus-low' };

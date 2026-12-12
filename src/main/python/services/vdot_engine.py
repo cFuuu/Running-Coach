@@ -59,7 +59,7 @@ LONG_DISTANCE_FRESHNESS_DAYS = 180
 
 # 距離代表性排序表：數字越小代表性越高，優先被選中。
 # 對應 PLAN.md §5.5：全馬/半馬 > 10K > 5K > 短間歇。
-# 3K 於 2026-10-14 補入（Fu 的跑團 3K 速度測試），代表性排在 5K 之後：
+# 3K 於 2026-10-14 補入（學員 的跑團 3K 速度測試），代表性排在 5K 之後：
 # 距離越短，Riegel 外推到全馬的誤差越大。
 _DISTANCE_RANK: dict[str, int] = {
     "marathon": 0,
@@ -103,7 +103,7 @@ _MARATHON_KM = _DISTANCE_KM["marathon"]
 # 數值代表「該課種配速 = marathon_pace_sec_per_km * 係數」，係數 < 1 代表更快。
 # 每個課種給一組 (下界係數, 上界係數) 區間。
 #
-# 2026-10-14 Fu 決定**維持固定係數**，不改成 Daniels 的 %VO2max 反解法
+# 2026-10-14 學員 決定**維持固定係數**，不改成 Daniels 的 %VO2max 反解法
 # （E 59–74%、T 83–88% 等）。對照（VDOT 40.2）：E 現行 6:11–6:43 vs Daniels
 # 5:50–6:58；T 4:53–5:06 vs 5:04–5:19。理由是固定係數較符合他目前的狀況；
 # VDOT 本身已於同日改為 Daniels 原版公式，兩件事各自獨立。
@@ -336,9 +336,9 @@ def _vdot_to_race_time_sec(
     return (low_sec + high_sec) / 2
 
 
-# --- VDOT 對照表（N-41，2026-11-09 Fu 定案）---
+# --- VDOT 對照表（N-41，2026-11-09 學員 定案）---
 # 範圍與 RQ 跑力文章一致；低於 30 屬公式外推（全馬 5 小時以上含走路成分），
-# 數字較不準，Fu 仍選 20–85。
+# 數字較不準，學員 仍選 20–85。
 VDOT_TABLE_MIN = 20
 VDOT_TABLE_MAX = 85
 VDOT_TABLE_STEP = 1

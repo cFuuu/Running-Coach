@@ -52,7 +52,7 @@ from src.main.python.services.claude_session import ClaudeCodeSettings
 
 # 教練模型的預設值（唯一定義處）：「分析近況」與暫用 Claude Code session 的聊天也用它，
 # 讓現在的 session 路徑模擬日後直接打 API 的情況。
-# 2026-10-27 Fu：只指定 Sonnet 系列、不寫死版本，模型迭代時自動用最新的 Sonnet。
+# 2026-10-27 學員：只指定 Sonnet 系列、不寫死版本，模型迭代時自動用最新的 Sonnet。
 # Claude Code（`claude -p --model sonnet`）本身認得系列名稱；API 不認得，
 # 由 AnthropicBackend 在呼叫前查模型清單換成最新的 ID（見 resolve_model_id）。
 # 要固定某一版時，RC_COACH_MODEL／RC_ANALYSIS_MODEL 直接給完整 ID 即可。

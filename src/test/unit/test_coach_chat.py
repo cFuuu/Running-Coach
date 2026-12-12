@@ -839,7 +839,7 @@ class TestAnthropicBackendStreamParsing(unittest.TestCase):
 
 
 class TestModelFamilyResolution(unittest.TestCase):
-    """設定只寫系列名稱（sonnet）時，API 路徑查模型清單換成最新的 ID（2026-10-27 Fu）。
+    """設定只寫系列名稱（sonnet）時，API 路徑查模型清單換成最新的 ID（2026-10-27 學員）。
 
     用真的 AsyncAnthropic ＋ mock transport 回 /v1/models，連 SDK 的分頁解析一起測。
     """

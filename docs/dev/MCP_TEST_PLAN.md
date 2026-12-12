@@ -18,7 +18,7 @@
 ## 測試環境
 
 - Server 已用 `claude mcp add running-coach`（project scope）註冊，`claude mcp get running-coach` 應顯示 `Status: ✔ Connected`
-- DB：`output/running_coach.db`（唯一真實學員 `athlete_id=1` "Fu"）
+- DB：`output/running_coach.db`（唯一真實學員 `athlete_id=1` "學員"）
 - 執行前確認：`git status` 乾淨（寫入型測試會真的改資料庫檔案，非程式碼變更不會被 git 追蹤，但仍應在乾淨狀態下執行以利事後比對）
 - 2026-08-21 執行方式：直接呼叫 `src/main/python/mcp/server.py` 內的 tool 函式本體（同單元測試手法），但接的是真實 DB 連線而非 `:memory:`——不是走真正 stdio protocol，但涵蓋「真實資料的邊界情況」這個目標
 
@@ -30,7 +30,7 @@
 
 | # | 情境 | 驗證方式 | 狀態 |
 |---|---|---|---|
-| 1.1 | 省略 `athlete_id`，預設取第一位學員 | 呼叫後確認回傳 `athlete.id == 1`、`athlete.name == "Fu"` | ✅ 通過 |
+| 1.1 | 省略 `athlete_id`，預設取第一位學員 | 呼叫後確認回傳 `athlete.id == 1`、`athlete.name == "學員"` | ✅ 通過 |
 | 1.2 | 指定不存在的 `athlete_id`（如 999） | 確認不拋例外，回傳結構合理降級 | ✅ 通過——`resolve_athlete_id` 對無效 id 降級忽略，退回真實學員，非 500 錯誤 |
 | 1.3 | 各指標可用日期範圍 | 交叉比對 `metric_coverage` 表 | ✅ 通過——活動 2019-12-14~2026-08-16（約 7 年）、HRV 2025-10-25 起（約 10 個月），與 TODO.md 記錄吻合 |
 

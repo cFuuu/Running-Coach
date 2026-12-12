@@ -112,7 +112,7 @@ export function chipValue(distanceKm, durationSec) {
 }
 
 /**
- * 手機格子窄，chipValue 的短版（2026-10-24 Fu：至少保留十位、個位與小數點）：
+ * 手機格子窄，chipValue 的短版（2026-10-24 學員：至少保留十位、個位與小數點）：
  * 距離 100 公里以下照常一位小數，100 公里以上才取整數；時間未滿 1 小時顯示分鐘（45:00 → 45m，
  * 5 個字放不下），1 小時以上同 chipValue（1.1h）。完整值看膠囊 title 與當日明細。
  */
@@ -521,7 +521,7 @@ function renderCellChips(day, today, races) {
   return wrap;
 }
 
-// 手機底部合計一次顯示幾種運動；超過就左右滑動（2026-11-01 Fu）
+// 手機底部合計一次顯示幾種運動；超過就左右滑動（2026-11-01 學員）
 var FOOT_PHONE_VISIBLE = 4;
 
 function renderMonthFooter(totals) {
@@ -533,7 +533,7 @@ function renderMonthFooter(totals) {
     var item = h('div', 'cal-foot-item');
     item.appendChild(sportChip(sport, null));
     var text;
-    // 健身只寫次數，時間不重要（2026-10-31 Fu）
+    // 健身只寫次數，時間不重要（2026-10-31 學員）
     if (sport === 'strength') {
       text = t.count + ' 次';
     } else if (sport === 'other' && t.km === 0) {
@@ -595,7 +595,7 @@ export function selectCalendarDate(date) {
 }
 
 /**
- * 只框出選取的那天。所屬課表週不在月曆上標（2026-10-24 Fu）：
+ * 只框出選取的那天。所屬課表週不在月曆上標（2026-10-24 學員）：
  * 範圍已寫在明細的「課表週」標題，跨兩列的色塊反而雜。
  */
 function markCalendarSelection() {
@@ -726,7 +726,7 @@ function planChoice(item, activityId) {
 
 /**
  * 「連到課表…」展開後的選單（N-42 B）：先列同一課表週內可連的課表，
- * 再用「其他日期」查任一天（Fu 2026-11-19：可連到任一天）。
+ * 再用「其他日期」查任一天（學員 2026-11-19：可連到任一天）。
  */
 function linkPicker(day, entry) {
   var picker = state.calendarLinkPicker;
@@ -954,7 +954,7 @@ function buildMonthPicker(currentMonth, todayMonth) {
   trigger.title = '選擇月份';
   trigger.appendChild(h('span', 'cal-month-full', currentMonth.slice(0, 4) + ' 年 ' + parseInt(currentMonth.slice(5, 7), 10) + ' 月'));
   // 手機標題列放不下文字（會與標題的 ⓘ 重疊），改成與左右箭頭同尺寸的日曆圖示鈕（CSS 依寬度切換，
-  // 2026-10-24 Fu）。圖示複製底部分頁列「行事曆」的 SVG，不另存一份
+  // 2026-10-24 學員）。圖示複製底部分頁列「行事曆」的 SVG，不另存一份
   var calIcon = document.querySelector('.tab-link[data-view="calendar"] svg');
   if (calIcon) {
     var iconWrap = h('span', 'cal-month-icon');

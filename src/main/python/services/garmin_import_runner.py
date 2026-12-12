@@ -2,7 +2,7 @@
 
 Usage:
     python -m src.main.python.services.garmin_import_runner \
-        --input-dir input/garmin_export --db-path output/running_coach.db --athlete-name Fu
+        --input-dir input/garmin_export --db-path output/running_coach.db --athlete-name 學員
 
 Neither --input-dir nor --db-path is hardcoded (see AGENTS.md: no hardcoding of
 configurable values) — both must be passed explicitly, which also keeps the

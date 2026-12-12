@@ -21,7 +21,7 @@ export function renderMeta() {
   var athleteNode = $('settings-athlete');
   if (athleteNode) athleteNode.textContent = athlete.name || '—';
   if (athlete.name) {
-    // 側邊列學員卡（2026-10-24 Fu：桌機仍要頭像）。meta-info 只在 ≥1280px 的完整側邊列顯示，
+    // 側邊列學員卡（2026-10-24 學員：桌機仍要頭像）。meta-info 只在 ≥1280px 的完整側邊列顯示，
     // 平板圖示欄與手機看不到，名稱仍以系統設定頁為準。
     // 左側圓形頭像（取名字第一個字），右側「學員」小標＋名字
     var chip = h('div', 'meta-athlete');
@@ -40,7 +40,7 @@ export function renderMeta() {
     var stamp = $('offline-stamp');
     if (stamp) {
       // 頂列（手機／平板）標題正下方的一行：省略年份，寫成「更新於 MM/DD HH:MM」
-      // （2026-10-24 Fu）。offline.at 為 'YYYY-MM-DD HH:MM'；完整日期放 title
+      // （2026-10-24 學員）。offline.at 為 'YYYY-MM-DD HH:MM'；完整日期放 title
       stamp.textContent = '更新於 ' + offline.at.slice(5, 10).replace('-', '/') + offline.at.slice(10);
       stamp.title = label;
       stamp.hidden = false;

@@ -104,7 +104,7 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 ### `GET /api/meta`
 ```json
 {
-  "athlete": { "id": 1, "name": "Fu" },
+  "athlete": { "id": 1, "name": "學員" },
   "metric_coverage": {
     "hrv_ms": { "earliest_date": "2025-10-25", "latest_date": "2026-08-16" },
     "activities": { "earliest_date": "2019-12-14", "latest_date": "2026-08-16" }
@@ -291,7 +291,7 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 - **安全邊界**：`--tools ""`（關掉全部內建工具）、`--allowedTools` 只有 `READ_ONLY_TOOL_NAMES`、`--disallowedTools` 列出寫入型工具、`--permission-mode dontAsk`、`--strict-mcp-config`。2026-10-14 實測要求它寫入 `add_context_note`，被拒且資料庫未變動
 - **分析問題原文在後端**（`routes_analysis.ANALYSIS_PROMPT`），前端不帶 prompt；系統提示＝`coach()` 行為約束層原文＋分析介面補充
 - 只接受本機（放行私有網段同樣看 `RC_CHAT_ALLOW_PRIVATE_NETWORK`）；同時只跑一個（第二個回 409）；server 重啟時把未收尾的 `running` 標成 `error`
-- 結果顯示在 AI 面板的「分析報告」畫面（D.1：解讀只出現在面板，2026-10-14 Fu 確認），可下拉回看過去的報告；分析無法在面板追問，追問請用 Claude Code
+- 結果顯示在 AI 面板的「分析報告」畫面（D.1：解讀只出現在面板，2026-10-14 學員 確認），可下拉回看過去的報告；分析無法在面板追問，追問請用 Claude Code
 - 設定（皆可不設）：`RC_ANALYSIS_CLAUDE_BIN`、`RC_ANALYSIS_MCP_CONFIG`、`RC_ANALYSIS_TIMEOUT_SEC`（預設 300）、`RC_ANALYSIS_MODEL`
 
 ### `PUT /api/plan/{plan_id}/link?athlete_id=1`（2026-10-24 新增：行事曆「這場是課表」，N-29 B2）
@@ -310,7 +310,7 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 - `day_state` 多兩種：`window_pending`（週六的跑步課表、今天是週日、還沒執行；週日自己有跑步課表時不成立）、`shifted_done`（當天沒有跑步課表，但有跑步活動配到別天的課表）。完成場次只算在課表日。
 - 單場明細（`GET /api/sessions/{id}`、MCP `get_session_detail`）的 `planned` 多 `planned_date`，`planned_match` 多 `plan_date`。
 - 前端：課表日畫「M/D 完成」虛線膠囊；推論的活動顯示「推論為 M/D 的課表」＋「確認」；沒配到的跑步有「連到課表…」選單（同一課表週可連的課表＋「其他日期」）。
-- 來源限制比照 `/api/daily-feel`：區網放行，不另設開關（2026-10-24 Fu 決定，手機上要能按「這場是課表」）。
+- 來源限制比照 `/api/daily-feel`：區網放行，不另設開關（2026-10-24 學員 決定，手機上要能按「這場是課表」）。
 - 已知缺口：課表被 `superseded_by` 取代時，新的一列不帶入連結（N-7 處理）。寫入後**不**重算活動的生效課種（N-28 `workout_type`，只看外部課表）；已匯入的活動要等該日外部課表重寫或跑 `resolve_for_dates` 回填才會更新。
 
 ### `GET /api/vdot-table?vdot=42.9`（2026-11-09 新增：VDOT 對照表大視窗，N-41）
@@ -391,7 +391,7 @@ range 篩選邊界、`clipped` 標記正確性、laps 來源優先序與退回�
 ### 版面
 
 > **⚠️ 本節是 2026-08 的原始實作紀錄，已被下方「Task D」（2026-09-08 定案）取代**：版面改為側邊列分頁 App 殼＋右側 AI 教練面板，
-> 手機改用底部分頁列（原「不做 tab」是三區塊時代的堆疊策略，Fu 於 2026-09-08 改採分頁列）。
+> 手機改用底部分頁列（原「不做 tab」是三區塊時代的堆疊策略，學員 於 2026-09-08 改採分頁列）。
 > 以下保留作為三個原始區塊內容的定義；文末「呈現層設計原則」一節亦已決策。
 
 **本次以電腦版為主，但手機版架構要先考慮進去，避免之後大改。**
@@ -448,12 +448,12 @@ RC=".venv/Scripts/python.exe"
 ## Task D：App 殼與 AI 教練面板（2026-09-08 定案規格）
 
 > **本節取代上方「版面」一節**（2026-08 的三區塊單頁、以及 2026-09-06 N-11 的五區塊＋錨點導覽列）。
-> Fu 實際使用 N-11 版本後的回饋：錨點只是捲到同一頁下面，仍然混亂；要的是左側邊列、真正的分頁、
+> 學員 實際使用 N-11 版本後的回饋：錨點只是捲到同一頁下面，仍然混亂；要的是左側邊列、真正的分頁、
 > 以及右側常駐的 AI 教練對話區（一邊看數據一邊問）。決策背景與分階段進度見 [TODO.md](TODO.md) N-17，
 > 決策記錄見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-09-08 該列。
 > **本節是 S1～S4 四個實作 session（可在雲端）的共同契約**；上方 Task A/B 的 API contract 與 RWD／架構／狀態處理條款全部仍然有效。
 
-### D.0 已定案的決策（2026-09-08，Fu 拍板）
+### D.0 已定案的決策（2026-09-08，學員 拍板）
 
 | # | 決策 | 含義 |
 |---|---|---|
@@ -468,13 +468,13 @@ RC=".venv/Scripts/python.exe"
 |---|---|
 | 圖表／卡片只呈現數據，不做文字解讀 | 解讀**只**出現在 AI 面板的對話裡。**不做**「87/100 準備度」「速度評分」「今日建議」那類卡片——沒有信賴度的黑盒分數與結論句違反 §7.3 |
 | §7.3 三欄位契約 | 面板不在前端拼數據餵模型；模型自己呼叫工具拿含信賴度的事實 |
-| 呈現不等於決策、頁面無**決策型**寫入路徑 | 聊天**只開放唯讀工具**；`sync_garmin_data`／`generate_training_plan`／`add_context_note`／`save_external_workouts` 不進聊天。⚠️ **2026-09-10 修訂**：原文為「頁面無寫入路徑……無『同步 Garmin』按鈕」，經 Fu 決定放行**資料同步這一個動作**（`POST /api/sync`，見 N-19 §7）。理由：本約束要防的是「頁面出現沒有信賴度的判讀與決策」（§7.3），而同步不產生任何判斷——它只把 Garmin 既有資料搬進來，冪等可重複。**決策型寫入仍不放行**（產課表／記事／外部課表），聊天面板**仍只開放唯讀工具**——同步是使用者按的按鈕，不是模型能呼叫的工具 |
+| 呈現不等於決策、頁面無**決策型**寫入路徑 | 聊天**只開放唯讀工具**；`sync_garmin_data`／`generate_training_plan`／`add_context_note`／`save_external_workouts` 不進聊天。⚠️ **2026-09-10 修訂**：原文為「頁面無寫入路徑……無『同步 Garmin』按鈕」，經 學員 決定放行**資料同步這一個動作**（`POST /api/sync`，見 N-19 §7）。理由：本約束要防的是「頁面出現沒有信賴度的判讀與決策」（§7.3），而同步不產生任何判斷——它只把 Garmin 既有資料搬進來，冪等可重複。**決策型寫入仍不放行**（產課表／記事／外部課表），聊天面板**仍只開放唯讀工具**——同步是使用者按的按鈕，不是模型能呼叫的工具 |
 | 區網無驗證紅線（`app.py` docstring） | `/api/chat/*` 另加來源限制（D.3）；不對外網開放的紅線不變 |
 | 憑證規範（`CLAUDE.md`） | `ANTHROPIC_API_KEY` 只從 `os.environ` 讀；`.env.example` 只放 key；log／錯誤訊息／回傳不得含 key |
 | `app.js`（狀態）／`charts.js`（純畫圖）解耦 | **`charts.js` 零改動**。聊天面板獨立成 `coach.js`，只透過 `window.DashboardApp.getViewContext()` 讀 app 狀態，不碰 `state` |
 | 零建置、無 CDN | Markdown 渲染自寫極簡版（段落／清單／粗體／行內碼／標題），先 escape 再轉 |
 | RWD | body 不橫向捲動、觸控 ≥44px；側邊列、分頁列、面板各自捲動 |
-| 驗證 | 每階段 Playwright 三寬度（1280／768／390）＋ Fu 親自瀏覽器確認後才 commit |
+| 驗證 | 每階段 Playwright 三寬度（1280／768／390）＋ 學員 親自瀏覽器確認後才 commit |
 
 ### D.2 App 殼（S1）
 
@@ -670,17 +670,17 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 
 ### D.6 雲端／地端分工
 
-前提：① 本機未推的 commit 先 push（由 Fu 決定）；② 雲端**沒有也不得有** `output/running_coach.db` 與 `ANTHROPIC_API_KEY`，只能用 `fixtures.build_fixture_db()`＋`?mock=1`；③ 雲端環境需能 `uv sync`（依 `pyproject.toml`＋`uv.lock` 建環境），若要自檢版面需有 Playwright＋chromium，否則只做靜態檢查、視覺交給地端。
+前提：① 本機未推的 commit 先 push（由 學員 決定）；② 雲端**沒有也不得有** `output/running_coach.db` 與 `ANTHROPIC_API_KEY`，只能用 `fixtures.build_fixture_db()`＋`?mock=1`；③ 雲端環境需能 `uv sync`（依 `pyproject.toml`＋`uv.lock` 建環境），若要自檢版面需有 Playwright＋chromium，否則只做靜態檢查、視覺交給地端。
 
 | 階段 | 雲端可做 | 必須地端 | 依賴 |
 |---|---|---|---|
-| S1 App 殼 | 全部程式碼；mock 模式下 Playwright 三寬度（若環境有） | 真實 DB 下三寬度截圖、同步游標、Fu 親看 | — |
+| S1 App 殼 | 全部程式碼；mock 模式下 Playwright 三寬度（若環境有） | 真實 DB 下三寬度截圖、同步游標、學員 親看 | — |
 | S2 聊天後端 | 全部程式碼＋單元測試；`pip install anthropic` | 真實 API 煙霧測試（唯一有 key 的地方）、區網 403 測試、**Anthropic 串流事件解析須地端驗過才算數** | 與 S1 檔案不重疊，可平行 |
-| S3 聊天面板 | 全部程式碼（mock 串流） | 真實串流逐字、重新整理後對話仍在、Fu 實際問答 | S1＋S2 合併 |
+| S3 聊天面板 | 全部程式碼（mock 串流） | 真實串流逐字、重新整理後對話仍在、學員 實際問答 | S1＋S2 合併 |
 | S4 行事曆補完 | 全部 | 真實 DB 視覺確認 | S1 |
 | S5 文件收尾 | 全部 | — | 全部 |
 
-流程：每個雲端 session 產出一條分支／PR → 地端 `git pull` → 地端跑真實 DB 與真實 API 驗證 → Fu 瀏覽器確認 → 合併。
+流程：每個雲端 session 產出一條分支／PR → 地端 `git pull` → 地端跑真實 DB 與真實 API 驗證 → 學員 瀏覽器確認 → 合併。
 
 ### D.7 不在範圍
 
@@ -695,7 +695,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 
 ## Task E：行事曆／趨勢／訓練紀錄改版（2026-10-24 定案，待執行）
 
-> **緣由**：Fu 對照首頁後的回饋——行事曆只有顏色看不出內容、趨勢頁各區塊無邏輯分配（約 30 張圖平鋪，Garmin 卡與首頁重複）、訓練紀錄頁不直覺。
+> **緣由**：學員 對照首頁後的回饋——行事曆只有顏色看不出內容、趨勢頁各區塊無邏輯分配（約 30 張圖平鋪，Garmin 卡與首頁重複）、訓練紀錄頁不直覺。
 > 經三輪預覽討論定案。預覽稿存於 `output/preview/redesign-2026-10/`（個人資料目錄，不進版控）：`v4_cal4.png`／`v4_icons.png`（行事曆與圖示）、`v2_tr.png`（趨勢）、`v2_s1.png`（訓練紀錄）。
 > **D.1 硬約束全部沿用**（零 CDN、本頁只呈現不解讀、三寬度不跑版、深淺色模式）。
 > 對應 TODO：**N-29**。
@@ -749,8 +749,8 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
   1. 有明確的 `linked_activity_id` 就用它。
   2. 同一天，而且運動種類相容。
   3. 已經併入主課的暖身不算第二個候選。
-- **以上規則都判斷不出來時**（`ambiguous`），標成「**待確認**」：用另一種外框樣式，點開當天後顯示候選活動，等 Fu 確認。
-  - **2026-10-24 Fu 同意開放寫入**（決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log)）。當日面板列出候選活動，各附一個「這場是課表」按鈕，點了就把 `training_plan.linked_activity_id` 寫成該活動；也要能取消。
+- **以上規則都判斷不出來時**（`ambiguous`），標成「**待確認**」：用另一種外框樣式，點開當天後顯示候選活動，等 學員 確認。
+  - **2026-10-24 學員 同意開放寫入**（決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log)）。當日面板列出候選活動，各附一個「這場是課表」按鈕，點了就把 `training_plan.linked_activity_id` 寫成該活動；也要能取消。
   - **後端**：新增寫入端點，例如 `PUT /api/plan/{plan_id}/link`，body 為 `{activity_id | null}`。要檢查兩件事：活動與課表同一天、運動種類相容。來源限制沿用 `client_access`。只寫這一欄，不改課表內容。
   - **測試**：寫入、取消、拒絕不相容的組合；寫入後 `plan_reconciliation` 回傳 `exact`。
   - 2026-10-24 用真實資料檢查：有效課表（10/12 起共 9 天）中，同一天有多筆活動只有 10/20 一次（跑步＋健走），靠運動種類就能分開，**目前還沒出現過真正的歧義**。
@@ -786,7 +786,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
     other: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5h3.8l2.3-5.5 4 11 2.4-5.5h6.5"/></svg>',
   };
   ```
-- 健身、登山、賽事（獎牌）、其他（心跳線）使用 A3。騎乘原為 A3 單車，2026-10-24 Fu 改為 P2 粗筆畫人形騎在車上（車架淡色）。
+- 健身、登山、賽事（獎牌）、其他（心跳線）使用 A3。騎乘原為 A3 單車，2026-10-24 學員 改為 P2 粗筆畫人形騎在車上（車架淡色）。
 
 ### E.2 趨勢（定案）
 
@@ -818,7 +818,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 
 **其他**
 - 開關狀態存在 `rc-dashboard-settings`（`theme.js` 是唯一的讀寫入口）。
-- 每區的 4 張數字卡依預覽稿先做，Fu 之後可以再換。
+- 每區的 4 張數字卡依預覽稿先做，學員 之後可以再換。
 
 ### E.3 訓練紀錄（定案：C1 日誌列；展開內容之後再調）
 
@@ -834,7 +834,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 - **後端需求**：分圈小圖要用到每圈的配速和心率，但目前 `/api/sessions` 清單沒有分圈資料（`activity_laps` 已有 `pace_sec_per_km`、`avg_hr_bpm`）。
   - 做法一：清單 API 加精簡的分圈摘要。
   - 做法二：前端展開時才另外抓。
-  - 屬於 API 變更，要寫進 TODO 和 PLAN 給 Fu 確認後再做。
+  - 屬於 API 變更，要寫進 TODO 和 PLAN 給 學員 確認後再做。
 
 **點擊展開**
 - 在原地展開，不換頁。
@@ -848,7 +848,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 - **順序**：依 E.5 的子工作流程進行（取代原本「趨勢 → 訓練紀錄 → 行事曆」的單線順序）。
 - **驗收**：
   - mock 模式和真實 DB 都要用 Playwright 測 1280／768／390 三種寬度，深色、淺色都看，不能有橫向捲動，console 不能有錯誤。
-  - Fu 在本機瀏覽器親自確認。
+  - 學員 在本機瀏覽器親自確認。
   - 離線單檔也要能正常開啟，見 [OFFLINE_EXPORT.md](OFFLINE_EXPORT.md)。
 
 ### E.5 實作計畫：子工作流程（2026-10-24 建立）
@@ -881,14 +881,14 @@ B1、B2、W4a 可以和 W0 同時開工
 | 流程 | 內容 | 主要檔案 | 依賴 | 可在雲端做 | 必須在本機做 |
 |---|---|---|---|---|---|
 | **W0 共用基礎** | ① `js/core/sport-icons.js`：E.1 的八個 SVG，搭配 `activity_type → 運動種類` 對照，沿用 `activity_types.py` 的分類。② 運動種類色彩 token：淺色是淡底加深字，深色是方案 ① 的飽和實心加自動黑白字，並擴充 `test_dashboard_theme_contrast.py` 驗證對比 ≥4.5:1。③ `charts.js` 新增 `multiLineChart`：多條線、同單位共用軸、最多左右兩軸、超過兩種單位自動改成各自刻度、TSB 中線柱、游標提示。④ `charts.js` 新增 `lapStrip`：每圈一根柱，高度是配速，顏色是區間。⑤ ⓘ 提示元件確認可以重用 | `core/sport-icons.js`（新增）、`styles.css`（token）、`charts.js`、`core/state.js`、測試 | — | 全部，含 mock 模式截圖 | 真實 DB 下深色、淺色各看一次 |
-| **B1 分圈摘要 API** | `/api/sessions` 每場加 `lap_strip: [{pace_sec_per_km, avg_hr_bpm, zone}]`。`zone` 用與 `hr_zones` 相同的 %HRR 區間換算；沒有心率時 `zone` 為 `null`，沒有分圈時 `lap_strip` 為空陣列，低於 Z1 為 `0`。同步更新契約文件與 mock。✅ 2026-10-24 Fu 同意，決策見 PLAN §1 | `dashboard_queries.list_sessions()`、本檔 API 契約、`mock-data.js`、`test_dashboard_queries.py` | — | 全部（fixture DB） | 真實 DB 檢查回應大小與區間是否正確 |
+| **B1 分圈摘要 API** | `/api/sessions` 每場加 `lap_strip: [{pace_sec_per_km, avg_hr_bpm, zone}]`。`zone` 用與 `hr_zones` 相同的 %HRR 區間換算；沒有心率時 `zone` 為 `null`，沒有分圈時 `lap_strip` 為空陣列，低於 Z1 為 `0`。同步更新契約文件與 mock。✅ 2026-10-24 學員 同意，決策見 PLAN §1 | `dashboard_queries.list_sessions()`、本檔 API 契約、`mock-data.js`、`test_dashboard_queries.py` | — | 全部（fixture DB） | 真實 DB 檢查回應大小與區間是否正確 |
 | **B2 課表配對寫入** | 新增 `PUT /api/plan/{plan_id}/link`，body 為 `{activity_id \| null}`。檢查同一天、運動種類相容，只寫 `linked_activity_id`，來源限制沿用 `client_access`。測試：寫入、取消、拒絕不相容的組合，寫入後 `plan_reconciliation` 回傳 `exact`。決策已記入 PLAN §1 | `routes_dashboard.py`、`training_plan_store.py` 或新的小函式、測試 | — | 全部 | 對真實 DB 寫一筆再取消 |
-| **W1 趨勢** | E.2 全部：四區各有數字卡（含前期比較）＋大折線圖＋開關列；訓練量區保留心率區間分布；Garmin 區分三層，第三層直接共用 `garmin.js`。開關狀態存進 `rc-dashboard-settings`。重寫 `views/trends.js` 的版面組裝，`load.js`／`wellness.js`／`overview.js` 只保留資料轉換的函式，不能刪掉現有指標 | `views/trends.js`、`load.js`、`overview.js`、`wellness.js`、`styles.css`（E.2 區塊） | W0 | 全部（mock） | 真實 DB 下三種寬度、深淺色、Fu 親自確認 |
+| **W1 趨勢** | E.2 全部：四區各有數字卡（含前期比較）＋大折線圖＋開關列；訓練量區保留心率區間分布；Garmin 區分三層，第三層直接共用 `garmin.js`。開關狀態存進 `rc-dashboard-settings`。重寫 `views/trends.js` 的版面組裝，`load.js`／`wellness.js`／`overview.js` 只保留資料轉換的函式，不能刪掉現有指標 | `views/trends.js`、`load.js`、`overview.js`、`wellness.js`、`styles.css`（E.2 區塊） | W0 | 全部（mock） | 真實 DB 下三種寬度、深淺色、學員 親自確認 |
 | **W2 訓練紀錄** | E.3 C1 日誌列：按週分組並附合計、對齊的數字欄位、`lapStrip`、點擊在原地展開（初版沿用現有單場分析元件）、手機兩行版面 | `views/sessions.js`、`styles.css`（E.3 區塊）、`mock-data.js` | W0、B1 | 全部（mock） | 同上 |
 | **W3 行事曆** | E.1 全部：膠囊（圖示＋公里或時間格式）、暖身合併、外框狀態、待確認狀態與「這場是課表」按鈕（呼叫 B2）、一天超過 3 筆收合（手機 2 筆）、ⓘ 圖例、頂部三數字（含連續訓練週數）、底部各運動合計 | `views/calendar.js`、`styles.css`（E.1 區塊）、`mock-data.js` | W0、B2 | 全部（mock） | 同上；並用真實 DB 檢查 10/20（跑步＋健走）、10/22（暖身合併） |
 | **W4a 匯出腳本** | [OFFLINE_EXPORT.md](OFFLINE_EXPORT.md) §2：`scripts/build_dashboard_offline.py`，包含 gzip、`--detail-months`、`--copy-to`／`RC_OFFLINE_EXPORT_DIR`、資安掃描、單元測試。要匯出的 URL 清單集中定義在一處，W1～W3 若新增請求就補進去 | `scripts/build_dashboard_offline.py`（新增）、`.env.example`、測試 | — | 全部（fixture DB） | 對真實 DB 產生一次，確認約 1.3 MB |
 | **W4b 離線模式收尾** | 離線時隱藏線上功能（同步、分析、AI 教練、今日體感、自訂區間、配對確認按鈕）；頁首顯示「資料截至」；「今天」改用匯出日期；URL 清單補上 W1～W3 的新請求，包含前期比較用的自訂區間 | `shell/*`、`core/api.js`、W4a 腳本 | W1、W2、W3、W4a | 程式碼 | Playwright 以 `file://` 開啟測試 |
-| **W4c iPhone 實機** | Fu 開啟 iCloud 雲碟、修改捷徑（OFFLINE_EXPORT.md §3、§4），用真機開啟 | — | W4b | — | **只有 Fu 能做** |
+| **W4c iPhone 實機** | 學員 開啟 iCloud 雲碟、修改捷徑（OFFLINE_EXPORT.md §3、§4），用真機開啟 | — | W4b | — | **只有 學員 能做** |
 
 **建議的開工批次**
 1. **第一批（平行）**：W0、B1、B2、W4a。
@@ -899,16 +899,16 @@ B1、B2、W4a 可以和 W0 同時開工
 - 單元測試全部通過。
 - mock 模式三種寬度、深淺色截圖無誤，沒有橫向捲動，console 沒有錯誤。
 - 本機用真實 DB 驗證。
-- Fu 在瀏覽器親自確認後才合併。
+- 學員 在瀏覽器親自確認後才合併。
 - 每個流程獨立 commit，訊息依全域規範。
 
-**執行方式（2026-10-24 Fu 決定）**：全部在本機做。每個流程開一個平行 session，各自在獨立的 git worktree 分支上實作，完成後自行跑測試和 mock 截圖、commit。由主 session 檢查後併回 main，並用真實 DB 驗證。全部工項完成後，再對 Task E 做一次總核對。
+**執行方式（2026-10-24 學員 決定）**：全部在本機做。每個流程開一個平行 session，各自在獨立的 git worktree 分支上實作，完成後自行跑測試和 mock 截圖、commit。由主 session 檢查後併回 main，並用真實 DB 驗證。全部工項完成後，再對 Task E 做一次總核對。
 
 ### E.6 完成狀態與上線後微調（2026-10-24）
 
-**狀態**：W0、B1、B2、W1～W3、W4a、W4b 全部合併，總核對通過（見 TODO N-29）。只剩 W4c iPhone 實機，由 Fu 進行。
+**狀態**：W0、B1、B2、W1～W3、W4a、W4b 全部合併，總核對通過（見 TODO N-29）。只剩 W4c iPhone 實機，由 學員 進行。
 
-**Fu 看過實際畫面後的調整**（都只改前端）：
+**學員 看過實際畫面後的調整**（都只改前端）：
 - **圖表字級**：圖表依容器實際寬度繪製（`charts.js` 的 `MAX_VB_WIDTH` 為 1600），圖內文字和頁面文字一樣大。
 - **分圈配速圖**：Y 軸只依主要圈決定；比中位數慢 30% 以上的圈改為貼底淡色短柱；柱上標出配速；加一條平均配速虛線。
 - **行事曆版面 L2**：月曆在左，當日和課表週在右。用 flex-wrap，不夠寬時自動疊回上下；寬度 1100 以上時右欄固定在畫面上。
@@ -925,21 +925,21 @@ B1、B2、W4a 可以和 W0 同時開工
   - 首頁週條點擊時開主課而不是暖身，暖身也不另標一點。
   - 離線時，行事曆圖例不再提「這場是課表」按鈕。
 
-**按鈕擺放與系統設定（2026-10-24 Fu 選 M1、同意設定分區）**
+**按鈕擺放與系統設定（2026-10-24 學員 選 M1、同意設定分區）**
 - **頂列**：只留同步、系統設定，平板與手機再加「AI 教練」開關。拿掉手機的浮動聊天鈕。
 - **分析近況**：移進 AI 面板標題列。
 - **同步鈕狀態點**：資料落後時亮起，落後 1 天黃、2 天以上紅；手機看不到側邊列，靠這顆點提示。
-- **側邊列底部**：資料新鮮度；學員與區網警語搬到系統設定。桌機（≥1280px 完整側邊列）另外放回學員頭像卡（同日 Fu：桌機仍要頭像），平板圖示欄與手機不顯示。
-- **手機底部分頁列**（同日 Fu）：仿 iOS Liquid Glass 的浮動圓角膠囊列，列底接近不透明＋輕度模糊；選取項目是一塊淡藍膠囊。原本做了滑動動畫，但 iPhone Safari 上點分頁列會讓 Safari 工具列展開、畫面跳一次，實機逐項排除確認是動畫造成，已拿掉。不在分頁列的 view（系統設定）不顯示膠囊。
-- **日期顯示**（同日 Fu）：畫面上的完整日期一律 `YYYY/MM/DD`，經 `core/format.js` 的 `displayDate()`；API、資料庫、學員檔與程式內比較仍用 ISO `YYYY-MM-DD`。賽事名稱顯示時去掉開頭西元年（`raceDisplayName()`），學員檔原文不動。
-- **手機窄版**（同日 Fu）：行事曆星期列與月曆格吃掉卡片左右內距（離框 6px，格子與格間距不變），膠囊距離 100 km 以下保留一位小數、未滿 1 小時改顯示分鐘；賽事卡維持兩欄並加大上下間距，全部賽事清單改為日期在名稱上方。
-- **首頁預設順序**（同日 Fu）：學員檔案、當週課表、訓練負荷、體能狀態、跑力綜覽、近期活動。「體能狀況」改名「體能狀態」，卡片順序為 HRV 狀態、睡眠分數、心率、訓練完備程度、身體能量指數、健康狀態。自訂面板的名稱改與區塊標題一致（原為「綜覽」「戰力綜覽」）。
+- **側邊列底部**：資料新鮮度；學員與區網警語搬到系統設定。桌機（≥1280px 完整側邊列）另外放回學員頭像卡（同日 學員：桌機仍要頭像），平板圖示欄與手機不顯示。
+- **手機底部分頁列**（同日 學員）：仿 iOS Liquid Glass 的浮動圓角膠囊列，列底接近不透明＋輕度模糊；選取項目是一塊淡藍膠囊。原本做了滑動動畫，但 iPhone Safari 上點分頁列會讓 Safari 工具列展開、畫面跳一次，實機逐項排除確認是動畫造成，已拿掉。不在分頁列的 view（系統設定）不顯示膠囊。
+- **日期顯示**（同日 學員）：畫面上的完整日期一律 `YYYY/MM/DD`，經 `core/format.js` 的 `displayDate()`；API、資料庫、學員檔與程式內比較仍用 ISO `YYYY-MM-DD`。賽事名稱顯示時去掉開頭西元年（`raceDisplayName()`），學員檔原文不動。
+- **手機窄版**（同日 學員）：行事曆星期列與月曆格吃掉卡片左右內距（離框 6px，格子與格間距不變），膠囊距離 100 km 以下保留一位小數、未滿 1 小時改顯示分鐘；賽事卡維持兩欄並加大上下間距，全部賽事清單改為日期在名稱上方。
+- **首頁預設順序**（同日 學員）：學員檔案、當週課表、訓練負荷、體能狀態、跑力綜覽、近期活動。「體能狀況」改名「體能狀態」，卡片順序為 HRV 狀態、睡眠分數、心率、訓練完備程度、身體能量指數、健康狀態。自訂面板的名稱改與區塊標題一致（原為「綜覽」「戰力綜覽」）。
 - **系統設定**：分「外觀／版面／資料／學員與連線」四區。
   - 主題只留三選一，移除重複的深色開關。
   - 「自訂首頁」「自訂類別」是捷徑：切到該頁並展開該頁的自訂面板。
   - 移除過時的「今日頁指標」，以及寫給開發者看的說明。
 
-**專案圖示（2026-10-24 Fu 選 Ⓑ）**
+**專案圖示（2026-10-24 學員 選 Ⓑ）**
 - **圖形**：P2 跑者（與運動圖示的跑步同一個人形）＋腳下兩道跑道弧線，取代原本的火柴人。
 - **側邊列**：用 `currentColor`，深淺色自動跟著變。
 - **分頁小圖示**：白色圖形放在主色圓角方塊上，以 data URI 內嵌在 `index.html`，離線檔一併帶著。
@@ -952,7 +952,7 @@ B1、B2、W4a 可以和 W0 同時開工
 > 採納「依問題分頁」與側邊列導覽；**不採納**分數卡／雷達圖／結論句（違反 §7.3）；
 > AI 教練做成受行為約束層約束、只用唯讀 MCP 工具的對話面板。
 > 以下保留作為決策背景。對應 [TODO.md](TODO.md) 的 N-11。
-> 動機是介面好用，Fu 才會願意每天打開、資訊才查得方便。
+> 動機是介面好用，學員 才會願意每天打開、資訊才查得方便。
 
 ### 核心問題：現行版面依「資料粒度」分，而非依「使用者要回答的問題」分
 
@@ -980,7 +980,7 @@ B1、B2、W4a 可以和 W0 同時開工
 ⚠️ 但拆開呈現**不等於**做成黑盒分數卡——見下方「明確排除」。
 
 **③ 既有計算能力的預填呈現** — VDOT 配速、心率區間、HRV 調整、ACWR、環境配速等，
-若要呈現，**關鍵在預填 Fu 的真實資料**：要人手動輸入的工具不會真的被打開。
+若要呈現，**關鍵在預填 學員 的真實資料**：要人手動輸入的工具不會真的被打開。
 我們 [`vdot_engine.py`](../../src/main/python/services/vdot_engine.py) 已有 VDOT。
 ⚠️ 其中「環境配速」依賴 [TODO.md](TODO.md) N-10 的天氣回填，在 `activity_weather` 有資料前做不了。
 ⚠️ 另見 [TODO.md](TODO.md) N-18 的明確排除：不做成一格一格的獨立計算機集合。
@@ -992,7 +992,7 @@ B1、B2、W4a 可以和 W0 同時開工
 - 若「恢復狀態」取用 Garmin 的 Training Readiness／Body Battery，須帶 `garmin_blackbox`（`unusable`）標記且不可當結論依據（見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-09-01 該條）
 - ACWR 要用 `training_status.acwr_ratio`，**不是** `daily_wellness.acwr`（後者是 Garmin 貢獻度分數，語意不同）
 - 呈現不等於決策：規則層永不自動改寫課表，卡片只呈現與建議
-- 新頁面照既有慣例用 Playwright 實測多種寬度，並由 Fu 在瀏覽器實際確認後才算完成
+- 新頁面照既有慣例用 Playwright 實測多種寬度，並由 學員 在瀏覽器實際確認後才算完成
 
 ### 明確排除的做法
 

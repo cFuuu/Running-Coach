@@ -200,7 +200,7 @@ class TestMatchActivities(unittest.TestCase):
         self.assertEqual(match_activities(acts, plans)[10]["plan_date"], SUN)
 
     def test_any_workout_type_except_race_and_rest(self):
-        # Fu 2026-11-19：週末所有課表都適用；race 日期固定不挪
+        # 學員 2026-11-19：週末所有課表都適用；race 日期固定不挪
         for workout_type, expected in (("tempo", "inferred"), ("strength", "none"), ("race", "none")):
             plans = {SAT: [_dplan(1, SAT, workout_type)]}
             acts = {SUN: [_act(10, "running")]}

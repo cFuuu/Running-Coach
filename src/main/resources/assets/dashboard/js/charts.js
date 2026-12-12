@@ -27,7 +27,7 @@ var VB_WIDTH = 720;
 // 下限避免極窄時版面座標（左側 Y 軸寬度等固定邊距）擠成一團。
 var MIN_VB_WIDTH = 300;
 // 2026-10-24：寬螢幕也改為 1:1。原本寬螢幕固定 720 再等比放大，訓練紀錄改單欄、
-// 趨勢頁全寬後，圖內文字被放大到 1.3–1.6 倍，與周圍文字比例不符（Fu 回饋）。
+// 趨勢頁全寬後，圖內文字被放大到 1.3–1.6 倍，與周圍文字比例不符（學員 回饋）。
 // 上限只防極寬螢幕的座標失控。
 var MAX_VB_WIDTH = 1600;
 
@@ -306,7 +306,7 @@ function lapPaceChart(laps, opts) {
   var paces = valid.map(function (l) { return l.pace_sec_per_km; });
   // 2026-10-24：尺度只依「主要圈」決定。明顯慢於中位數 30% 以上的圈（間歇的
   // 恢復段、中途走路）不參與，否則一圈 9 分速就把軸拉到 10 分速，快圈之間
-  // 十幾秒的差異被壓扁看不出來（Fu 回饋）。被排除的圈畫成淡色短柱貼底。
+  // 十幾秒的差異被壓扁看不出來（學員 回饋）。被排除的圈畫成淡色短柱貼底。
   var sorted = paces.slice().sort(function (a, b) { return a - b; });
   var median = sorted[Math.floor(sorted.length / 2)];
   var isSlowOutlier = function (p) { return p > median * 1.3; };
@@ -458,7 +458,7 @@ function recordsChart(points, opts) {
 
   // 停止：活動中途（前後都有配速）速度為 0 而沒有配速的點，等於「配速無限慢」，
   // 與超出軸下限的慢配速一樣壓在最下緣，線不斷開；間歇跑組間站著休息就是這種點
-  // （2026-10-24 Fu：原本每組休息都斷線）。起跑前、結束後的空值仍不畫。
+  // （2026-10-24 學員：原本每組休息都斷線）。起跑前、結束後的空值仍不畫。
   function hasPace(p) { return typeof p.pace_sec_per_km === 'number' && isFinite(p.pace_sec_per_km); }
   var firstPace = -1;
   var lastPace = -1;

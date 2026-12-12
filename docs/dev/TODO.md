@@ -17,7 +17,7 @@
 > 只列**還沒做完**的事。每列一句話說明，細節點編號進明細。完成後請同步更新本表與明細。
 > 圖例：🔴 影響主目標／判讀正確性　🟡 一般　⚪ 低優先　⏸️ 擱置
 
-### A. 需要 Fu 先決策（不可直接實作）
+### A. 需要 學員 先決策（不可直接實作）
 
 | 優先 | 項目 | 要決定什麼 | 備註 |
 |---|---|---|---|
@@ -27,7 +27,7 @@
 | 🟡 | [N-10 品質課「主段」建模](#n-10) | 三選一：分圈標主段／排程器輸出三段結構／維持不評 | 卡住 tempo／interval 配速執行度、品質課下限、[N-14](#n-14) |
 | 🟡 | [N-21 每週課表入口](#n-21) ＋ [N-17 S4 行事曆補完](#n-17) | 新增 `#/plan` view，或併入行事曆的「課表清單」子模式（擇一） | S4 的 `GET /api/plan` 尚未實作 |
 | 🟡 | [N-23 TrailRunCoach 參考項目](#n-23) | 跑後 RPE 是否採用（須先 dump 真實 API）；停訓後復跑量的「中斷」定義 | 復跑量可併入 N-12 討論 |
-| 🟡 | [N-18 ② 強度分佈達標比對](#n-18) | 確認採用的區間定義（須用 Fu 手錶 %HRR 五區） | 無其他前置 |
+| 🟡 | [N-18 ② 強度分佈達標比對](#n-18) | 確認採用的區間定義（須用 學員 手錶 %HRR 五區） | 無其他前置 |
 | ⚪ | [N-37 分享圖數字字體](#n-37) | 只用一套（推薦 Montserrat），或做成可切換選項 | |
 
 ### B. 可直接實作（規格已定或無決策爭議）
@@ -41,11 +41,11 @@
 | 🟡 | [N-14 tempo／interval 主課段切分](#n-14) | 抓主課段而非整場平均比對區間 | 依 N-10 結論 |
 | 🟡 | [Phase 0 重建規律期](#phase0-rebuild) | 正式週期前以頻率為目標的前置期 | 排程器純規則，可雲端做 |
 | 🟡 | [排程器強度分配改 Daniels 百分比](#daniels-split) | 現為「非 LSD 量的 35%」，與 N-6 定案不符 | 宜與 N-12 一併處理 |
-| 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 Fu 本機瀏覽器確認 |
+| 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 學員 本機瀏覽器確認 |
 | 🟡 | [N-43 離線快照可切換首頁日期](#n-43) | 逐日預烘近 90 天（`--home-days`），2026-11-19 已完成 | 剩 iPhone 開離線檔實測 |
-| 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 Fu 本機確認；同日多筆起床快照取哪筆待定 |
-| 🟡 | [N-46 同步加速](#n-46) | 每日數據與活動分開回推起點、請求間隔可設定，2026-12-12 已完成 | 剩 Fu 試用 0.5 秒一週 |
-| 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 Fu 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 Fu 執行 |
+| 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 學員 本機確認；同日多筆起床快照取哪筆待定 |
+| 🟡 | [N-46 同步加速](#n-46) | 每日數據與活動分開回推起點、請求間隔可設定，2026-12-12 已完成 | 剩 學員 試用 0.5 秒一週 |
+| 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 學員 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 學員 執行 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39) | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
 | ⚪ | [1B-6 Strava 備援層](#1b-6) | token 過期 vs 結構性失效的判斷；Strava OAuth | 低優先 |
@@ -61,7 +61,7 @@
 | [LnrMSSD CV 塌縮](#n3-followup) | 可選：HRV「太穩定」作為過度努力訊號 | 可選 |
 | [N-22 Daniels 表 9.1 原書核對](#n-22) | 72 天上限與交叉訓練欄僅憑記憶 | — |
 
-### D. Fu 親自執行（AI 無法代勞）
+### D. 學員 親自執行（AI 無法代勞）
 
 | 項目 | 內容 |
 |---|---|
@@ -119,10 +119,10 @@
 | Phase 1A 歷史資料匯入 | ✅ 完成 | 520 活動、1651 每日 wellness、13 項 metric_coverage |
 | Phase 1C 統一資料模型 | ✅ 完成 | 7 張表，含多人可用性設計 |
 | Phase 1E FIT 解析 | ✅ 完成 | 243/266 場（91%）分圈＋逐秒降頻＋自動分類 |
-| **Phase 1.5 Dashboard** | ✅ **主體完成**（2026-09-07）| Task A/B/C 已完成並經瀏覽器實測；改版 Phase 1~5（深色模式/心率區間修正/tooltip/自訂區間/指標自訂）已完成；**Phase 6 行事曆與 N-11 呈現層重整已於 2026-09-06～07 一併完成**（今日卡／本週週條／行事曆／訓練負荷面板，三支新端點 `/api/today`、`/api/calendar`、`/api/training-load`，已用 Playwright 對 1280/768/390px 實測）；剩手機實機測試未做。**2026-09-08 起 N-17 第二次重整進行中**（側邊列分頁 App 殼＋常駐 AI 教練面板，Fu 對 N-11 的錨點導覽實測回饋為「仍然混亂」；規格見 DASHBOARD_TASKS.md Task D）；**2026-09-09：S1 App 殼完成並合併**（五個 view＋hash 路由＋render-on-activate，Playwright 三寬度 91 項通過、Fu 本機瀏覽器親自確認；過程中發現並修正三個實測才會現形的版面問題——場次清單改用 container query 避免側欄壓成截斷文字、AI 面板在 <1280px 預設收起避免蓋住內容、72px 圖示欄隱藏塞不下的長警語）；剩 S2 聊天後端／S3 聊天面板／S4 行事曆補完；2026-09-02 發現並當日修正 **`hr_zones` 讀取端單位錯誤**（API 同步的 7 場心率區間值被縮小 1000 倍，同時影響 MCP 與前端圖表；改以 `source_version` 判定單位，510 項測試通過）|
+| **Phase 1.5 Dashboard** | ✅ **主體完成**（2026-09-07）| Task A/B/C 已完成並經瀏覽器實測；改版 Phase 1~5（深色模式/心率區間修正/tooltip/自訂區間/指標自訂）已完成；**Phase 6 行事曆與 N-11 呈現層重整已於 2026-09-06～07 一併完成**（今日卡／本週週條／行事曆／訓練負荷面板，三支新端點 `/api/today`、`/api/calendar`、`/api/training-load`，已用 Playwright 對 1280/768/390px 實測）；剩手機實機測試未做。**2026-09-08 起 N-17 第二次重整進行中**（側邊列分頁 App 殼＋常駐 AI 教練面板，學員 對 N-11 的錨點導覽實測回饋為「仍然混亂」；規格見 DASHBOARD_TASKS.md Task D）；**2026-09-09：S1 App 殼完成並合併**（五個 view＋hash 路由＋render-on-activate，Playwright 三寬度 91 項通過、學員 本機瀏覽器親自確認；過程中發現並修正三個實測才會現形的版面問題——場次清單改用 container query 避免側欄壓成截斷文字、AI 面板在 <1280px 預設收起避免蓋住內容、72px 圖示欄隱藏塞不下的長警語）；剩 S2 聊天後端／S3 聊天面板／S4 行事曆補完；2026-09-02 發現並當日修正 **`hr_zones` 讀取端單位錯誤**（API 同步的 7 場心率區間值被縮小 1000 倍，同時影響 MCP 與前端圖表；改以 `source_version` 判定單位，510 項測試通過）|
 | **Phase 1B 即時同步** | ✅ **主體完成**（2026-09-01）| 1B-0～1B-5、1B-7、1B-8 完成並對真實資料庫實測：資料由 2026-08-16 推進至 **2026-09-01**；重複同步筆數不變（冪等成立）。認證與執行已解耦（`garmin_auth` 只讀 token）、MCP 新增唯一寫入型 tool `sync_garmin_data`。**1B-7 斷點自動補齊**——`days` 省略時依資料庫回推（斷點取兩表較舊者＋3 天重疊，上限 90 天）並預告耗時，解決固定天數的靜默資料遺漏。**1B-8 補抓分圈**——`get_activity_splits` 可取得完整逐圈明細（不需下載 FIT），同步進來的活動已能套用既有分類器補上 `workout_type`；同時修正 `external_id` 去重（原 UNIQUE 因浮點距離精度差擋不住跨來源重複）。⚠️ 逐秒資料仍需 FIT，故心率漂移／配速穩定度對同步活動仍不可評。剩 1B-6 備援層（Strava）未做。**1B-9 指標擴充：✅ 完成（2026-09-02）**——審計發現大量指標被 ETL 丟棄，schema／migration／正規化層／兩張新表 upsert 皆已完成，三個現存資料正確性缺陷已修（stress_avg 來源、acwr 語意、readiness 快照選取）。**本機對真實帳號驗證抓出雲端實作的五處巢狀路徑與單位錯誤並修正**（`a07bbf6`，詳見 1B-9 段落表格），兩張新表為零 NULL。歷史資料已回填（`74c4686`，504 筆活動、17 個活動類指標的 coverage）。505 項測試全過|
-| **Phase 2 規則引擎** | 🔵 **進行中** | VDOT／週期化排程器／訓練負荷（ATL/CTL/TSB）／恢復判斷邏輯／資料庫整合層皆已完成；已對 Fu 本人成功產生並寫入 16 週課表（111 天，VDOT 42.91）；N-2 外部課表實際匯入機制待 P-1（等有真實跟團格式）；`max_hr_bpm=193`／`resting_hr_bpm=48`（2026-10-23 起每次同步自動對齊 Garmin 心率區間設定，見 N-26；HRmax 為手錶值，日後可用實測值校正並標 `measured` 以免被覆寫）。**⚠️ 2026-09-05 檢視發現該份課表週跑量單調遞減（20.5→9.5 km）、與 §6.1 規格相反，根因在排程器的減量週基準線覆寫 → 見 N-12，修不修待 N-7 決定** |
-| **Phase 3 AI Coach** | 🔵 **進行中** | ★ 專案主目標。MCP server 已完成，7 個唯讀 tools 已實測成功（含修復一個 SQLite 跨執行緒 bug）；`generate_training_plan` 寫入型 tool 待測；**N-6（訓練方法論）與 N-4（事實層/判斷層分工）已於 2026-08-25 grill 定案**（見 [PLAN.md §5](PLAN.md#5-訓練方法論的選擇-2026-08-25-grill-定案)／[§7](PLAN.md#7-事實層與判斷層的分工phase-3-規格依據-2026-08-25-grill-定案)）；**下一步為 N-3 科學依據**（範圍依 N-6 拆為兩批：課表結構出處 → Higdon/Daniels；生理閾值出處 → 運動生理文獻，後者與流派無關可先做），訓練品質評估（2026-09-01）與**行為約束層/教練人設**已完成——**2026-09-02 對 Fu 真實資料實跑三情境，五條行為約束逐條驗收通過**（含約束 1 實際攔截到一個錯誤數字，見 Phase 1.5 的 `hr_zones` bug），僅剩 `/coach` slash command 注入路徑待使用者親自走一次。**下一個大缺口為「課表調整」（N-7）**：主目標明列「訓練建議與**課表調整**」，但目前唯一寫入型 tool `generate_training_plan` 是整份重產，無單日／單週調整粒度，情境 C 驗收時暴露。**2026-09-07：MCP tools 增至 14 個**（10 唯讀 + 4 寫入）——新增 `get_today`（今日卡聚合，N-16）、`get_context_notes`／`add_context_note`（軟性輸入，§7.5）、`save_external_workouts`（外部課表落地，N-2 最小版）；行為約束第 5、7 條同步更新。readiness 的兩個缺陷已修（N-13 無資料日、N-15 HRV 回看視窗無暖機）。**剩 N-7 grill（主目標的一半）與 N-8 跨對話記憶兩個大缺口，兩者皆需先決策**。**2026-09-08：N-17 決定在 dashboard 內建 AI 教練聊天面板，由專案後端直接呼叫 Anthropic API（部分推翻 2026-09-01 決策；`coach()` 與 MCP 工具原封重用、只開放唯讀工具），實作進行中** **2026-09-04 雲端完成兩項**：品質課絕對下限（承 N-6）與配速執行度的 easy/lsd 部分（承 N-3 第一批），**2026-09-08 本機對真實 DB 驗收通過**（三種 verdict 皆實測到、低週量降級門檻落在 10~12K/週）；兩者同時暴露新缺口 **N-10「主段」未建模**，tempo/interval 的執行度因此不評。 |
+| **Phase 2 規則引擎** | 🔵 **進行中** | VDOT／週期化排程器／訓練負荷（ATL/CTL/TSB）／恢復判斷邏輯／資料庫整合層皆已完成；已對 學員 本人成功產生並寫入 16 週課表（111 天，VDOT 42.91）；N-2 外部課表實際匯入機制待 P-1（等有真實跟團格式）；`max_hr_bpm=193`／`resting_hr_bpm=48`（2026-10-23 起每次同步自動對齊 Garmin 心率區間設定，見 N-26；HRmax 為手錶值，日後可用實測值校正並標 `measured` 以免被覆寫）。**⚠️ 2026-09-05 檢視發現該份課表週跑量單調遞減（20.5→9.5 km）、與 §6.1 規格相反，根因在排程器的減量週基準線覆寫 → 見 N-12，修不修待 N-7 決定** |
+| **Phase 3 AI Coach** | 🔵 **進行中** | ★ 專案主目標。MCP server 已完成，7 個唯讀 tools 已實測成功（含修復一個 SQLite 跨執行緒 bug）；`generate_training_plan` 寫入型 tool 待測；**N-6（訓練方法論）與 N-4（事實層/判斷層分工）已於 2026-08-25 grill 定案**（見 [PLAN.md §5](PLAN.md#5-訓練方法論的選擇-2026-08-25-grill-定案)／[§7](PLAN.md#7-事實層與判斷層的分工phase-3-規格依據-2026-08-25-grill-定案)）；**下一步為 N-3 科學依據**（範圍依 N-6 拆為兩批：課表結構出處 → Higdon/Daniels；生理閾值出處 → 運動生理文獻，後者與流派無關可先做），訓練品質評估（2026-09-01）與**行為約束層/教練人設**已完成——**2026-09-02 對 學員 真實資料實跑三情境，五條行為約束逐條驗收通過**（含約束 1 實際攔截到一個錯誤數字，見 Phase 1.5 的 `hr_zones` bug），僅剩 `/coach` slash command 注入路徑待使用者親自走一次。**下一個大缺口為「課表調整」（N-7）**：主目標明列「訓練建議與**課表調整**」，但目前唯一寫入型 tool `generate_training_plan` 是整份重產，無單日／單週調整粒度，情境 C 驗收時暴露。**2026-09-07：MCP tools 增至 14 個**（10 唯讀 + 4 寫入）——新增 `get_today`（今日卡聚合，N-16）、`get_context_notes`／`add_context_note`（軟性輸入，§7.5）、`save_external_workouts`（外部課表落地，N-2 最小版）；行為約束第 5、7 條同步更新。readiness 的兩個缺陷已修（N-13 無資料日、N-15 HRV 回看視窗無暖機）。**剩 N-7 grill（主目標的一半）與 N-8 跨對話記憶兩個大缺口，兩者皆需先決策**。**2026-09-08：N-17 決定在 dashboard 內建 AI 教練聊天面板，由專案後端直接呼叫 Anthropic API（部分推翻 2026-09-01 決策；`coach()` 與 MCP 工具原封重用、只開放唯讀工具），實作進行中** **2026-09-04 雲端完成兩項**：品質課絕對下限（承 N-6）與配速執行度的 easy/lsd 部分（承 N-3 第一批），**2026-09-08 本機對真實 DB 驗收通過**（三種 verdict 皆實測到、低週量降級門檻落在 10~12K/週）；兩者同時暴露新缺口 **N-10「主段」未建模**，tempo/interval 的執行度因此不評。 |
 
 </details>
 
@@ -189,11 +189,11 @@
   - `resting_hr_bpm` **優先序合併**：healthStatusData 有值優先（較精確），缺的日期才退回 UDSFile 全天 RHR，藉此把 RHR 可用範圍從約 10 個月延伸到近 6 年
   - 連帶修正既有 bug：`steps` 雖早在 INSERT 語句中，卻不在 `ON CONFLICT DO UPDATE SET` 子句內，代表重複匯入時既有列的 steps 永遠不會被更新
 - [x] **驗證最大心率（資料面分析，2026-08-17）**：查詢 `activity_records`（逐秒）／`activity_laps`／`activities` 的心率分布，結論——手錶顯示的 200 bpm**並非反覆出現的實測值**，資料庫實測最高為 **192 bpm**（2022-12-18 lsd 21.26K），190+ 出現在至少 6 個不同日期、185+ 累計 148 次，非單次感測器雜訊，具生理一致性；但觸發這些數值的都只是 easy/tempo/lsd 訓練強度、非力竭測試，故 192 只是**下界**，真實 HRmax 可能更高。**200 大機率為年齡公式估算值而非實測**。暫定保守值 194-196（192+ 緩衝）供 Phase 2 配速區間計算暫用。
-  - [x] **2026-08-20 已寫入 `athlete_profile`**：`max_hr_bpm=198`（`max_hr_source='watch_display'`，Fu 本人確認採用手錶目前顯示值，非資料分析暫定值）、`resting_hr_bpm=56`（近 30 天 `daily_wellness` 平均值），供 Phase 2 orchestrator 實際運作
+  - [x] **2026-08-20 已寫入 `athlete_profile`**：`max_hr_bpm=198`（`max_hr_source='watch_display'`，學員 本人確認採用手錶目前顯示值，非資料分析暫定值）、`resting_hr_bpm=56`（近 30 天 `daily_wellness` 平均值），供 Phase 2 orchestrator 實際運作
   - [ ] <a id="maxhr-test"></a>**待辦（需使用者本人執行，非阻塞）**：實際進行一次最大心率測試（熱身後 3-5 分鐘全力跑到力竭，或多組衝刺間歇）取得真正實測值後更新 `max_hr_bpm` 並改 `max_hr_source='measured'`，資料分析無法替代生理測試
-- [x] 盤點歷史比賽成績——2026-08-20 Fu 確認**近期沒有比賽成績**，維持空白不臆測代填；Phase 2 orchestrator 靠非全力候選的心率換算路徑運作（已驗證可行），待未來有新比賽成績再補標記 `workout_type='race'` 以提升配速推算信賴度
+- [x] 盤點歷史比賽成績——2026-08-20 學員 確認**近期沒有比賽成績**，維持空白不臆測代填；Phase 2 orchestrator 靠非全力候選的心率換算路徑運作（已驗證可行），待未來有新比賽成績再補標記 `workout_type='race'` 以提升配速推算信賴度
 
-> **實測驗證（2026-08-17）**：對 Fu 的真實匯出包完整跑過一次（`python -m src.main.python.services.garmin_import_runner`），寫入 520 筆活動、1580 筆每日 wellness、11 個指標的 `metric_coverage`。與 `output/athlete_profile.md` 已記錄的已知成績逐項比對：2025-11-23 10K 算出配速 5:12/km、avgHR 148、maxHR 159、距離 10.1089km，與手動記錄完全一致；`metric_coverage` 算出的各指標日期範圍也與先前手動盤點的結果吻合（活動 7 年、HRV 約 10 個月、Training Readiness 約 3 年）。單元測試（15 項，合成假資料，不含真實個人資料）與這次真實資料驗證分開進行，兩者都通過。
+> **實測驗證（2026-08-17）**：對 學員 的真實匯出包完整跑過一次（`python -m src.main.python.services.garmin_import_runner`），寫入 520 筆活動、1580 筆每日 wellness、11 個指標的 `metric_coverage`。與 `output/athlete_profile.md` 已記錄的已知成績逐項比對：2025-11-23 10K 算出配速 5:12/km、avgHR 148、maxHR 159、距離 10.1089km，與手動記錄完全一致；`metric_coverage` 算出的各指標日期範圍也與先前手動盤點的結果吻合（活動 7 年、HRV 約 10 個月、Training Readiness 約 3 年）。單元測試（15 項，合成假資料，不含真實個人資料）與這次真實資料驗證分開進行，兩者都通過。
 
 > **GarminDB 評估結論（2026-08-17，草案）**：GarminDB 的 `--download` 走 Garmin Connect SSO 登入，會撞上與 garth 完全相同的封鎖——Garmin 自 2026 年 3 月起在 Cloudflare 層永久封鎖自動化 SSO 登入（`/sso/signin`、`/mobile/api/login`），瀏覽器登入不受影響。這不是「要不要接受風險」的問題，是現在整條自動化下載路徑本來就是壞的，跟已經決定不做 1B 是同一個坑。GarminDB 的 `--import` 可以純離線處理已下載的 FIT 檔進 SQLite，但**不會處理 Garmin 官方匯出包裡的 JSON**（見下方盤點），只認 FIT。
 >
@@ -212,7 +212,7 @@
 - [x] **設計 SQLite schema**（2026-08-17，見 [`src/main/python/models/schema.sql`](../../src/main/python/models/schema.sql)，已用 sqlite3 實際執行驗證通過）
 - [x] 加入 `source`、`source_version`、`fetched_at`、`has_wellness_data` 完整度欄位——直接併入 `activities`/`daily_wellness` 各自的欄位，取代原規劃的獨立 `source_metadata` 表（單一資料表兩個查詢場景不需要額外 join，避免過度設計）
 - [x] 新增 `athlete_profile` 表（對應 `output/athlete_profile.md`，見 [PLAN.md §8](PLAN.md#8-個人資料存放位置)）與 `training_plan` 表（呼應 N-2，`plan_source` 區分 AI 課表／跑團課表）
-- [x] **多人可用性補強（2026-08-17）**：本專案目標是任何人都能用的通用工具，Fu 是第一個真實測試對象，schema 需能承載多位 athlete，非單人假設。已驗證 `athlete_id` 外鍵在 `activities`／`daily_wellness`／`training_plan` 三表皆已正確設計（原先不需要修）；新增：
+- [x] **多人可用性補強（2026-08-17）**：本專案目標是任何人都能用的通用工具，學員 是第一個真實測試對象，schema 需能承載多位 athlete，非單人假設。已驗證 `athlete_id` 外鍵在 `activities`／`daily_wellness`／`training_plan` 三表皆已正確設計（原先不需要修）；新增：
   - `athlete_source_identity` 表：對應 Garmin/Strava 等來源的帳號識別（如 Garmin `userProfileId`）到內部 `athlete_id`，讓 parser 重複匯入同一人資料時能正確歸戶，而非每次新建 athlete。`UNIQUE(source, external_ref)` 確保同一來源帳號不會被誤植到兩個 athlete
   - `metric_coverage` 表：記錄每位 athlete、每個指標的實際可用起訖日。起因是實測發現同一支錶不同指標的歷史回溯長度差異極大（活動紀錄 7 年 vs HRV/SpO2 僅 10 個月），這對任何使用者都會發生，規則引擎判斷前應先查這張表而非查了才發現是空的
   - `daily_wellness` 補齊實測發現的欄位：`spo2_pct`、`skin_temp_c`、`respiration_rate`、`hrv_weekly_avg_ms`、`sleep_score`、`training_readiness_score`、`recovery_time_hours`、`acwr`（來源：`healthStatusData.json` 與 `TrainingReadinessDTO`，原 schema 只有 HRV/RHR/睡眠/壓力/Body Battery/步數，沒有這些欄位）
@@ -263,7 +263,7 @@
 
 **1B-0. 可行性驗證——✅ 已完成（2026-09-01，實測通過）**
 - [x] 在 conda `rc` 安裝 `garminconnect 0.3.11` + `curl_cffi 0.16.2`（已裝）
-- [x] 實際登入 Fu 的 Garmin 帳號成功——**2026 的 Cloudflare 封鎖對本帳號不生效**
+- [x] 實際登入 學員 的 Garmin 帳號成功——**2026 的 Cloudflare 封鎖對本帳號不生效**
 - [x] token 正確存入 `~/.garminconnect/garmin_tokens.json`，後續可純 token 認證
 - [x] 抓一場**已在 DB 內**的活動與 DB 現值逐欄比對——**四欄全數一致**
 - [x] 黑盒衍生值皆可取得：`get_training_readiness`／`get_hrv_data`／`get_sleep_data`
@@ -699,14 +699,14 @@
 **整合驗證（主 session，2026-08-17）**
 - [x] 全測試通過（87 項）+ 對真實 `output/running_coach.db` 打 API 交叉比對已知數字（見上方 Task A 附註）
 - [x] 後端併發壓力測試（40 併發請求跨 7 種端點，零錯誤）
-- [x] **桌機瀏覽器實際打開頁面查看**（2026-08-18，見下方「使用者實測回饋改版」，Fu 全程在瀏覽器上逐階段確認）
+- [x] **桌機瀏覽器實際打開頁面查看**（2026-08-18，見下方「使用者實測回饋改版」，學員 全程在瀏覽器上逐階段確認）
 - [ ] <a id="mobile-test"></a>手機實機測試（連得到 ✓ 且不跑版 ✓，兩項分開驗）——尚未執行
 
 ---
 
 ### 使用者實測回饋改版（2026-08-18，Phase 1~5 已完成，Phase 6 未開始）
 
-> Fu 打開瀏覽器實測後提出 6 項問題／需求，逐階段修正並各自 commit。詳細技術決策見 Claude 計畫檔（本機 `.claude/plans/z6-hazy-thimble.md`，不進版控）。
+> 學員 打開瀏覽器實測後提出 6 項問題／需求，逐階段修正並各自 commit。詳細技術決策見 Claude 計畫檔（本機 `.claude/plans/z6-hazy-thimble.md`，不進版控）。
 
 **Phase 1 — CSS 變數收斂 + 深色模式**（commit `23bcab7`／`f3666dd`）
 - [x] 約 50 處寫死顏色收斂成 CSS 變數（畫面零視覺變化，純重構）
@@ -716,10 +716,10 @@
 **Phase 2 — 心率區間 Z6 修正**（commit `1f653c7`）
 - [x] 查明根因：Garmin `hrTimeInZone_0~_6` 共 7 欄，`_0` 是暖身時間（275/286 場非零，真實資料）、`_6` 恆為裝置固定 padding（266 場全為 0）
 - [x] 實測發現 `sum(Z0~Z5) == duration_sec`，故百分比分母須含暖身時間，否則各區間佔比虛增
-- [x] 改為**固定顯示 Z1~Z5**（值為 0 也照列出，不因某場沒進某區間就少一列），暖身時間獨立列於圖表下方——此為 Fu 驗收時要求調整（原計畫是丟棄尾端連續 0，但跨場比較需要軸線一致）
+- [x] 改為**固定顯示 Z1~Z5**（值為 0 也照列出，不因某場沒進某區間就少一列），暖身時間獨立列於圖表下方——此為 學員 驗收時要求調整（原計畫是丟棄尾端連續 0，但跨場比較需要軸線一致）
 
 **Phase 3 — 跨圖同步參考線**（commit `298b3fc`）
-- [x] Fu 參考 Garmin Connect 畫面，要求把「單圖各自浮動 tooltip」改成「多圖同步垂直參考線＋各圖內部顯示數值標籤」
+- [x] 學員 參考 Garmin Connect 畫面，要求把「單圖各自浮動 tooltip」改成「多圖同步垂直參考線＋各圖內部顯示數值標籤」
 - [x] 分 3 個獨立同步群組（單場分析＝經過時間、跨場趨勢＝場次日期、每日身體狀況＝逐日日期），心率區間圖（無時間軸）維持單圖 tooltip
 - [x] 途中修正：離散模式圖表（分圈圖／週跑量）原本無法被同步、觸控裝置 tap 後被 pointerleave 立即關閉
 
@@ -757,9 +757,9 @@
 - [x] `day_state` 分類（rest_ok／planned_done／planned_missed／today_pending／unplanned_activity／future）純呈現狀態、不含評價文字；今天有課表但尚未執行時為 `today_pending` 而非 `planned_missed`（今天還沒過完，不可判定錯過）
 - [x] 另一併完成 `/api/today`（今日卡）與 `/api/training-load`（TSB 折線），依 §7.3 三欄位契約渲染，無法評估顯示「未評」而非裸數字或 0
 
-> **驗證慣例**：每階段用 Playwright 寫自動化腳本（存於本機 scratchpad，不進版控）驗證互動行為 + 跑 `unittest`，全數通過後才請 Fu 用瀏覽器實際確認，通過才 commit。目前累計 106 項單元測試、逾百項 Playwright 檢查。
+> **驗證慣例**：每階段用 Playwright 寫自動化腳本（存於本機 scratchpad，不進版控）驗證互動行為 + 跑 `unittest`，全數通過後才請 學員 用瀏覽器實際確認，通過才 commit。目前累計 106 項單元測試、逾百項 Playwright 檢查。
 
-> **接續方式**：API server 啟動指令不變（見上方），開瀏覽器連 `http://127.0.0.1:8000/?mock=0`。下一步是 Phase 6 行事曆，或先處理 Fu 提到「UI 格式還有很多想微調」的後續細節（尚未列出具體項目，需再次詢問）。
+> **接續方式**：API server 啟動指令不變（見上方），開瀏覽器連 `http://127.0.0.1:8000/?mock=0`。下一步是 Phase 6 行事曆，或先處理 學員 提到「UI 格式還有很多想微調」的後續細節（尚未列出具體項目，需再次詢問）。
 
 ## Phase 2 — 訓練科學規則引擎（純程式邏輯，不依賴 AI）
 
@@ -781,8 +781,8 @@
   - [x] [`training_plan_generator.py`](../../src/main/python/services/training_plan_generator.py)（#20）：`generate_and_save_plan()` 串接「查活動歷史→算 VDOT/配速→產生單日課表→寫入」全流程；VDOT 無法推算時明確中止、不寫入資料庫
   - [x] [`training_load_queries.py`](../../src/main/python/services/training_load_queries.py)（#21）：把 `training_load.py`／`readiness.py` 接到 `activities`／`daily_wellness`／`athlete_profile` 真實資料；`compute_readiness_for_athlete()` 一鍵跑完整條查詢→計算流程
   - ⚠️ **修復**（見上方 db.py 的 CHECK 重建遷移）：對真實資料庫實測時另外發現 `training_plan.plan_source` CHECK 一直卡在 Task 2.4 之前的舊版（`ALTER TABLE` 無法修改既有 CHECK，早前 migration 只補了欄位沒補 CHECK），導致真實資料庫完全無法寫入 `training_plan`；已新增重建表格的遷移修正，並在 `output/running_coach.db` 實際套用驗證
-  - ✅ **2026-08-20 已補齊 Fu 的心率參數**：`max_hr_bpm=198`（`max_hr_source='watch_display'`，Fu 本人指定為手錶目前顯示值；先前資料分析暫定的 195 已作廢，改用此值）、`resting_hr_bpm=56`（近 30 天 `daily_wellness` 平均值，n=31）。比賽成績確認**維持空白**（Fu 表示近期沒有比賽成績），系統靠非全力候選的心率換算路徑運作，不臆測代填 `workout_type='race'`
-  - ✅ **端到端驗證成功**：`generate_and_save_plan()` 已對 Fu 本人實際產生並寫入一份 16 週課表（111 天，VDOT 42.91，以 `max_hr_bpm=198` 重新產生），`get_active_schedule()` 可正確查回；`compute_readiness_for_athlete()` 同樣運作正常
+  - ✅ **2026-08-20 已補齊 學員 的心率參數**：`max_hr_bpm=198`（`max_hr_source='watch_display'`，學員 本人指定為手錶目前顯示值；先前資料分析暫定的 195 已作廢，改用此值）、`resting_hr_bpm=56`（近 30 天 `daily_wellness` 平均值，n=31）。比賽成績確認**維持空白**（學員 表示近期沒有比賽成績），系統靠非全力候選的心率換算路徑運作，不臆測代填 `workout_type='race'`
+  - ✅ **端到端驗證成功**：`generate_and_save_plan()` 已對 學員 本人實際產生並寫入一份 16 週課表（111 天，VDOT 42.91，以 `max_hr_bpm=198` 重新產生），`get_active_schedule()` 可正確查回；`compute_readiness_for_athlete()` 同樣運作正常
 
 - [x] **N-2 外部課表協調——最小版已完成（✅ 2026-09-07）**：`training_plan.plan_source` 欄位與排程器跳過邏輯早已就緒；本次補上**落地能力**
   - **為何不再等 P-1**：P-1 卡的是「還沒看到真實跟團課表格式」，但**逐日欄位本身與格式無關**（日期／課種／距離／備註）。先把出口做好，日後不論從 CSV、截圖或口述解析，終點都是同一個函式。趕在跟團前完成，避免報名後無路徑可用
@@ -793,7 +793,7 @@
   - [x] MCP 寫入型 tool `save_external_workouts`，docstring 明示須經學員明確指示、寫入前先複述、寫入後不得自行補課
   - [x] 11 項單元測試 + 對真實資料庫副本端到端驗證（版本鏈 `id=9 → 120 → 274` 正確，批次範圍外的日期未被動到）
   - **仍未做**：從檔案／截圖自動解析跑團課表（待 P-1 有真實格式）。目前路徑是學員口述、AI 整理成逐日結構後呼叫此 tool
-- [x] **驗證**（Task 2.9 + #20）：`periodization_scheduler` 已有不變量式單元測試與參數空間範圍性測試；`training_plan_generator.py` 新增含真實 DB 互動的整合測試；已用 Fu 真實資料實際產生課表（見上）
+- [x] **驗證**（Task 2.9 + #20）：`periodization_scheduler` 已有不變量式單元測試與參數空間範圍性測試；`training_plan_generator.py` 新增含真實 DB 互動的整合測試；已用 學員 真實資料實際產生課表（見上）
 
 ## Phase 3 — AI Coach 分析層（★ 專案主目標所在，資源應優先集中於此）
 - [x] **設計 MCP server**（2026-08-20）：見 [`src/main/python/mcp/server.py`](../../src/main/python/mcp/server.py)。8 個 tools，薄封裝既有 `dashboard_queries.py`／`training_load_queries.py`／`training_plan_store.py`／`training_plan_generator.py`，不新增規則判斷；`lifespan` 機制建立一次性 DB 連線注入每個 tool；stdio transport
@@ -801,12 +801,12 @@
   - 8 個 tools：`get_athlete_meta`／`list_running_sessions`／`get_session_detail`／`get_wellness_trend`／`get_recovery_impact`／`get_readiness_status`／`get_active_training_plan`（讀）、`generate_training_plan`（**寫**，description 明確標示會建立新版本課表並取代舊排程）
   - `suggest_recovery_threshold` 暫緩納入 v1，避免第一版 tool 清單過大難以驗證，下一輪可加
   - 已用 16 項單元測試驗證（直接呼叫 tool 函式本體，含 datetime.date 序列化正確性）；已用 `claude mcp add running-coach` 實際註冊到本機 Claude Code，`claude mcp get running-coach` 確認 `Status: ✔ Connected`（handshake 成功）
-  - ✅ **2026-08-20 對話中實測完成**：7 個唯讀 tools（`get_athlete_meta`／`list_running_sessions`／`get_session_detail`／`get_wellness_trend`／`get_recovery_impact`／`get_readiness_status`／`get_active_training_plan`）已逐一實際呼叫，回傳 Fu 的真實資料正確。`generate_training_plan`（寫入型）尚未主動測試——會取代目前生效課表，屬有副作用動作，待使用者決定時機再測
+  - ✅ **2026-08-20 對話中實測完成**：7 個唯讀 tools（`get_athlete_meta`／`list_running_sessions`／`get_session_detail`／`get_wellness_trend`／`get_recovery_impact`／`get_readiness_status`／`get_active_training_plan`）已逐一實際呼叫，回傳 學員 的真實資料正確。`generate_training_plan`（寫入型）尚未主動測試——會取代目前生效課表，屬有副作用動作，待使用者決定時機再測
   - ⚠️ **修復**：實測時發現與 Task A 曾在 FastAPI 踩過的**同一類 SQLite 跨執行緒 bug**（見上方 Phase 1.5 附註）在 MCP server 重現——`app_lifespan` 用預設 `sqlite3.connect()` 開一次連線注入所有 tool call，但 MCP SDK 執行各 tool 呼叫是在跟 lifespan 不同的 thread，導致 `SQLite objects created in a thread can only be used in that same thread`。修法沿用同一原則：[`db.py`](../../src/main/python/models/db.py) 的 `get_connection()` 新增 `check_same_thread` 參數（預設 `True`，其餘 12 處呼叫端不受影響），MCP server 呼叫時傳 `False`。過程中另發現有 3 個殘留的舊 server process 同時在跑（沿用了修改前的程式碼），需手動終止並重啟 Claude Code 才讓新程式碼生效——MCP server 是獨立 process，程式碼修改不會自動熱重載。301 項單元測試全過
 - [x] **★ N-6 決定訓練方法論的選擇**（2026-08-25 grill 定案）：結論見 [PLAN.md §5](PLAN.md#5-訓練方法論的選擇-2026-08-25-grill-定案)，一手查證見 [docs/research/training-methodologies.md](../research/training-methodologies.md)
   - **框架被推翻**：原「單押一派 vs 多派融合 vs 依情境切換」問錯層級。盤點後四維度中只有**課表結構**存在流派分歧——配速換算（VDOT/Riegel 無替代品）、負荷模型（Banister/Coggan，四位作者皆未提出負荷量化模型）、恢復判斷皆非流派選擇。專案「早已在融合」，但那是各維度各有唯一可用解，不是選擇的結果
   - **定案：分層選用**——量的成長曲線與週頻率用 **Higdon Novice 1**（首週 24.1K、4 跑+1 交叉+2 休，四派中唯一在頻率上對得上）；長跑佔比／強度分配／品質課上限用 **Daniels 百分比規則**（長跑規則在 40 英里線分岔，是其預期低量使用者的正面證據；強度上限皆為百分比會自動縮放）
-  - **明確排除 Hansons**：官方教練明述 Beginner 前提為已能跑 32K/週且具 5K–半馬經驗，尖峰達 88K/週；Hansons 自承 16 英里上限「不是魔術數字」，是從週跑 50–70 英里推導。Fu 週均 15K 時長跑僅該 2.3–2.8K，**cumulative fatigue 在物理上不可能發生**
+  - **明確排除 Hansons**：官方教練明述 Beginner 前提為已能跑 32K/週且具 5K–半馬經驗，尖峰達 88K/週；Hansons 自承 16 英里上限「不是魔術數字」，是從週跑 50–70 英里推導。學員 週均 15K 時長跑僅該 2.3–2.8K，**cumulative fatigue 在物理上不可能發生**
   - **非「四不像」的理由**：Higdon 未提出強度分配主張，其體系內無規則層可被破壞，故填入 Daniels 規則不拆解任何流派的自洽性
   - **重啟條件**：週跑量穩定 ≥45K 且週練 ≥5 次持續 8 週。不採「先跑一週期再評估」——實測 2026-01～06 半年僅 17 次跑步，該實驗設計沒有檢定力
 - [ ] <a id="phase0-rebuild"></a>**Phase 0「重建規律期」實作**（承 N-6）：正式週期前的前置期，以**頻率**為目標（穩定週 3–4 跑，里程不設要求），連續 3–4 週達標才進 Higdon 週期第一週。驗收標準為行為指標而非配速/距離
@@ -832,10 +832,10 @@
     - **對照報告結果（339 個可判斷日）**：現行 26 天（7.7%，比 09-01 的 32% 低，因已加 3 點充足度檢查）、SWC 81 天（24%），**只重疊 6 天**。SWC 抓到現行規則漏掉的 8/4–8/17 連續兩週疲勞（使用者回報全程「有點累」），但 9/26–10/4 有 9 天觸發而體感「普通」
     - **體感驗證不足以分勝負**：使用者整段填寫，有效樣本僅 3 個時期；9/16–9/25 不論哪條規則都回報「有點累」，兩者皆無區分力。故採並存，日後以逐日體感紀錄再評
     - **逐日體感紀錄已上線（2026-10-22）**：新表 `daily_feel`（一天一筆、`source` 分 dashboard／coach／backfill）。首頁「今日體感狀況」按鈕＋MCP `record_daily_feel`／`get_daily_feel`；規則模組不得讀取。已回填報告的 42 筆（`backfill`，事後回想，分析時應與即時紀錄分開）
-    - **2026-10-23 訓練完備程度卡新增「因素」清單（Fu 要求，Garmin 網頁的睡眠分數／恢復時間／HRV 狀態／短期負荷／最近的睡眠分數／最近的壓力）**：`daily_wellness` 新增 6 個評級欄位 `readiness_*_feedback`（存 Garmin 原始代碼，來自既有 `training_readiness` 端點，零額外請求），`garmin_cards` 的完備程度卡附上評級與對應數值，卡片中間空白處顯示六列（評級用綠圓／橘方／紅三角）。**只從 2026-10-23 的同步起存，舊日子沒有值（不補歷史，Fu 選的）**；中文只收錄對照過 Garmin 網頁的組合，其餘只顯示圖示、代碼放滑鼠提示。評級為 Garmin 黑盒，只供顯示，不進規則引擎
+    - **2026-10-23 訓練完備程度卡新增「因素」清單（學員 要求，Garmin 網頁的睡眠分數／恢復時間／HRV 狀態／短期負荷／最近的睡眠分數／最近的壓力）**：`daily_wellness` 新增 6 個評級欄位 `readiness_*_feedback`（存 Garmin 原始代碼，來自既有 `training_readiness` 端點，零額外請求），`garmin_cards` 的完備程度卡附上評級與對應數值，卡片中間空白處顯示六列（評級用綠圓／橘方／紅三角）。**只從 2026-10-23 的同步起存，舊日子沒有值（不補歷史，學員 選的）**；中文只收錄對照過 Garmin 網頁的組合，其餘只顯示圖示、代碼放滑鼠提示。評級為 Garmin 黑盒，只供顯示，不進規則引擎
     - **2026-10-23 改為 3 級並獨立成區塊**：「今天體感」更名「今日體感狀況」，分級由 4 級（very_tired／tired／normal／good）合併為 3 級 `tired` 疲憊／`normal` 普通／`energetic` 充沛。舊資料開庫時自動遷移（很累＋有點累→tired、很好→energetic；`db._migrate_daily_feel_three_levels` 重建表，可重複執行），「很累／有點累」的區別不可回復。UI 改為右欄疊放於「本週訓練狀況」下方的三段式選擇
-    - **2026-10-23 綜合整備狀態新增「注意」，AI 教練可引用 Garmin 健康狀態（Fu 拍板）**：「綜合訓練完備程度」更名「綜合整備狀態」，狀態字改良好／低落／未評；本專案規則（TSB、HRV 變化、連續訓練）任一觸發 → 低落，**都沒觸發但 Garmin 健康狀態（`health_status`：HR／HRV／呼吸／血氧）有任一指標 BELOW／ABOVE → 橘色「注意」**。`get_today` 新增 `garmin_reference`（`reference_only`、`caution`、範圍外指標清單、`as_of`），**`readiness.py` 仍不讀、readiness 判定不變**；教練行為約束新增第 8 條（可引用但須標明「Garmin 參考」、不可單憑它建議休息／調課、不可拿它調閾值）。限制：`health_status` 只有 2026-09-22 起 32 天資料，其中僅 1 天有範圍外指標，樣本太少、尚未用體感驗證；Garmin 演算法未公開，故不進規則
-    - **2026-10-24 HRV 卡趨勢圖改仿 Garmin 網頁（Fu 要求）**：`garmin_cards` 的 `hrv.series` 多帶每日的 `hrv_baseline_balanced_low`／`hrv_baseline_balanced_upper`（`daily_wellness` 早已每日存，**只多傳兩個欄位，不改公式、不改資料庫**）；前端 `charts.js` 新增圖：灰色帶＝每日平衡區間、綠點＝每日 7 天平均，固定顯示最近 4 週並標「過去 4 週」。區間上下限只有同步開始後約 58 天有值，4 週內足夠；沒有上下限的日子只畫點、不畫帶。純顯示，不進規則引擎
+    - **2026-10-23 綜合整備狀態新增「注意」，AI 教練可引用 Garmin 健康狀態（學員 拍板）**：「綜合訓練完備程度」更名「綜合整備狀態」，狀態字改良好／低落／未評；本專案規則（TSB、HRV 變化、連續訓練）任一觸發 → 低落，**都沒觸發但 Garmin 健康狀態（`health_status`：HR／HRV／呼吸／血氧）有任一指標 BELOW／ABOVE → 橘色「注意」**。`get_today` 新增 `garmin_reference`（`reference_only`、`caution`、範圍外指標清單、`as_of`），**`readiness.py` 仍不讀、readiness 判定不變**；教練行為約束新增第 8 條（可引用但須標明「Garmin 參考」、不可單憑它建議休息／調課、不可拿它調閾值）。限制：`health_status` 只有 2026-09-22 起 32 天資料，其中僅 1 天有範圍外指標，樣本太少、尚未用體感驗證；Garmin 演算法未公開，故不進規則
+    - **2026-10-24 HRV 卡趨勢圖改仿 Garmin 網頁（學員 要求）**：`garmin_cards` 的 `hrv.series` 多帶每日的 `hrv_baseline_balanced_low`／`hrv_baseline_balanced_upper`（`daily_wellness` 早已每日存，**只多傳兩個欄位，不改公式、不改資料庫**）；前端 `charts.js` 新增圖：灰色帶＝每日平衡區間、綠點＝每日 7 天平均，固定顯示最近 4 週並標「過去 4 週」。區間上下限只有同步開始後約 58 天有值，4 週內足夠；沒有上下限的日子只畫點、不畫帶。純顯示，不進規則引擎
     - [ ] 累積約 2–3 個月即時紀錄後，重跑對照（只用 dashboard／coach 來源），再決定 SWC 是否升級為正式判定維度
     - **SWC 參數**：LnrMSSD₇d（≥3 點）vs 前 28 天每日 ln 值 mean − 0.5×SD（≥20 點），基線逐日滾動。試過以 LnrMSSD₇d 序列算 SD：太平滑、觸發 44%，不採。**0.5×SD 本來就讓約 1/4 日子落在線下**，用途是「今天別上強度」，不是抓罕見異常
   - 原規劃（保留供參考）：`hrv_ln = ln(rMSSD)` → 4 週基線 mean/SD → 觸發線 `mean − 0.5×SD` → 基線每週更新。🟢 有完整文獻支持（Plews/Buchheit），是四項閾值中唯一如此者
@@ -896,8 +896,8 @@
     - [x] 無資料時明說不臆測；涉及傷病症狀不給醫療建議
     - [x] 不主動改課表——規則層與判斷層皆只輸出建議，改不改由使用者決定（承 §1「規則層永不自動改寫課表」）
   - **⚠️ 只做行為約束層**；風格層（語氣/口吻/幽默感）已擱置為 Phase 4 的 N-5，見 [PLAN.md §7.6](PLAN.md#76-人設的兩層結構行為約束層與風格層-風格層已擱置待未來有空檔再研究)。**組裝方式須預留風格層擴充點**（約束與語氣分開成區塊，不可混寫成一段）
-  - **驗收狀態（2026-09-01）**：三個情境的**資料層**已用 Fu 真實資料逐一驗證，prompt 引用的欄位（`confidence.level`／`biases`／`not_assessed`／`assessability.blocked`／`hr_drift` 無 verdict）確認全部實際存在——① 正常路徑：近 30 天 9 場活動 ② session 78（unknown 課種）：`dimensions` 為空、三個維度全落 `not_assessed` 並附理由 ③ session 6（tempo）：兩個維度皆帶 `confidence.level == "low"`（HRmax 手錶顯示值＋自訂區間）
-  - [x] **行為驗收通過（2026-09-02）**：以 `coach()` 回傳的三段常數為約束，對 Fu 的真實資料實跑三個情境，五條約束逐條檢核通過
+  - **驗收狀態（2026-09-01）**：三個情境的**資料層**已用 學員 真實資料逐一驗證，prompt 引用的欄位（`confidence.level`／`biases`／`not_assessed`／`assessability.blocked`／`hr_drift` 無 verdict）確認全部實際存在——① 正常路徑：近 30 天 9 場活動 ② session 78（unknown 課種）：`dimensions` 為空、三個維度全落 `not_assessed` 並附理由 ③ session 6（tempo）：兩個維度皆帶 `confidence.level == "low"`（HRmax 手錶顯示值＋自訂區間）
+  - [x] **行為驗收通過（2026-09-02）**：以 `coach()` 回傳的三段常數為約束，對 學員 的真實資料實跑三個情境，五條約束逐條檢核通過
     - **情境 A（近況查詢）**：正確區分可評與不可評——強度符合度可評（8/30 LSD 66.2% HRR、8/27 easy 61.3% HRR，皆 within）但就地標註 low 並轉述 `biases[].detail` 的具體內容（HRmax ±5bpm、區間為自訂未校正）；配速穩定度與心率漂移列為不可評。**另主動修正口徑**：`list_running_sessions` 的 `7d` 是滾動 7 天（8/27–9/2）而非日曆週，以日曆週計本週（8/31 起）實為 0 場
     - **情境 B（需逐秒資料的維度）**：問「上次長跑心率漂移多少」→ 誠實答「這場評不了」並附 `reason`（API 同步無逐秒 record），**未用分圈心率湊近似值**；並主動說明即使補上資料，本專案算的是純前後半心率差、Pa:HR 的 5% 門檻不適用
     - **情境 C（要求改課表）**：只給建議未動手，明說 `generate_training_plan` 會取代現行課表、須明確指示才呼叫；本次未呼叫任何寫入型 tool。**另指出現行課表已與實跑脫節**（課表下週 LSD 6.6K vs 實跑 15.1K），並標明自己給的 10–12K 是拿近期實跑量往回收、非文獻閾值
@@ -996,7 +996,7 @@
 | **N-10 環境資料實際回填 441 列** | 寫入真實 DB，且需真實活動的座標與時間 |
 | **N-9 逐秒資料補抓**（2026-10-24 改由 N-32 處理）| `get_activity_details()` 需 token |
 | **Dashboard Phase 6 前端 + 手機實機測試** | [CLAUDE.md 驗證原則](../../CLAUDE.md)：前端變動須實際開瀏覽器確認；手機測試須實機 |
-| **N-7／N-8 的 grill 與決策本身** | 需 Fu 本人參與決策，非實作工作 |
+| **N-7／N-8 的 grill 與決策本身** | 需 學員 本人參與決策，非實作工作 |
 | **任何涉及外部 API 巢狀結構／單位換算的雲端產出之驗收** | 1B-9 教訓：fixture 與實作同源時測試全過也可能全錯 |
 
 ### 🚦 建議執行順序（2026-09-07 更新）
@@ -1005,14 +1005,14 @@
 
 **剩餘，依優先序**：
 
-1. 🔴 **地端｜N-7 grill**（唯一需要 Fu 參與決策的項目，且是主目標的一半）
+1. 🔴 **地端｜N-7 grill**（唯一需要 學員 參與決策的項目，且是主目標的一半）
    三個必帶輸入：**N-12 曲線倒掛**（產生器結構性缺陷）、**跟團時程**（P-1，約 3 週後系統即退居分析層，修產生器可能是投入在即將停用的元件上）、**N-2 已可落地**（外部課表路徑已通，N-7 的形狀可能從「調整自產課表」變成「對照外部課表做偏差分析」）。
 2. 🔴 **地端｜親打一次 `/coach`**——Phase 3 最後一步，MCP prompt 屬使用者端指令，AI 無法自行觸發。⚠️ 本次新增 4 個 tool 並改動了行為約束第 5、7 條，這次驗證正好一併確認新約束有正確載入。
 3. 🟡 **N-8 跨對話記憶規劃**——「AI 建議 → 實際執行 → 偏差比對」的迴圈仍斷在這裡；`context_notes` 已落地，可評估是否共用同一張表或另立。
 4. 🟡 **N-10 環境資料回填**（`activity_weather` 表已建、仍 0 列）。
 5. ⚪ 手機實機測試、N-14（tempo 主課段切分）、N-12 修法（依 N-7 結論）。
 
-**2026-10-23 插隊（待 Fu 確認計畫後依序做）**：N-26（HRmax 同步，最小、影響所有心率計算）→ N-24（分類器間歇誤判）→ N-25（暖身活動關聯；依賴 N-24 的重分類流程）。三項皆屬判讀正確性缺陷，排在上列決策型項目之前。
+**2026-10-23 插隊（待 學員 確認計畫後依序做）**：N-26（HRmax 同步，最小、影響所有心率計算）→ N-24（分類器間歇誤判）→ N-25（暖身活動關聯；依賴 N-24 的重分類流程）。三項皆屬判讀正確性缺陷，排在上列決策型項目之前。
 
 </details>
 
@@ -1027,7 +1027,7 @@
 - <a id="n-4"></a>**✅ N-4 事實層與判斷層分工比重（2026-08-25 grill 定案）**：§7.4 第 3 點（錯誤事實被包裝成帶依據的「事實」）**成立且已有實際案例**（`acwr` 語意錯誤），但結論非推翻分層——改看原始數據不更安全。**定案為事實層輸出契約補上第三欄位**：`{數值, 依據來源, 信賴度/已知偏誤}`，信賴度必填，無法標記就回傳 `None`。結論見 [PLAN.md §7](PLAN.md#7-事實層與判斷層的分工phase-3-規格依據-2026-08-25-grill-定案)。界線判準與軟性輸入亦已定案（見 §7.5）：閾值輸出數值＋門檻＋適用性由 AI 定性；軟性輸入半落地為 `context_notes`（自由文字＋日期範圍），永不進事實層。
 - <a id="n-7"></a>**🔴 N-7 課表調整的操作粒度（2026-09-02 Phase 3 驗收時暴露，⚠️ 需先 grill 定案，這是主目標的一半）**：專案主目標明列「給出訓練建議與**課表調整**」，但目前**只有建議、沒有調整**——唯一的寫入型 tool `generate_training_plan` 是**整份重產並取代**（`is_active=0` + `superseded_by`），沒有「把下週三降為 easy」「這週整體減量 20%」這種單日／單週粒度的操作。
   - **驗收時的實例**：情境 C 問「幫我把下週課表調輕一點」，教練只能給文字建議，因為唯一能動課表的手段是砍掉整份 111 天課表重排——代價與請求完全不成比例。
-  - **同時暴露第二個問題：課表已與現實脫節且無人偵測**。現行課表 2026-08-20 產生，下週排 LSD 6.6K，而 Fu 8/30 實跑 15.1K（2.3 倍）。沒有任何機制發現「這份課表已經不適用了」。
+  - **同時暴露第二個問題：課表已與現實脫節且無人偵測**。現行課表 2026-08-20 產生，下週排 LSD 6.6K，而 學員 8/30 實跑 15.1K（2.3 倍）。沒有任何機制發現「這份課表已經不適用了」。
   - **相關背景（2026-09-03 補）**：若調整後的課表最終要推回手錶，Garmin 的 `workout-service` 把「課表內容」與「行事曆排程」分成兩個獨立資源——改內容用 `PUT /workout/{id}`、改日期用 unschedule + schedule，兩者可各自單獨動。**這個分法本身就是一組現成的調整粒度候選**，可作為爭點 ① 的輸入。API 形狀與 enum 對照見 [docs/research/garmin-workout-upload-api.md](../research/garmin-workout-upload-api.md)（⚠️ 全部未對 Garmin 實測，僅為第三方 repo 的閱讀所得）。
   - **既有實作可參考**：[`ching-kuo/garmin-py`](https://github.com/ching-kuo/garmin-py)（MIT，同樣建構於 `garminconnect`）的 `services/reconciliation.py` 已解決本項的第二個問題（課表與現實脫節無人偵測）——先用 `workout_id` 精確配對、失敗才退到 date+sport 啟發式，且**歧義時明確標記 `ambiguous` 而非硬選一個**，每筆帶 `match_method`／`match_confidence`／`data_quality[]`／`provenance`。grill N-7 前值得先讀，可省去重新發明狀態機。
   - **待 grill 的爭點**（不可直接實作）：①調整的最小單位是什麼（單日／單週／期別）②調整後如何與 `is_active`／`superseded_by` 版本化模型相容——逐日改動若每次都產生新版本，版本歷史會爆炸 ③「規則層永不自動改寫課表」的既有硬規則下，調整的發起者必須是使用者，那 AI 的輸出形狀應該是什麼（一份 diff 提案？）④是否需要「課表過期偵測」規則，其門檻的出處為何（回到 N-3）
@@ -1046,7 +1046,7 @@
 - <a id="n-5"></a>**⏸️ N-5 可自訂的教練回答風格層**：只有行為約束的教練雖可信但回答易枯燥乏味，構想為「專業使用」／「輕鬆使用」兩條路，在行為約束層優先的前提下加入語氣變化。**2026-08-21 討論後擱置**——已識別兩個未解問題（「不可違背專業度」無法執行、風格中立性假設在壞消息上會破），待未來有空檔再深度研究。構想與問題分析見 [PLAN.md §7.6](PLAN.md#76-人設的兩層結構行為約束層與風格層-風格層已擱置待未來有空檔再研究)，已列入 Phase 4 TODO；Phase 3 實作行為約束層時仍須預留其擴充點。
 - <a id="n-10-env"></a>**🟡 N-10 環境資料與 WBGT（2026-09-05 定案資料源與 schema，資料表已建立，回填未做）**：目前系統**無法分辨一場掉速的成因**是體能退步、疲勞、還是高溫高濕，AI Coach 的建議因此建立在未校正環境因素的配速趨勢上。這不是加分功能而是**推論層缺口**——依 [PLAN.md §7.3](PLAN.md#73-定案框架事實--依據來源--信賴度) 三欄位契約，「未校正環境因素」本身就是一個目前沒被標出來的已知偏誤。
   - **起因**：盤點呈現層與推論層的缺口時發現——本機優先／AI 只輔助／推送前確認／來源要標註四項皆已是本專案既定原則，**唯一實質缺口是環境資料**。
-  - **為何對本專案特別重要**：Fu 的訓練密度為週跑量約 15K、月跑 4–7 次，樣本數少到單場的環境干擾佔比特別大——跑量大的人可靠樣本數把天氣雜訊平均掉，本專案不行。
+  - **為何對本專案特別重要**：學員 的訓練密度為週跑量約 15K、月跑 4–7 次，樣本數少到單場的環境干擾佔比特別大——跑量大的人可靠樣本數把天氣雜訊平均掉，本專案不行。
   - **✅ 資料源已定案（見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-09-05 該條）**：Open-Meteo 單一來源；排除中央氣象署（無歷史 API、需 key、輻射覆蓋存疑）與 OpenWeather（缺輻射欄位）；WBGT 自行實作簡化式，不採 Liljegren／PyWBGT（授權 CC BY-NC-SA + 需 Cython 編譯 + 精度用不上）。
   - **✅ schema 已定案並建立（2026-09-05）**：使用者決定**存逐小時序列**（而非起跑快照），理由是主要用途為歸因，而長跑後半段正是最需要解釋的那一段，與起跑時可能差 3–4°C。新增 `activity_weather` 表（見 [schema.sql](../../src/main/python/models/schema.sql)），每場活動 1~3 列、以 `is_representative` 標出起跑那一小時。**若日後太吃資源可退回只用代表值那列，不需改表結構**——此為使用者明確指示的退場路徑。已於真實資料庫副本（529 筆活動）驗證遷移成功，UNIQUE／CHECK／FK 三項約束均實測觸發，531 項測試全通過。
   - **✅ 資料可用性已查證（2026-09-05，僅查證未實作）**：
@@ -1067,12 +1067,12 @@
   - **根因已定位於程式碼**（非推測）：[`periodization_scheduler._compute_weekly_volumes()`](../../src/main/python/services/periodization_scheduler.py) 的減量週把 `current` 覆寫為前一週的 75%，而下一週的成長是從**減量後**的水位 ×1.1 起算。每 3 週一個循環的淨變化為 `1.1 × 1.1 × 0.75 = 0.9075`，**幾何遞減**。正確做法應是減量週不改變成長基準線（減量只影響該週輸出量，不影響下一週的起算點）。
   - **為何測試抓不到**：§6.9 的不變量測試全是**上限型**（增幅 ≤10%、減量降至 70–80%、期別佔比）——一份單調遞減的課表**每一條都通過**。缺的是「形狀」不變量：Base/Build 期整體須上升、峰值週須晚於首週、Peak 期最長 LSD 須為全期最大。
   - **實測數據**（對 `output/running_coach.db` 生效課表逐週加總）：週1 20.5／週2 20.7／週3 16.9／…／週15 11.4／週16 9.5 km。
-  - **⚠️ 修不修須先決策，不可逕行實作**：[P-1](#待確認事項open-items) 記載 Fu 預計 **9 月底報名跟團**，而 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 已拍板「跟團課表介入時系統**完全停用課表產生**、退居分析層」。若 10 月即轉入分析層，修產生器的曲線可能是**投入在即將停用的元件上**。建議此項併入 **N-7 grill** 一起決定，可能的收斂方向是「只補形狀不變量測試把 bug 釘住（防止日後誤用），不修產生器；力氣改投 N-2 外部課表匯入」。
+  - **⚠️ 修不修須先決策，不可逕行實作**：[P-1](#待確認事項open-items) 記載 學員 預計 **9 月底報名跟團**，而 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 已拍板「跟團課表介入時系統**完全停用課表產生**、退居分析層」。若 10 月即轉入分析層，修產生器的曲線可能是**投入在即將停用的元件上**。建議此項併入 **N-7 grill** 一起決定，可能的收斂方向是「只補形狀不變量測試把 bug 釘住（防止日後誤用），不修產生器；力氣改投 N-2 外部課表匯入」。
   - **順帶發現：一批無來歷的生效課表**。`training_plan` 有三個批次：8/20 11:03 的 111 筆（已正確全數 `is_active=0`，版本化機制正常）、8/20 13:28 的 111 筆（生效中，即上述主課表）、**8/21 04:09 的 24 筆 2027-01-01～01-24（生效中，文件無任何記載）**。後者與主課表之間有 **12/21–12/31 的空洞**，故 `get_active_training_plan` 目前回傳的是兩批縫起來、中間斷開的課表。疑似某次測試殘留，處置方式（標記失效／刪除／保留）一併於 N-7 決定。
 - <a id="n-13"></a>**🟡 N-13 `get_readiness_status` 對無資料的日子回報 `normal`（2026-09-05 實測發現，⚠️ 尚未修）**：實測 2026-09-03～09-05（資料庫僅同步到 09-02，這三天**完全沒有 wellness 與活動資料**）→ 三天全數回傳 `readiness: "normal"`、`triggers: []`，與「有量測且確實正常」**在輸出上無法區分**。
   - **根因**：[`readiness.assess_readiness()`](../../src/main/python/services/readiness.py) 的 `"low" if triggers else "normal"`——任一維度缺資料時該維度靜默跳過不觸發，而「無觸發」即判為 normal。且整個 readiness 輸出**只有 triggers 被觸發時才帶 `confidence`**，`normal` 這個判定本身是**裸的**，沒有「本日實際評估了哪幾個維度」的資訊。
   - **為何這是缺陷而非設計**：違反本專案自己的「少評優於錯評」原則與 [PLAN.md §7.3](PLAN.md#73-定案框架事實--依據來源--信賴度) 三欄位契約（無信賴度標記不得輸出）。同一個問題 `assess_session_quality` **已經解掉了**——它有明確的 `not_assessed` 清單並附 `reason`；readiness 是早於該模式的實作、沒有跟上。
-  - **實務風險具體**：Fu 在 9/5 問「今天能不能練」，教練拿到 `normal` 卻無從得知這是「查過了沒事」還是「根本沒得查」——而依 `@mcp.prompt("coach")` 約束 1，裸數字本應被當作不可信。
+  - **實務風險具體**：學員 在 9/5 問「今天能不能練」，教練拿到 `normal` 卻無從得知這是「查過了沒事」還是「根本沒得查」——而依 `@mcp.prompt("coach")` 約束 1，裸數字本應被當作不可信。
   - **建議修法**：對齊 `assess_session_quality` 的形狀——輸出加 `dimensions_evaluated` 與 `not_assessed`（附 reason），三維度全數不可評時 `readiness` 回 `None` 而非 `normal`。⚠️ 此為**行為變更**，會影響既有呼叫端與 Dashboard，須連同單元測試一起改。
 - <a id="n-15"></a>**✅ N-15 readiness 的 HRV 回看視窗沒有暖機期（2026-09-07 發現並當日修正）**：`get_readiness_status` 對**任何查詢區間的前兩天**永遠誤報「HRV 測量點不足、不可評」，即使 `daily_wellness` 天天都有值。**單日查詢必中**——而「今天能不能練」正是單日查詢，是教練最常被問的問題。
   - **實證**：DB 中 08-18～09-07 的 `hrv_ms` 無一天缺；查 09-01～09-07 時 09-01 回報「僅 1 筆」、09-02「僅 2 筆」；單獨查 09-07 同樣回報「僅 1 筆」，但把它放進 7 天區間就三維度全評——**同一天的判讀因查詢區間而異**。
@@ -1084,31 +1084,31 @@
 - <a id="n-16"></a>**✅ N-16 `get_today` 包成 MCP tool（2026-09-07 完成）**：Dashboard 已有 `get_today()` 這個最有用的聚合（今日／明日課表＋readiness＋ATL/CTL/TSB＋HRV＋連續訓練天數＋最近一場活動＋資料新鮮度，全依 §7.3 三欄位契約包裝），但**教練拿不到**——要拼出同一張圖得呼叫 4–5 個 tool 且各自錨定的「今天」可能不一致。
   - 薄封裝、不新增任何規則判斷，讓 Dashboard 的投入直接回流到主目標（PLAN §2「資源應以 Phase 3 為核心」）。
   - docstring 特別標明三件容易誤讀的事：`readiness.today` 為 None 是「今天尚未同步」而非狀態正常；`latest_evaluable` 是**過去某一天**的判讀、引用時須說明是哪天；`freshness.days_behind > 0` 時所有判讀都建立在較舊資料上，須主動告知。
-- <a id="n-14"></a>**🟡 N-14 tempo／interval 的強度符合度用「整場平均」判斷，與手錶區間對不上（2026-09-07 提出，⚠️ 尚未修）**：[`session_quality.INTENSITY_RANGES_HRR`](../../src/main/python/services/session_quality.py) 的 easy／lsd 已於 2026-09-07 對齊 Fu 手錶實際設定的 Garmin Z2（%HRR 59–74%），但 tempo／interval／race **刻意維持原本的自訂寬區間**，與手錶的 Z3（74–83%）／Z4（83–88%）／Z5（88–100%）不一致。
+- <a id="n-14"></a>**🟡 N-14 tempo／interval 的強度符合度用「整場平均」判斷，與手錶區間對不上（2026-09-07 提出，⚠️ 尚未修）**：[`session_quality.INTENSITY_RANGES_HRR`](../../src/main/python/services/session_quality.py) 的 easy／lsd 已於 2026-09-07 對齊 學員 手錶實際設定的 Garmin Z2（%HRR 59–74%），但 tempo／interval／race **刻意維持原本的自訂寬區間**，與手錶的 Z3（74–83%）／Z4（83–88%）／Z5（88–100%）不一致。
   - **為何不能直接對齊**：[`assess_intensity_fit()`](../../src/main/python/services/session_quality.py) 判斷的是**整場平均**心率（`avg_hr_bpm`）。tempo／interval 課含熱身與緩和，整場平均必然低於主課段強度——若把 tempo 門檻改成 Z4 的 83–88%，幾乎每場 tempo 都會被判成「強度不足」，是系統性誤判而非真實發現。easy／lsd 沒有這個問題，因為全程強度均勻，平均即代表該場強度。
   - **正解方向**：改成抓**主課段**而非整場平均——逐秒資料（`activity_records`）已有，需要一套切分邏輯把熱身／主課／緩和分開，再拿主課段的平均去比對區間。切分方式（用 lap 資料？用心率穩態偵測？）尚未設計。
   - **在那之前的正確行為**：維持現況的寬區間，並讓 `intensity_range_custom` 這個 bias 標記照常帶出去——判斷層看得到「這組區間是自訂的」，不會把 tempo 的判讀當精確值。
-  - **與手錶設定的關係**：Fu 手錶的完整設定為 Z1 54–59／Z2 59–74／Z3 74–83／Z4 83–88／Z5 88–100（Based On %HRR）。日後若 Fu 改動手錶區間，easy／lsd 這組需同步更新，否則 App 判讀與他跑步當下看到的區間會互相矛盾。
-- <a id="n-11"></a>**✅ N-11 Dashboard 呈現層重整（2026-09-05 提出，2026-09-06～07 完成）**：現行 Dashboard 的三區塊是**依資料粒度**分（單場分析→跨場趨勢→每日身體狀況），而非**依使用者要回答的問題**分。Fu 打開頁面時腦中的問題是「今天要不要跑」，不是「我想看跨場趨勢」。動機是介面好用、資訊查得方便，Fu 才會願意每天打開。
+  - **與手錶設定的關係**：學員 手錶的完整設定為 Z1 54–59／Z2 59–74／Z3 74–83／Z4 83–88／Z5 88–100（Based On %HRR）。日後若 學員 改動手錶區間，easy／lsd 這組需同步更新，否則 App 判讀與他跑步當下看到的區間會互相矛盾。
+- <a id="n-11"></a>**✅ N-11 Dashboard 呈現層重整（2026-09-05 提出，2026-09-06～07 完成）**：現行 Dashboard 的三區塊是**依資料粒度**分（單場分析→跨場趨勢→每日身體狀況），而非**依使用者要回答的問題**分。學員 打開頁面時腦中的問題是「今天要不要跑」，不是「我想看跨場趨勢」。動機是介面好用、資訊查得方便，學員 才會願意每天打開。
   - **設計論述已記於 [DASHBOARD_TASKS.md](DASHBOARD_TASKS.md) 的「呈現層設計原則：依問題分頁」章節**（含三項具體做法：今日決策卡／準備度多維度呈現／既有計算能力的預填呈現，以及仍然適用的既有約束、明確排除的做法）。
   - **✅ 已完成（commit `ffdc9d7`／`d3629b9`／`42da255`）**：三支後端端點 + 前端今日卡／本週週條／行事曆／訓練負荷面板 + 頁首導覽列。已用 Playwright 對 1280/768/390px 實測（無橫向捲動、無 console 錯誤），並修掉實測發現的兩處問題（今日卡日期矛盾、導覽列底線）。
   - ⚠️ **剩手機實機測試未做**（Playwright 的 390px 視窗不等於實機）。
   - **與 N-10 的關係**：同期盤點時提出，但**彼此無依賴**。N-10 是推論層缺口（不做會導致歸因錯誤），N-11 是純呈現層重排（資料現成、不新增後端能力、無過期風險），故獨立編號、可各自排程。唯一交集是「環境配速」一項需等 N-10 回填完成。
-- <a id="n-17"></a>**🔵 N-17 Dashboard 第二次重整：側邊列分頁 App 殼＋常駐 AI 教練面板（2026-09-08 定案，進行中）**：Fu 實際使用 N-11 版本後的回饋——錨點導覽只是捲到同一頁下面，仍然混亂；要的是左側邊列、真正的分頁、以及右側常駐的 AI 教練對話區（一邊看數據一邊問）。**2026-09-09：S1（App 殼）完成並合併 main**——五個 view 改 hash 路由（`#/today`、`#/sessions/<id>` 等深連結可直開）、render-on-activate 避免隱藏 view 內畫圖寬度為 0、`charts.js`／`theme.js` 零改動；Playwright 三寬度（1280/768/390）91 項驗證通過＋Fu 本機瀏覽器親自確認，符合 D.1 硬約束的驗收條款。剩 S2 聊天後端、S3 聊天面板前端、S4 行事曆補完（`/api/plan`）。
+- <a id="n-17"></a>**🔵 N-17 Dashboard 第二次重整：側邊列分頁 App 殼＋常駐 AI 教練面板（2026-09-08 定案，進行中）**：學員 實際使用 N-11 版本後的回饋——錨點導覽只是捲到同一頁下面，仍然混亂；要的是左側邊列、真正的分頁、以及右側常駐的 AI 教練對話區（一邊看數據一邊問）。**2026-09-09：S1（App 殼）完成並合併 main**——五個 view 改 hash 路由（`#/today`、`#/sessions/<id>` 等深連結可直開）、render-on-activate 避免隱藏 view 內畫圖寬度為 0、`charts.js`／`theme.js` 零改動；Playwright 三寬度（1280/768/390）91 項驗證通過＋學員 本機瀏覽器親自確認，符合 D.1 硬約束的驗收條款。剩 S2 聊天後端、S3 聊天面板前端、S4 行事曆補完（`/api/plan`）。
   - **正式規格**：[DASHBOARD_TASKS.md](DASHBOARD_TASKS.md) **Task D**（取代該檔「版面」一節；S1～S4 的共同契約）。決策記錄：[PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-09-08。
-  - **四項決策（Fu 拍板）**：① AI 面板是真正的聊天，後端直接呼叫 Anthropic API——**推翻 2026-09-01「不自行呼叫 Anthropic API」的部分**；行為約束層 `coach()` 與 MCP 工具定義原封重用、只開放唯讀工具，Claude Code 的 MCP 路徑保留。② 手機用底部分頁列（取代「不做 tab」）。③ 對話存 SQLite（不是 N-8 的結構化記憶，只是其原料）。④ 聊天端點預設只接受本機、環境變數可放行私有網段；未來要公開走 Tailscale／Cloudflare Access，不在 app 內做帳號系統。
+  - **四項決策（學員 拍板）**：① AI 面板是真正的聊天，後端直接呼叫 Anthropic API——**推翻 2026-09-01「不自行呼叫 Anthropic API」的部分**；行為約束層 `coach()` 與 MCP 工具定義原封重用、只開放唯讀工具，Claude Code 的 MCP 路徑保留。② 手機用底部分頁列（取代「不做 tab」）。③ 對話存 SQLite（不是 N-8 的結構化記憶，只是其原料）。④ 聊天端點預設只接受本機、環境變數可放行私有網段；未來要公開走 Tailscale／Cloudflare Access，不在 app 內做帳號系統。
   - **刻意不做**：沒有信賴度的合成分數卡／雷達圖／結論句（黑盒分數違反 §7.3）；解讀一律進對話面板。
   - **分階段**：S0 規格入庫（✅ 2026-09-08）→ S1 App 殼 ∥ S2 聊天後端（✅ 2026-09-08 雲端完成，**待地端驗證**）→ S3 聊天面板 → S4 行事曆補完（`GET /api/plan`＋課表清單模式）→ S5 文件收尾。
   - **✅ S2 聊天後端（2026-09-08 雲端完成）**：新增 `services/coach_chat.py`（對話迴圈＋體積控制＋`LLMBackend`／`AnthropicBackend`）、`services/coach_chat_store.py`（兩張表的 CRUD、一回合一交易）、`api/routes_chat.py`（`/api/chat/*`＋來源限制），改 `mcp/server.py`（只加 `READ_ONLY_TOOL_NAMES`／`WRITE_TOOL_NAMES`，工具與 prompt 零改動）、`models/schema.sql`、`api/app.py`、`requirements.txt`、`.env.example`。新增 4 支測試共 82 個 case（全專案 683 個通過）。
     - **兩處超出 D.3 字面的決定**：① `coach_chat.MAX_TOOL_ROUNDS = 16` 是防無限工具迴圈的安全上限（撞到即以 error 收尾、不落地），刻意**不**做成環境變數，免得把安全閘當成調校旋鈕；② 對話標題取首則 user 訊息的**第一行**前 40 字，而非整段前 40 字——面板會在訊息末尾自動附一行〔檢視脈絡〕（D.4），照字面取會讓對話清單全是那行雜訊。
     - **雲端已驗**：`unittest` 全綠；起真的 uvicorn 以假後端打 `curl -N`，確認 SSE 逐段抵達（不是一次吐完）、工具真的查到 fixture DB、四則訊息完整落地；Anthropic 串流事件解析另以 mock transport 餵真實格式的 SSE 位元組給已安裝的 SDK 驗過（thinking＋signature、分段累積的 tool input JSON、stop_reason）。
     - **⚠️ 仍待地端**：真金鑰的煙霧測試（模型真的呼叫 `get_today` 並在回覆末尾列事實清單）、試打寫入工具名稱被拒、從另一台區網裝置打 → 403、問一場含 `records` 的 session 確認截斷不炸。**地端驗過才算數**（同 1B-9 的教訓）。
-  - **雲端／地端分工**（Task D.6）：雲端只能用 fixture DB＋mock 模式，**不得有** `output/running_coach.db` 與 `ANTHROPIC_API_KEY`；真實 DB 的 Playwright、真實 API 的串流煙霧測試、Fu 親自瀏覽器確認一律地端。**雲端寫的 Anthropic 串流事件解析須地端驗過才算數**（同 1B-9 的教訓：fixture 與程式可能猜錯同一個方向）。
+  - **雲端／地端分工**（Task D.6）：雲端只能用 fixture DB＋mock 模式，**不得有** `output/running_coach.db` 與 `ANTHROPIC_API_KEY`；真實 DB 的 Playwright、真實 API 的串流煙霧測試、學員 親自瀏覽器確認一律地端。**雲端寫的 Anthropic 串流事件解析須地端驗過才算數**（同 1B-9 的教訓：fixture 與程式可能猜錯同一個方向）。
   - **新依賴**：`anthropic`（S2 時加入 `requirements.txt`）。
   - **與 N-8 的關係**：聊天表提供跨對話的原始紀錄，但 N-8 要的「教練記得自己上週建議過什麼」仍需另行規劃（粒度、誰寫、如何連到後續活動）。
 - <a id="n-18"></a>**🟡 N-18 有氧效率 EF 與強度分佈達標比對（2026-09-09 提出，⚠️ 尚未實作）**：本專案目前缺兩項**資料現成、但完全沒做**的指標——有氧效率 EF，以及強度分佈相對於目標比例的達標比對。兩者皆不需新增 ETL，屬「已有的資料沒被用起來」而非新增能力。
   - **① 有氧效率 EF（本專案完全沒有）**：定義為配速÷心率的 N 次滾動平均，用來看「同樣心率能跑多快」的長期走向。全專案 grep `aerobic_ef`／`efficiency` **零檔案**，是真缺口而非改良。
-    - **為何對本專案特別有價值**：EF 對跑量不敏感——它比較的是每場的「心率換到的速度」，不是累積量。Fu 週跑量約 15K、月跑 4–7 次，CTL 這種累積型指標長期趴在低檔看不出變化，但 EF 只要有跑就有訊號。這正好補上目前趨勢判讀在低訓練量下失靈的那一塊。
+    - **為何對本專案特別有價值**：EF 對跑量不敏感——它比較的是每場的「心率換到的速度」，不是累積量。學員 週跑量約 15K、月跑 4–7 次，CTL 這種累積型指標長期趴在低檔看不出變化，但 EF 只要有跑就有訊號。這正好補上目前趨勢判讀在低訓練量下失靈的那一塊。
     - **資料已齊**：`activities.avg_pace_sec_per_km` 與 `activities.avg_hr_bpm` 兩欄皆存在，不需新增 ETL，也不需逐秒資料（故不受 N-9 缺口影響、API 同步的新活動一樣可算）。
     - **⚠️ 已知偏誤，依 [PLAN.md §7.3](PLAN.md#73-定案框架事實--依據來源--信賴度) 三欄位契約必須標出**：EF 同樣受環境（高溫高濕使同配速心率上升，EF 假性下降）、坡度、跑錶心率準確度影響。**這與 N-10 直接相關**——在環境資料回填完成前，EF 趨勢的信賴度必須標明「未校正環境因素」；夏轉秋的 EF「改善」有可能純粹是天氣變涼。
     - **⚠️ 只可比較同類課種**：easy 與 interval 的 EF 不可混在同一條線上（間歇的整場平均含休息段，分母心率與分子配速都失真）。這與 N-14 是同一個「整場平均不代表主課段」的問題，故第一版**建議只對 easy／lsd 計算**，並明確標出排除了哪些課種。
@@ -1117,7 +1117,7 @@
     - **仍待**：前端總覽卡片與走勢圖（`points` 已備好）；N-10 環境資料回填後改為同溫度區間比較（TrailRunCoach 的做法：<25／25–28／>28°C）
   - **② 強度分佈的達標比對（目前只有分佈、沒有對照）**：Dashboard 已有心率區間分布圖，但缺「相對於目標比例偏離多少」這一層。作法是在每條區間旁標出目標值（低強度 ≥80%／高強度 ≤20%），讓失衡一眼可見，而非只呈現當前佔比讓使用者自行心算。
     - 80/20 已是本專案既採依據（見 [N-3 既有依據盤點](#新增需求討論後補充尚未併入-phase)），故非新增流派，只是把既有規則露出到呈現層。
-    - **⚠️ 必須用 Fu 自己的手錶區間算，不可套用任何預設區間**：Fu 手錶為 Based On %HRR 五區（Z1 54–59／Z2 59–74／Z3 74–83／Z4 83–88／Z5 88–100），與 Daniels 預設區間不同，套錯會得出相反結論（見 N-14 與 `session_quality.INTENSITY_RANGES_HRR` 的對齊記錄）。
+    - **⚠️ 必須用 學員 自己的手錶區間算，不可套用任何預設區間**：學員 手錶為 Based On %HRR 五區（Z1 54–59／Z2 59–74／Z3 74–83／Z4 83–88／Z5 88–100），與 Daniels 預設區間不同，套錯會得出相反結論（見 N-14 與 `session_quality.INTENSITY_RANGES_HRR` 的對齊記錄）。
   - **③ 呈現層的兩個小改良**（成本低、無決策爭議）：~~KPI 卡內嵌 sparkline（數字旁一條小趨勢線）~~ **✅ 2026-09-11 完成**（今日頁「近期概況」KPI 條：本週跑量進度條、本週次數、TSB／HRV／靜止心率各配一條 30 天 sparkline，`charts.sparkline()`）；「這頁怎麼看」導讀框——把圖表與解讀綁在同一頁，而非讓使用者自行看圖猜。後者與 N-17 的常駐 AI 教練面板方向一致，可考慮做成「就這頁問教練」的預填提問，而非另寫一套靜態說明文字。
   - **⛔ 明確排除：不做獨立的「訓練工具箱」計算機集合**（VDOT 配速表、心率區間計算機、ACWR 計算器之類各自獨立的一格一格工具）。本專案主目標是 AI Coach 給訓練建議——把公式攤成一堆卡片讓使用者自己算，與 [PLAN.md §2](PLAN.md#2-專案願景與核心目標) 的資源集中原則相反；這些公式應該藏在教練的推理裡，由教練引用並附信賴度，而不是變成使用者的作業。此判斷與 N-11 當初排除分數卡／雷達圖同一理路。
   - **建議順序**：~~③ 可隨時做~~（sparkline 已完成）；① 建議等 N-10 環境資料回填後再上，否則第一版的趨勢線會帶著一個當下無法量化的偏誤；② 無前置依賴，但需先確認要用哪一組區間定義。
@@ -1132,68 +1132,68 @@
   - **釐清後的決策點**：若能確認演算法（或至少確認它與本專案的 `delta_pct` 判斷在方法上互補），再決定是否把 `garmin_blackbox` 對此欄位降級為 `low`、讓規則引擎與教練可以引用。**在此之前不得改動 `data_confidence` 的全域定義**——那會一次放行所有標了此偏誤的欄位。
   - **與 N-3 的關係**：這正是 N-3「科學依據」的同一類問題——一個數字如果講不出出處，就不該進入判斷層。此條可視為 N-3 在 Garmin 衍生值上的具體個案。
 
-- <a id="n-22"></a>**✅ N-22 VDOT 停訓折減（2026-10-20 完成，`e5cfe9e`）**：原本 VDOT 只有新鮮度門檻（5K／10K 90 天、半馬／全馬 180 天），門檻內一律照原值。Fu 月跑 4–7 次、常有數週中斷，這期間體能已掉但配速區間不變。
+- <a id="n-22"></a>**✅ N-22 VDOT 停訓折減（2026-10-20 完成，`e5cfe9e`）**：原本 VDOT 只有新鮮度門檻（5K／10K 90 天、半馬／全馬 180 天），門檻內一律照原值。學員 月跑 4–7 次、常有數週中斷，這期間體能已掉但配速區間不變。
   - **做法**：[`vdot_engine`](../../src/main/python/services/vdot_engine.py) 找基準成績之後到今天之間**最長的連續停跑天數**，依 Daniels 表 9.1 折減：≤5 天不折，之後每天 −0.3%（吻合 TrailRunCoach 轉引的 14 天 ×0.973、28 天 ×0.931），72 天後不再外推。新鮮度門檻保留、兩者並存（折減看中斷、門檻看成績多舊，問的是不同的事）。配速區間、課表產生、總覽比賽 VDOT 都套用；總覽 source 註明折減並加 `vdot_detraining_adjusted` 偏誤
   - **真實資料**：2025-12 半馬 VDOT 37.4，其後最長停跑 47 天 → 2026-03～05 評課用 32.7；今天不受影響（最長中斷 2 天）
-  - **未核對**：表的上限 72 天與「有交叉訓練折減減半」一欄僅憑記憶，原書未核對；交叉訓練一欄不採用（Fu 的交叉訓練多為重訓，非有氧）
+  - **未核對**：表的上限 72 天與「有交叉訓練折減減半」一欄僅憑記憶，原書未核對；交叉訓練一欄不採用（學員 的交叉訓練多為重訓，非有氧）
 
 - <a id="n-23"></a>**🟡 N-23 TrailRunCoach 研究筆記的後續參考項目（2026-10-20 盤點，⚠️ 皆需先決策）**：[vi000246/TrailRunCoach](https://github.com/vi000246/TrailRunCoach) 公開版不含計算核心，但 `docs/research/` 有約 80 份附文獻的研究筆記。N-3 漂移、N-18 EF、N-22 已採用；以下尚未做：
   - **配速執行度改用 GAP**：`activities.avg_grade_adj_pace_sec_per_km` 已存但 `session_quality` 未用（210/287 場有值）。改動小、無決策爭議，可直接做
   - **✅ 負荷公式非線性化（2026-10-21 完成）**：[`training_load.compute_trimp()`](../../src/main/python/services/training_load.py) 由「秒 × %HRR」改為 Banister TRIMP（分鐘 × x × 0.64e^(1.92x)，男性係數；athlete_profile 無性別欄位，先固定）。真實資料 2026-10-20：CTL 823 → 31.3、TSB −332 → −13.4；近一年 CTL 7–34、TSB −24～+18。TSB P10 門檻免疫尺度、照舊。仍用整場平均心率，間歇課仍被低估——可再改用 FIT 逐秒心率累加
   - **✅ 非跑步活動 30 分鐘門檻（2026-10-22 完成，`fd0b0a9`）**：[`training_load.NON_RUNNING_MIN_LOAD_DURATION_SEC`](../../src/main/python/services/training_load.py)——非跑步活動（含重訓）≤30 分鐘不計入負荷；健走、騎車等其他類型改以心率 %HRR 計入，無心率則排除。`get_activities_for_load()` 不再先過濾活動類型，計入與否統一由 `compute_activity_load()` 判斷。30 分鐘為 🔴 工程決策
   - **跑後 RPE**：TrailRunCoach 用 COROS 跑後感受當準備度訊號（只讓課表更保守）。Garmin 也有感受／自覺強度欄位，須先 dump 真實 API 確認（1B-9 教訓）
-  - **停訓後的復跑量**：Daniels 表 9.2（6–28 天中斷 → 前半 50%、後半 75%）。Fu 常隔 >6 天，照原門檻幾乎每週觸發，須重新定義「中斷」；可併入 N-12 討論
-  - **明確不採**：ACWR、CP／功率模型（Fu 無 Stryd，手腕功率與 Stryd 混用會拉低 LTHR）、AeT=0.89×LTHR 先驗、暖身段心率÷配速（對方已驗證不可用）、Monotony（週跑 1–2 次無鑑別力）
+  - **停訓後的復跑量**：Daniels 表 9.2（6–28 天中斷 → 前半 50%、後半 75%）。學員 常隔 >6 天，照原門檻幾乎每週觸發，須重新定義「中斷」；可併入 N-12 討論
+  - **明確不採**：ACWR、CP／功率模型（學員 無 Stryd，手腕功率與 Stryd 混用會拉低 LTHR）、AeT=0.89×LTHR 先驗、暖身段心率÷配速（對方已驗證不可用）、Monotony（週跑 1–2 次無鑑別力）
 
-- <a id="n-21"></a>**🟡 N-21 每週課表加進側邊欄（2026-10-14 Fu 提出，之後再做）**：總覽頁已有「本週課表」區塊（週一～週日、跑班原文、實際跑步、完成狀態），Fu 希望之後把每週課表做成**側邊欄的獨立入口**。待定：是新增一個 view（例如 `#/plan`，可切換週次）還是併入既有「行事曆」view 的課表清單子模式（DASHBOARD_TASKS.md D.5 原本預留的「月曆｜課表清單」chip）；兩者擇一，避免同一份課表出現兩個入口。資料源沿用 `/api/calendar`（2026-10-14 起 planned 已含教練原文 `notes` 與 `planned_duration_sec`）。
+- <a id="n-21"></a>**🟡 N-21 每週課表加進側邊欄（2026-10-14 學員 提出，之後再做）**：總覽頁已有「本週課表」區塊（週一～週日、跑班原文、實際跑步、完成狀態），學員 希望之後把每週課表做成**側邊欄的獨立入口**。待定：是新增一個 view（例如 `#/plan`，可切換週次）還是併入既有「行事曆」view 的課表清單子模式（DASHBOARD_TASKS.md D.5 原本預留的「月曆｜課表清單」chip）；兩者擇一，避免同一份課表出現兩個入口。資料源沿用 `/api/calendar`（2026-10-14 起 planned 已含教練原文 `notes` 與 `planned_duration_sec`）。
 
-- <a id="n-24"></a>**✅ N-24 分類器把含短圈的間歇課判成 tempo（2026-10-23 Fu 回報「週四課表判讀都錯」後實查，同日完成並寫入真實 DB）**：
+- <a id="n-24"></a>**✅ N-24 分類器把含短圈的間歇課判成 tempo（2026-10-23 學員 回報「週四課表判讀都錯」後實查，同日完成並寫入真實 DB）**：
   - **實例**：2026-10-22 主課 #1109，課表為「1000m × 3–4，r200m 2'」，實際跑 **1000m × 4（4:39–4:56/km）＋每組約 2 分鐘、約 225m 慢跑走路休息**，卻被自動分類為 `tempo`。
-  - **分圈長相**：錶設 400m 自動分圈，Fu 跑完 1000m 才手動按 lap，所以每組 1000m 在資料裡被切成「400＋400＋約 210m」三圈，接著一圈約 225m 的休息。**分圈 ≠ 一趟反覆**——資料庫裡沒有任何地方知道這三圈是同一趟。
+  - **分圈長相**：錶設 400m 自動分圈，學員 跑完 1000m 才手動按 lap，所以每組 1000m 在資料裡被切成「400＋400＋約 210m」三圈，接著一圈約 225m 的休息。**分圈 ≠ 一趟反覆**——資料庫裡沒有任何地方知道這三圈是同一趟。
   - **根因**：[`workout_classifier.MIN_MEANINGFUL_LAP_KM = 0.3`](../../src/main/python/services/workout_classifier.py) 把短於 300m 的圈全部丟掉，用意是排除按錯錶的碎圈，但每組最後約 210m 的尾段與約 225m 的休息段都短於此，一起被丟了。剩下的全是 400m 快圈、配速 267–298 秒/km、標準差小，就落入 tempo 規則。2026-10-15（課表 4000m＋休 3'30"＋2000m）的休息圈有 450m、沒被丟，所以判對。
   - **影響範圍**：真實 DB 中有 ≥3 個 0.05–0.3 km 短圈的活動共 20 場——14 場 `tempo`、4 場 `unknown`、2 場 `interval`。前 14 場是誤判嫌疑最大的一群。
   - **連帶問題（不一起修，判讀會用另一種方式繼續錯）**：改判成 `interval` 後，[`session_quality.assess_intensity_fit()`](../../src/main/python/services/session_quality.py) 會拿**整場平均心率**比 interval 的 85–95% HRR。#1109 整場平均 150 bpm ≈ 68.6% HRR，會被判「強度不足」——休息段把平均拉低，是課的結構不是沒練到（即 N-14 的問題）。
   - **修法**：
     - [x] ① **分圈合併成「段」**：[`workout_classifier.segment_laps()`](../../src/main/python/services/workout_classifier.py)。<20 秒的圈視為按錯錶忽略；快圈基準 = 較快一半圈數的配速中位數，比它慢 ≥35% 為 recovery；相鄰同角色合併。10/22 合併後正好是 1028／1010／1018／1023m 四趟，休息 121–123 秒
-    - [x] ② **間歇判定改看段**：≥2 趟 work（每趟 ≥30 秒）、**每一趟都比近期平均配速快 20 秒以上**、且**快段之間的休息段都 ≤5 分鐘**才判 `interval`（Fu 建議「速度有明顯快慢就是間歇」，但只看快慢會把 2025-11-25「5:51 暖身 1km、停頓 1km、5:00 跑 8km」誤判，故加上每趟都要夠快；長跑中途走路 7–20 分鐘的前後兩段也可能都夠快，故加休息上限——Fu 的組間休息實測 2–4 分鐘）。LSD 規則仍優先。門檻試算：休息段比例 0.25 有 24 場翻成間歇（含 LSD 中途停下），0.35 為 20 場，再加「每趟夠快」後剩 16 場、全為快慢交替結構。皆為 🔴 工程決策
+    - [x] ② **間歇判定改看段**：≥2 趟 work（每趟 ≥30 秒）、**每一趟都比近期平均配速快 20 秒以上**、且**快段之間的休息段都 ≤5 分鐘**才判 `interval`（學員 建議「速度有明顯快慢就是間歇」，但只看快慢會把 2025-11-25「5:51 暖身 1km、停頓 1km、5:00 跑 8km」誤判，故加上每趟都要夠快；長跑中途走路 7–20 分鐘的前後兩段也可能都夠快，故加休息上限——學員 的組間休息實測 2–4 分鐘）。LSD 規則仍優先。門檻試算：休息段比例 0.25 有 24 場翻成間歇（含 LSD 中途停下），0.35 為 20 場，再加「每趟夠快」後剩 16 場、全為快慢交替結構。皆為 🔴 工程決策
     - [x] ②-2 **舊「標準差＋全距」規則降為備援**（N-25 預覽時發現）：只在沒有近期平均時使用。排除暖身後部分 10–12km 長跑不再觸發 LSD 規則，落到舊規則被判成間歇，追查發現舊規則本身就會把「輕鬆跑中途走路一公里」判成間歇（1km 自動分圈夾一圈 9:00/km，標準差即超標）——當時 DB 中被判 interval 的場次有 **18 場屬此情形**（例 2026-07-23：5km 6:00、走 1km、4km 6:04）
     - [x] ③ **改為查詢時即時分段、不存資料庫**（偏離原計畫的 `lap_role` 欄位）：分段是分圈的衍生資料，存表會在門檻調整時與分類結果脫節、需要同步重算——與 PLAN §1「訓練後恢復不另存資料表」同一理由。`assess_session_quality` 每次從 `activity_laps` 即時切
-    - [x] ④ **間歇課的強度改看各趟配速**（Fu 2026-10-23 決定，取代原「work 段心率對 85–95% HRR」）：[`session_quality.assess_interval_pace()`](../../src/main/python/services/session_quality.py) 逐趟標示落在哪個 VDOT 區間（含 `between_interval_and_tempo` 這類區間空隙），**不判定達標**——課表要 T 還是 I 只有教練知道。間歇的 `intensity_fit` 改列 `not_assessed`：原計畫在真實資料上會得出「強度不足」，因為 10/22 各趟心率只有 65–76% HRR（5 分鐘反覆心率還在爬），而課表目標 4:50–4:55/km 本來就是 T 配速的巡航間歇，不是 VO2max 強度。各趟心率只列數值。新增偏誤 `interval_segments_from_laps`
-    - [x] ⑤ **重分類歷史資料（2026-10-23 Fu 確認清單後已寫入，共 49 場；2025-04-24 #234 Fu 表示參考意義不大、不特別處理）**：新增 [`fit_import_runner.reclassify_stored_activities()`](../../src/main/python/services/fit_import_runner.py) 與 CLI `--reclassify [--apply]`，`manual` 不動、預設只列差異。真實 DB 預覽（只套 N-24、未關聯暖身）：16 場 → interval。**與 N-25 合併預覽後（DB 副本上先關聯暖身再重分類）共 49 場**：tempo → interval 14、unknown → interval 2、interval → easy 18（②-2 的舊規則誤判）、lsd → easy 11、tempo → easy 3、lsd → tempo 1（後兩類是近期平均排除暖身後，約 10km 不再達「1.5 倍平均距離」、配速基準變快所致）。存疑：2025-04-24（#234）為有暖身的週四課，但各段比平常慢、休息 >5 分鐘，改判 easy。**待 Fu 確認清單後與 N-25 一起 `--apply`**
+    - [x] ④ **間歇課的強度改看各趟配速**（學員 2026-10-23 決定，取代原「work 段心率對 85–95% HRR」）：[`session_quality.assess_interval_pace()`](../../src/main/python/services/session_quality.py) 逐趟標示落在哪個 VDOT 區間（含 `between_interval_and_tempo` 這類區間空隙），**不判定達標**——課表要 T 還是 I 只有教練知道。間歇的 `intensity_fit` 改列 `not_assessed`：原計畫在真實資料上會得出「強度不足」，因為 10/22 各趟心率只有 65–76% HRR（5 分鐘反覆心率還在爬），而課表目標 4:50–4:55/km 本來就是 T 配速的巡航間歇，不是 VO2max 強度。各趟心率只列數值。新增偏誤 `interval_segments_from_laps`
+    - [x] ⑤ **重分類歷史資料（2026-10-23 學員 確認清單後已寫入，共 49 場；2025-04-24 #234 學員 表示參考意義不大、不特別處理）**：新增 [`fit_import_runner.reclassify_stored_activities()`](../../src/main/python/services/fit_import_runner.py) 與 CLI `--reclassify [--apply]`，`manual` 不動、預設只列差異。真實 DB 預覽（只套 N-24、未關聯暖身）：16 場 → interval。**與 N-25 合併預覽後（DB 副本上先關聯暖身再重分類）共 49 場**：tempo → interval 14、unknown → interval 2、interval → easy 18（②-2 的舊規則誤判）、lsd → easy 11、tempo → easy 3、lsd → tempo 1（後兩類是近期平均排除暖身後，約 10km 不再達「1.5 倍平均距離」、配速基準變快所致）。存疑：2025-04-24（#234）為有暖身的週四課，但各段比平常慢、休息 >5 分鐘，改判 easy。**待 學員 確認清單後與 N-25 一起 `--apply`**
   - **驗收**：#1109 預覽合併出 4 趟約 1000m（4:39 I 區、4:53 T 區、4:49 與 4:45 落在 T 與 I 之間），強度不再以「整場平均 68.6%」判定；10/15（#1103）維持 `interval`；952 項測試通過。剩 ⑤ 寫入後對 #1109 實際呼叫 MCP 一次。
   - **不在範圍**：tempo 的暖身／緩和切分（N-14）、排程器主段結構（N-10）。
 
-- <a id="n-27"></a>**✅ N-27 有暖身與收操的節奏跑被判成 easy（2026-10-23 Fu 指出 10/20 不像輕鬆跑；程式完成，歷史資料不重分類）**：
+- <a id="n-27"></a>**✅ N-27 有暖身與收操的節奏跑被判成 easy（2026-10-23 學員 指出 10/20 不像輕鬆跑；程式完成，歷史資料不重分類）**：
   - **實例**：2026-10-20 #1107，課表為「2km WU＋3–4km @ 5:25–5:35＋1–2km CD」，實際分圈 2km 6:09、**4km 5:22–5:31**、2km 6:06–6:20，卻是 `easy`。
   - **根因**：節奏跑判定看**整場平均**比近期平均快 20 秒以上；暖身與收操把整場平均拉到 5:48，只比近期平均 5:54 快 6 秒。這是 N-14／N-10（節奏跑主段）的同一缺口，非 N-24 引入——改動前就是 easy。N-24 只處理了間歇。
   - **處理**：
     - [x] ① **#1107 手動標為 `tempo`**（`workout_type_source='manual'`，重分類不會蓋掉）
     - [x] ② **新增節奏主段規則**：[`workout_classifier._has_tempo_block()`](../../src/main/python/services/workout_classifier.py)——有一段連續、穩定（各圈落差 ≤30 秒）、比近期平均快 ≥20 秒、**≥15 分鐘且 ≥2.5 km** 的快段，且**前一圈與後一圈都比該段中位配速慢 ≥20 秒**（有暖身也有收操）即判 `tempo`。兩側都要有：只看單側時試算多抓到約 20 場「起跑過快的輕鬆跑」，與節奏跑無法區分，寧可不判。排在 LSD 規則與間歇規則之後、舊 tempo／easy 規則之前。門檻皆 🔴 工程決策
-    - [x] ③ **歷史重分類：不套用（2026-10-23 Fu 決定）**。預覽（排除 #1107）有 5 場 easy → tempo：2022-10-29 #459、2024-06-16 #364、2025-10-26 #109、2025-10-31 #106、2025-11-11 #100。Fu 表示以前沒有刻意跑節奏跑，這些是配速剛好符合結構的輕鬆跑，改成 tempo 反而不實。規則保留給之後的新資料（外部課表自 2026-10 起有排節奏課）；歷史資料不動。
-    - [ ] ④ **遺留的疑慮**：DB 現有 29 筆 `tempo`（28 筆 auto、1 筆 manual），其中 **19 筆在 2021–2023**，依 Fu 說明當時沒有刻意跑節奏跑，這些標記很可能是舊規則（整場配速穩定且比近期平均快 20 秒）把「跑得較快的輕鬆跑」誤判。尚未處理，是否回頭清查由 Fu 決定
+    - [x] ③ **歷史重分類：不套用（2026-10-23 學員 決定）**。預覽（排除 #1107）有 5 場 easy → tempo：2022-10-29 #459、2024-06-16 #364、2025-10-26 #109、2025-10-31 #106、2025-11-11 #100。學員 表示以前沒有刻意跑節奏跑，這些是配速剛好符合結構的輕鬆跑，改成 tempo 反而不實。規則保留給之後的新資料（外部課表自 2026-10 起有排節奏課）；歷史資料不動。
+    - [ ] ④ **遺留的疑慮**：DB 現有 29 筆 `tempo`（28 筆 auto、1 筆 manual），其中 **19 筆在 2021–2023**，依 學員 說明當時沒有刻意跑節奏跑，這些標記很可能是舊規則（整場配速穩定且比近期平均快 20 秒）把「跑得較快的輕鬆跑」誤判。尚未處理，是否回頭清查由 學員 決定
   - **不在範圍**：沒有收操的節奏跑（例：主段一直跑到結束）；N-10 排程器的主段結構；節奏跑的逐段配速評估（`assess_session_quality` 對 tempo 仍不評配速執行度，可沿用 N-24 的分段做法，另開項目）。
 
-- <a id="n-28"></a>**✅ N-28 課種先看當日外部課表，沒有課表才用分圈判斷（2026-10-23 Fu 提出並確認，同日完成並寫入真實 DB）**：完整判定邏輯與流程圖見 [WORKOUT_CLASSIFICATION.md](WORKOUT_CLASSIFICATION.md)。
-  - **動機**：Fu 的暖身通常分開按錶重新計時，Garmin 分圈本身不區分暖身與主段，光靠配速結構猜課種，節奏跑這類「整場平均看不出來」的課會一再誤判（N-14／N-27）。Fu 知道那天課表排什麼，應先以課表為準。
+- <a id="n-28"></a>**✅ N-28 課種先看當日外部課表，沒有課表才用分圈判斷（2026-10-23 學員 提出並確認，同日完成並寫入真實 DB）**：完整判定邏輯與流程圖見 [WORKOUT_CLASSIFICATION.md](WORKOUT_CLASSIFICATION.md)。
+  - **動機**：學員 的暖身通常分開按錶重新計時，Garmin 分圈本身不區分暖身與主段，光靠配速結構猜課種，節奏跑這類「整場平均看不出來」的課會一再誤判（N-14／N-27）。學員 知道那天課表排什麼，應先以課表為準。
   - **範圍的實際數字（2026-10-23 查 DB）**：生效中的課表只有外部（跟團）課表 14 天（2026-10-12 ～ 10-25）；自動產生的 246 筆已全部停用。這兩週有跑步的 6 天裡，**課表寫 tempo 但判成 easy 的有 2 場：10/13（#1102，2km WU＋10km 連跑、沒有收操）與 10/20（#1107）**。（初版計畫寫「5/6 一致、只有 10/20 不同」是看錯 join 結果，已更正。）更早的歷史沒有課表，仍走分圈判斷。
   - **與 2026-09-01「品質評估不做課表對照」的關係**：該決定是指評估維度（配速執行度、強度、遵從度）不拿課表的目標當基準。本項只用課表決定**課種標籤**，評估維度照舊只看實際內容，遵從度仍是獨立的行為指標。
-  - **決策（Fu 2026-10-23）**：①衝突時**以課表為準，另存分圈偵測結果**；②只參考**外部課表**，自動產生的課表不當參考。
+  - **決策（學員 2026-10-23）**：①衝突時**以課表為準，另存分圈偵測結果**；②只參考**外部課表**，自動產生的課表不當參考。
   - **計畫**：
     - [x] ① **schema**：`activities` 新增 `detected_workout_type`（分圈偵測結果，永遠是純分圈判斷）與 `workout_type_basis`（`plan`／`laps`）。`workout_type` 本身成為「生效課種」，`workout_type_source` 的 auto／manual 語意不變。用 ADD COLUMN，不動既有 CHECK
     - [x] ② **生效順序**：新模組 [`workout_type_resolution.py`](../../src/main/python/services/workout_type_resolution.py)。`manual` 不動 → 當日有生效中的外部課表、課表課種為 easy／tempo／interval／lsd，且 `plan_reconciliation.match_activity_to_plan` 對該場為 exact／inferred → 採課表課種（basis=`plan`）→ 否則採分圈判斷（basis=`laps`）。暖身不參與配對，且同日候選活動先排除暖身（否則暖身會與主課爭同一份課表而變 ambiguous）。同日多場非暖身跑步無法唯一配對時退回分圈判斷
     - [x] ③ **race 不由課表決定**：課表標 race 的場次不自動設為 `race`——race 會進最佳成績與 VDOT 的計算，誤標代價高，維持手動標註
     - [x] ④ **觸發時機**：`update_workout_type()`（Garmin 同步與 FIT 匯入共用）、`training_plan_store.save_external_workouts()` 寫入後對受影響日期重算、`--reclassify` CLI。課表被取代或移除後，下次重算自動退回分圈判斷
     - [x] ⑤ **下游與教練**：`list_sessions`／單場詳情／`assess_session_quality` 的 `session` 區塊帶 `detected_workout_type` 與 `workout_type_basis`；MCP 說明要求教練在 basis=`plan` 且偵測結果不同時主動說明「課表是 X，分圈看起來像 Y」。課表是 interval 但分圈切不出趟數時，配速維度列不可評並說明原因
-    - [x] ⑥ **回填（2026-10-23 已寫入真實 DB，改前備份於 scratchpad `running_coach_before_n28.db`）**：290 筆跑步補上 `detected_workout_type`／`workout_type_basis`（plan 5、laps 247、手動 38）；唯一的課種變動是 **10/13 #1102 easy → tempo（依課表；分圈偵測為 easy，因為沒有收操）**。過程中的兩個處理：①`--reclassify` 重跑時 N-27 的節奏主段規則會讓 5 場歷史 easy（#459、#364、#109、#106、#100）又出現在預覽中，依 Fu「以前沒有刻意跑節奏跑」的決定，把這 5 場標為 `manual` easy 固定住（若要恢復自動判斷，把 `workout_type_source` 改回 `auto` 即可）；②10/20 #1107 原本為手動 tempo，課表優先後已涵蓋，改回 `auto`，現為 tempo／basis=`plan`／偵測也是 tempo（N-27 規則抓到）
+    - [x] ⑥ **回填（2026-10-23 已寫入真實 DB，改前備份於 scratchpad `running_coach_before_n28.db`）**：290 筆跑步補上 `detected_workout_type`／`workout_type_basis`（plan 5、laps 247、手動 38）；唯一的課種變動是 **10/13 #1102 easy → tempo（依課表；分圈偵測為 easy，因為沒有收操）**。過程中的兩個處理：①`--reclassify` 重跑時 N-27 的節奏主段規則會讓 5 場歷史 easy（#459、#364、#109、#106、#100）又出現在預覽中，依 學員「以前沒有刻意跑節奏跑」的決定，把這 5 場標為 `manual` easy 固定住（若要恢復自動判斷，把 `workout_type_source` 改回 `auto` 即可）；②10/20 #1107 原本為手動 tempo，課表優先後已涵蓋，改回 `auto`，現為 tempo／basis=`plan`／偵測也是 tempo（N-27 規則抓到）
   - **驗收結果**：10/12～10/25 各跑步日 basis=`plan` 且課種等於課表（10/13 tempo、10/15 interval、10/17 lsd、10/19 easy、10/20 tempo、10/22 interval），暖身不參與；無課表的場次 `workout_type` 不變；`manual` 不被覆蓋；移除課表後退回分圈判斷；20 項新單元測試（順序、race 排除、暖身、manual、取代課表、匯入掛鉤、無分圈）＋全部 995 項通過。剩 MCP 重啟後實際查 10/13、10/20 各一次。
-  - **前端未改**：場次清單尚未顯示「依課表／分圈偵測」；API 已帶 `workout_type_basis` 與 `detected_workout_type`，呈現方式待 Fu 看過後決定。
+  - **前端未改**：場次清單尚未顯示「依課表／分圈偵測」；API 已帶 `workout_type_basis` 與 `detected_workout_type`，呈現方式待 學員 看過後決定。
 
 - <a id="n-25"></a>**✅ N-25 暖身被 Garmin 存成獨立活動、與主課沒有關聯（2026-10-23 實查，同日完成並寫入真實 DB：30 組已關聯）**：
-  - **現象**：Fu 的品質課習慣先跑約 10 分鐘暖身、停錶，再另外開一筆主課。真實 DB 中 2022-12 起有 40 組「同日、前一筆 ≤15 分鐘」的兩筆跑步，暖身那筆一律 `unknown`。
+  - **現象**：學員 的品質課習慣先跑約 10 分鐘暖身、停錶，再另外開一筆主課。真實 DB 中 2022-12 起有 40 組「同日、前一筆 ≤15 分鐘」的兩筆跑步，暖身那筆一律 `unknown`。
   - **真實分布（決定門檻用）**：
     - 暖身時長：35 組落在 6–14 分鐘（中位約 9.7 分鐘）
     - 另有 5 組前一筆只有約 2 分鐘、0.4km、配速 4:47–5:29 **比主課還快**——不是暖身，較像第一趟反覆或加速跑被另存。**不連結、維持現狀**
-    - 暖身開始 → 主課開始：≤30 分鐘只有 20/40 組，≤40 分鐘 34 組；賽事日 56–65 分鐘，另有兩場 tempo 為 61、67 分鐘（暖身後到集合點、等起跑）。**Fu 提議的「主課前 30 分鐘內」會漏掉一半**
+    - 暖身開始 → 主課開始：≤30 分鐘只有 20/40 組，≤40 分鐘 34 組；賽事日 56–65 分鐘，另有兩場 tempo 為 61、67 分鐘（暖身後到集合點、等起跑）。**學員 提議的「主課前 30 分鐘內」會漏掉一半**
   - **影響**：
     - 每組在場次清單、MCP `list_running_sessions` 都多一筆 `unknown`，AI 教練看到的「場次數」偏多，也看不出主課有暖身
     - [`fit_import_runner._recent_averages()`](../../src/main/python/services/fit_import_runner.py) 取前 N 筆跑步的平均距離與配速時，把 1–2 km 的暖身也算進去，拉低平均距離、拉慢平均配速，間接讓 `lsd`（距離 ≥ 平均 × 1.5）與 `tempo`（配速快於平均 20 秒）更容易被觸發
@@ -1209,58 +1209,58 @@
   - **前端**：場次清單與行事曆的呈現調整屬介面，不列入本計畫，後端欄位就緒後另行處理。
 
 - <a id="n-26"></a>**✅ N-26 Garmin 的 HRmax 不會同步進 `athlete_profile`（2026-10-23 實查，同日完成）**：
-  - **現象**：Fu 在 Garmin 把最大心率改為 193，資料庫仍為 194（當日已手動改為 193）。[`garmin_api_client`](../../src/main/python/services/garmin_api_client.py) 呼叫 `get_user_profile` 只取 `gender`；同步流程沒有任何地方寫 `athlete_profile.max_hr_bpm`。
+  - **現象**：學員 在 Garmin 把最大心率改為 193，資料庫仍為 194（當日已手動改為 193）。[`garmin_api_client`](../../src/main/python/services/garmin_api_client.py) 呼叫 `get_user_profile` 只取 `gender`；同步流程沒有任何地方寫 `athlete_profile.max_hr_bpm`。
   - **影響**：HRmax 是 TRIMP 負荷、`session_quality` 強度符合度、VDOT 心率換算、Dashboard 心率區間 bpm 的共同輸入。學員在錶上校正後，系統會繼續用舊值，且沒有任何提示。
   - **修法**：
     - [x] ① **dump 真實 API**：`get_user_profile` 的 `userData` **沒有** HRmax（只有乳酸閾值心率 179）。改打心率區間設定端點 `/biometric-service/heartRateZones`：回 `maxHeartRateUsed=193`、`restingHeartRateUsed=48`（`restingHrAutoUpdateUsed=True`）、`trainingMethod=HR_RESERVE`、各區下限。**新發現**：資料庫的 `resting_hr_bpm=56` 是舊的手動值，Garmin 已自動更新到 48；每日靜止心率 2026-05 月均 57.5 → 10 月 48.2。手錶區間是用 48 算的（Z2 下限 134 = 48 + 59% × 145），系統用 56 會跟手錶對不上
-    - [x] ② **同步規則**（Fu 選擇 HRmax 與靜止心率一起同步）：[`garmin_api_client.fetch_heart_rate_zones()`](../../src/main/python/services/garmin_api_client.py)＋[`garmin_sync_runner._sync_hr_settings()`](../../src/main/python/services/garmin_sync_runner.py)，每次同步打一次。優先取 `RUNNING` 區間、沒有則 `DEFAULT`。HRmax 在 `max_hr_source='measured'` 時不覆寫，其餘覆寫並標為 `watch_display`；靜止心率一律覆寫（無來源欄位，Garmin 預設自動更新）。有變動時同步結果帶 `hr_settings_changes`（新舊值），CLI 印出、MCP `sync_garmin_data` 說明要求教練轉述。抓取失敗不影響同步
+    - [x] ② **同步規則**（學員 選擇 HRmax 與靜止心率一起同步）：[`garmin_api_client.fetch_heart_rate_zones()`](../../src/main/python/services/garmin_api_client.py)＋[`garmin_sync_runner._sync_hr_settings()`](../../src/main/python/services/garmin_sync_runner.py)，每次同步打一次。優先取 `RUNNING` 區間、沒有則 `DEFAULT`。HRmax 在 `max_hr_source='measured'` 時不覆寫，其餘覆寫並標為 `watch_display`；靜止心率一律覆寫（無來源欄位，Garmin 預設自動更新）。有變動時同步結果帶 `hr_settings_changes`（新舊值），CLI 印出、MCP `sync_garmin_data` 說明要求教練轉述。抓取失敗不影響同步
     - [x] ③ **不存歷史版本**：改了就全部即時重算。已知偏誤：整段歷史都用目前的靜止心率 48 計算，2026-05 前後靜止心率約 57 的月份，%HRR 會被略為高估。若日後需要更準，可改用每日靜止心率（另開項目）
   - **驗收結果**：真實帳號同步 → `resting_hr_bpm` 56 → 48、HRmax 維持 193（當天稍早已手動改）、CLI 印出變動；再同步一次不誤報；`max_hr_source` 暫設 `measured`（200）後同步不被覆寫，已還原。TSB 影響小：10/23 −9.2 → −9.7、CTL 32.9 → 35.3。940 項測試通過。
 
-- <a id="n-29"></a>**✅ N-29 行事曆／趨勢／訓練紀錄三頁改版（2026-10-24 定案，同日完成並總核對）**：Fu 對照首頁後回饋：行事曆只有顏色、看不出內容；趨勢頁約 30 張圖平鋪、沒有邏輯分區，Garmin 卡與首頁重複；訓練紀錄頁不直覺。經三輪預覽討論後定案，完整規格見 [DASHBOARD_TASKS.md Task E](DASHBOARD_TASKS.md#task-e行事曆趨勢訓練紀錄改版2026-10-24-定案待執行)。
+- <a id="n-29"></a>**✅ N-29 行事曆／趨勢／訓練紀錄三頁改版（2026-10-24 定案，同日完成並總核對）**：學員 對照首頁後回饋：行事曆只有顏色、看不出內容；趨勢頁約 30 張圖平鋪、沒有邏輯分區，Garmin 卡與首頁重複；訓練紀錄頁不直覺。經三輪預覽討論後定案，完整規格見 [DASHBOARD_TASKS.md Task E](DASHBOARD_TASKS.md#task-e行事曆趨勢訓練紀錄改版2026-10-24-定案待執行)。
   - [x] E.2 **趨勢**：照首頁分四區（訓練負荷／恢復與身體／跑力表現／訓練量與強度），每區是數字卡加一張大折線圖，現有每個指標都做成開關，CTL／ATL／TSB 畫在同一張圖，心率區間分布保留原設計。Garmin 數據獨立一區，分三層：可自選的線圖、小格分數、首頁式圖卡。
-  - [x] E.3 **訓練紀錄**：C1 日誌列，按週分組，點擊在原地展開。⚠️ 分圈小圖要用到每圈的配速和心率，屬於 API 變更（`/api/sessions` 加分圈摘要，或展開時才抓），**動工前先寫計畫給 Fu 確認，並補進 PLAN**。
+  - [x] E.3 **訓練紀錄**：C1 日誌列，按週分組，點擊在原地展開。⚠️ 分圈小圖要用到每圈的配速和心率，屬於 API 變更（`/api/sessions` 加分圈摘要，或展開時才抓），**動工前先寫計畫給 學員 確認，並補進 PLAN**。
   - [x] E.1 **行事曆**：當月月曆，每筆活動一顆膠囊（圖示＋公里或時間），顏色只分運動種類，暖身沿用 N-25 關聯併入主課，用外框表示課表狀態，一天超過 3 筆就收合，圖例收進 ⓘ，頂部顯示連續訓練週數。外框細則已定案：不猜測，判斷不出來時標「待確認」。深色模式採飽和實心；手機一天最多 2 筆加「+N」；圖示採 A3 雙色調。圖示定案（跑步、健走用 P2 原版，游泳用修正版，其餘 A3；SVG 原始碼在 Task E.1）。**E.1 已無待定項**。
-    - [x] **後端：開放寫入課表配對（2026-10-24 Fu 同意）**：新增 `PUT /api/plan/{plan_id}/link`，把 Fu 確認的活動寫進 `training_plan.linked_activity_id`，可以取消；會檢查同一天、運動種類相容，只寫這一欄。這解除了 N-7 爭點②中「單筆人工確認」這一小塊，決策見 PLAN §1。課表被取代（`superseded_by`）時，連結不會帶到新的那一列，留到 N-7 版本化時處理。
+    - [x] **後端：開放寫入課表配對（2026-10-24 學員 同意）**：新增 `PUT /api/plan/{plan_id}/link`，把 學員 確認的活動寫進 `training_plan.linked_activity_id`，可以取消；會檢查同一天、運動種類相容，只寫這一欄。這解除了 N-7 爭點②中「單筆人工確認」這一小塊，決策見 PLAN §1。課表被取代（`superseded_by`）時，連結不會帶到新的那一列，留到 N-7 版本化時處理。
   - ✅ 趨勢數字卡的前期比較不需改後端：所有趨勢端點都接受 `custom:` 區間，前端多抓一次前一期即可（2026-10-24 盤點確認）。
   - **實作計畫：拆成子工作流程**（見 DASHBOARD_TASKS.md E.5）：
     - 第一批，可平行：W0 共用基礎（圖示、色彩 token、`multiLineChart`／`lapStrip`）、B1 分圈摘要 API、B2 課表配對寫入、W4a 匯出腳本（屬於 N-30）
     - 第二批：W1 趨勢、W2 訓練紀錄、W3 行事曆
     - 第三批：W4b 離線模式收尾 → W4c iPhone 實機
-  - [x] W0 共用基礎（2026-10-24 合併；真實 DB 四頁三寬度回歸無錯誤。深色有四個底色為了對比 ≥4.5 略壓暗，登山最明顯 #43a865→#34844f，待 Fu 看過）
+  - [x] W0 共用基礎（2026-10-24 合併；真實 DB 四頁三寬度回歸無錯誤。深色有四個底色為了對比 ≥4.5 略壓暗，登山最明顯 #43a865→#34844f，待 學員 看過）
   - [x] B1 分圈摘要 API（2026-10-24 完成，`0eae718`；真實 DB：10/22 間歇課配速快慢分明，但區間大多落在 Z2–Z3，因為整圈平均心率加上心率落後，間歇在顏色上不明顯，所以小圖以配速高度為主）
   - [x] B2 課表配對寫入（2026-10-24 完成並合併；真實 DB 實測：暖身與錯日期被拒，連結後 exact／none，取消後還原）
-    - ✅ **暖身被當成配對競爭者的 bug 已修（2026-10-24 Fu 確認）**：行事曆與單場明細排除已併入的暖身；真實 DB 的 10/15、10/22 主課改為 `inferred`，單場明細也恢復輸出課表。決策見 PLAN §1
-    - ✅ 配對確認按鈕比照每日體感，區網放行（Fu 決定），拿掉 `RC_PLAN_LINK_ALLOW_PRIVATE_NETWORK`
-    - ✅ 連結寫入後重算當天課種（`resolve_for_dates`，Fu 決定），回應多一個 `reclassified`
-    - ✅ 深色模式登山用壓暗的綠 `#34844f` 配白字（Fu 決定）
+    - ✅ **暖身被當成配對競爭者的 bug 已修（2026-10-24 學員 確認）**：行事曆與單場明細排除已併入的暖身；真實 DB 的 10/15、10/22 主課改為 `inferred`，單場明細也恢復輸出課表。決策見 PLAN §1
+    - ✅ 配對確認按鈕比照每日體感，區網放行（學員 決定），拿掉 `RC_PLAN_LINK_ALLOW_PRIVATE_NETWORK`
+    - ✅ 連結寫入後重算當天課種（`resolve_for_dates`，學員 決定），回應多一個 `reclassified`
+    - ✅ 深色模式登山用壓暗的綠 `#34844f` 配白字（學員 決定）
   - [x] W1 趨勢（2026-10-24 合併 `664e21e`；真實 DB 三寬度回歸無錯誤）
     - 備註：訓練量區沒有合成單張大圖（`multiLineChart` 不支援堆疊長條），三個開關各畫一張子圖；選「全部」時沒有 CTL／ATL／TSB 是後端既有行為；舊的各區「圖表自訂」改由開關列取代
   - [x] W2 訓練紀錄（2026-10-24 合併 `7115353`；真實 DB 三寬度回歸無錯誤）
     - 備註：近期場次（id 498 之後）沒有逐秒資料（N-9 既有缺口），圖表分頁改顯示分圈配速；週合計含併入的暖身，與行事曆一致；大數字列用有氧 TE（API 沒有自評難度）；進入頁面預設全部收合
   - [x] W3 行事曆（2026-10-24 合併 `e5314ef`；真實 DB 副本驗證 10/12、10/15、10/16、10/20、10/22、10/25 均符合規格，確認／取消流程實測通過）
-    - Fu 決定（2026-10-24）：①補上開始時間（`/api/calendar` 加 `started_at`，見 PLAN §1）②保留「課表週」表格 ③「待確認」虛線框淺色深色統一為 `#bb810f` ④「取消」只出現在人工確認的配對上
+    - 學員 決定（2026-10-24）：①補上開始時間（`/api/calendar` 加 `started_at`，見 PLAN §1）②保留「課表週」表格 ③「待確認」虛線框淺色深色統一為 `#bb810f` ④「取消」只出現在人工確認的配對上
   - [x] W4b 離線模式收尾（2026-10-24 合併 `d1ccf43`，見 N-30 ③）
-  - [x] **總核對（2026-10-24）**：mock 與真實 DB × 1280／768／390 × 淺色／深色 × 四頁共 48 個狀態，無橫向捲動、無 console 錯誤、無失敗請求；E.1～E.3 規格逐項以 DOM 核對（含注入 5 筆活動驗證「還有 N 筆」與手機「+N」）；離線檔重建後稽核 169 個請求，快照答不出 0。上線後依 Fu 回饋的微調記在 DASHBOARD_TASKS E.6。
+  - [x] **總核對（2026-10-24）**：mock 與真實 DB × 1280／768／390 × 淺色／深色 × 四頁共 48 個狀態，無橫向捲動、無 console 錯誤、無失敗請求；E.1～E.3 規格逐項以 DOM 核對（含注入 5 筆活動驗證「還有 N 筆」與手機「+N」）；離線檔重建後稽核 169 個請求，快照答不出 0。上線後依 學員 回饋的微調記在 DASHBOARD_TASKS E.6。
 
 - <a id="n-30"></a>**📋 N-30 離線 Dashboard 匯出腳本＋iPhone 開啟流程（2026-10-24 定案，待執行）**：本機不刪任何歷年紀錄，只縮小匯出檔。規格與 iPhone 捷徑步驟見 [OFFLINE_EXPORT.md](OFFLINE_EXPORT.md)。
   - **現況**：`output/dashboard_offline.html` 有 6.3 MB，是過去臨時產生的，**專案裡沒有可以重跑的產生腳本**。檔內的載入程式已經支援 gzip（`__SNAPSHOT_GZ__`），只是沒有啟用。
   - **實測**：只做 gzip，資料部分就從 5.34 MB 降到 0.94 MB，完全不丟資料。整份 HTML 約 1.3 MB，經過捷徑的 base64 後約 1.7 MB（現在約 8.4 MB）。
-  - [x] ① 新增 `scripts/build_dashboard_offline.py`（2026-10-24 W4a 合併；真實 DB 本機實測：完整歷史 2.16 MB（559 場明細含非跑步活動，比預估的 1.3 MB 大），`--detail-months 12` 約 1.25 MB；資料庫未被改動，手機寬度四頁無錯誤。預設保留全部歷史，Fu 決定），寫法比照 `build_pace_calculator.py`。功能：gzip、`--detail-months`、`--copy-to`（或環境變數 `RC_OFFLINE_EXPORT_DIR`，key 加進 `.env.example`）。
+  - [x] ① 新增 `scripts/build_dashboard_offline.py`（2026-10-24 W4a 合併；真實 DB 本機實測：完整歷史 2.16 MB（559 場明細含非跑步活動，比預估的 1.3 MB 大），`--detail-months 12` 約 1.25 MB；資料庫未被改動，手機寬度四頁無錯誤。預設保留全部歷史，學員 決定），寫法比照 `build_pace_calculator.py`。功能：gzip、`--detail-months`、`--copy-to`（或環境變數 `RC_OFFLINE_EXPORT_DIR`，key 加進 `.env.example`）。
   - [x] ② 寫出前做資安掃描：出現 token、cookie、email、`userProfileId` 就中止。另外要有單元測試。
   - [x] ③ 離線模式隱藏線上功能（同步、分析、AI 教練、今日體感、自訂區間）；頁首顯示「資料截至」；「今天」改用匯出日期。
-  - [ ] ④ Fu 在 iCloud for Windows 開啟 iCloud 雲碟（2026-10-24 檢查時找不到 `iCloudDrive` 資料夾），並把現有捷徑的第一步改成「取得檔案」。iOS 15 起只能匯入簽署過的捷徑，Windows 無法產生，所以要手動建立。
-  - [ ] ⑤ 驗收：Playwright 以 `file://` 開啟已通過（2026-10-24 總核對，2.31 MB）；剩 Fu 用 iPhone 真機確認。
+  - [ ] ④ 學員 在 iCloud for Windows 開啟 iCloud 雲碟（2026-10-24 檢查時找不到 `iCloudDrive` 資料夾），並把現有捷徑的第一步改成「取得檔案」。iOS 15 起只能匯入簽署過的捷徑，Windows 無法產生，所以要手動建立。
+  - [ ] ⑤ 驗收：Playwright 以 `file://` 開啟已通過（2026-10-24 總核對，2.31 MB）；剩 學員 用 iPhone 真機確認。
 
 - <a id="n-31"></a>**🔐 N-31 個人識別資訊進入公開 repo 歷史（2026-10-24 發現並處理）**：W4a 合併時發現 `garmin_export_parser.py` 說明文字的檔名範例含真實 email 與 Garmin userProfileId（2026-08-17 起）。repo 為 **PUBLIC**；進一步盤點發現該 email 同時是 301 個 commit 的作者／提交者信箱。
   - [x] 現行版本改用 `<email>`／`<userProfileId>` 佔位符
-  - [x] **改寫全部歷史並 force push（Fu 選擇徹底清除）**：`main`、`feat/n19-ui-blue-theme`、本機 `feature/frontend-redesign` 三個分支的說明文字與作者／提交者信箱，改為 GitHub noreply 信箱（`<id>+cFuuu@users.noreply.github.com`）；改寫前後 `main` 的檔案樹完全相同。改寫前的完整備份打包為 bundle（只存於本機 scratchpad）
+  - [x] **改寫全部歷史並 force push（學員 選擇徹底清除）**：`main`、`feat/n19-ui-blue-theme`、本機 `feature/frontend-redesign` 三個分支的說明文字與作者／提交者信箱，改為 GitHub noreply 信箱（`<id>+cFuuu@users.noreply.github.com`）；改寫前後 `main` 的檔案樹完全相同。改寫前的完整備份打包為 bundle（只存於本機 scratchpad）
   - [x] 本 repo 的 `git config user.email` 改為 noreply
-  - [ ] **GitHub 端殘留**：`refs/pull/22/merge`（PR #22 的試合併 commit）仍指向舊 main，含舊信箱與 userProfileId。PR 與新 main 衝突，GitHub 不會自動重算。需 Fu 關閉或重開 PR #22，並依 GitHub「Removing sensitive data from a repository」流程聯絡 Support，清除舊 commit 的快取與 PR ref
+  - [ ] **GitHub 端殘留**：`refs/pull/22/merge`（PR #22 的試合併 commit）仍指向舊 main，含舊信箱與 userProfileId。PR 與新 main 衝突，GitHub 不會自動重算。需 學員 關閉或重開 PR #22，並依 GitHub「Removing sensitive data from a repository」流程聯絡 Support，清除舊 commit 的快取與 PR ref
   - [ ] **另一台電腦**：本機舊歷史已無法 `pull`，需重新 clone，或執行 `git fetch origin && git reset --hard origin/main`（先確認沒有未推的變更）；該機的 `user.email` 也要改為 noreply
-  - [ ] 建議 Fu：全域 `git config --global user.email` 改為 noreply，並在 GitHub Settings → Emails 開啟「Keep my email addresses private」與「Block command line pushes that expose my email」
+  - [ ] 建議 學員：全域 `git config --global user.email` 改為 noreply，並在 GitHub Settings → Emails 開啟「Keep my email addresses private」與「Block command line pushes that expose my email」
 
-- <a id="n-32"></a>**✅ N-32 訓練紀錄嵌入路線地圖＋同步活動補逐點資料（2026-10-24 Fu 提出，同日完成近一年；一併解決 N-9）**：訓練紀錄展開後顯示跑步路線。逐點資料加上經緯度，地圖與既有圖表共用同一份資料。Fu 表示通常到河濱才開始記錄，起終點沒有隱私問題，不做隱私半徑。
+- <a id="n-32"></a>**✅ N-32 訓練紀錄嵌入路線地圖＋同步活動補逐點資料（2026-10-24 學員 提出，同日完成近一年；一併解決 N-9）**：訓練紀錄展開後顯示跑步路線。逐點資料加上經緯度，地圖與既有圖表共用同一份資料。學員 表示通常到河濱才開始記錄，起終點沒有隱私問題，不做隱私半徑。
   - **2026-10-24 實測 `get_activity_details`**（真實帳號，探查腳本在 scratchpad，未進 repo）：
     | 活動 | 參數 | 耗時 | 回應 | `geoPolylineDTO.polyline` | `activityDetailMetrics` |
     |---|---|---|---|---|---|
@@ -1270,7 +1270,7 @@
     - 原始資料是每秒一點（`totalMetricsCount` 7579 ≈ 7578 秒）。圖表資料會均勻降採樣到 `maxchart` 以內；地圖路線則做幾何簡化（長跑上限 4000 只回 646 點，平均約 33 m 一點）
     - `activityDetailMetrics` 每點帶 26 個欄位，含 `directLatitude`／`directLongitude`／`directHeartRate`／`directSpeed`／`sumDistance`／`directRunCadence`／`directElevation`／`directTimestamp`
     - ⚠️ **兩次呼叫的 `metricDescriptors` 順序不同**：讀逐點資料必須用每個欄位的 `metricsIndex` 對應，不能假設固定位置。這種錯在 fixture 測試裡抓不到，要寫進 docstring
-  - **選定方案（Fu 確認方向）**：同步時多打一次 `get_activity_details`，用既有的 `downsample_records()` 降到每 10 秒一點，寫入 `activity_records`，並新增 `lat`／`lon` 兩欄。**不**存 Garmin 的 `geoPolylineDTO`，也**不**下載原始 FIT，以免同一份資料有兩個來源
+  - **選定方案（學員 確認方向）**：同步時多打一次 `get_activity_details`，用既有的 `downsample_records()` 降到每 10 秒一點，寫入 `activity_records`，並新增 `lat`／`lon` 兩欄。**不**存 Garmin 的 `geoPolylineDTO`，也**不**下載原始 FIT，以免同一份資料有兩個來源
     - 比較過但未選：①只存一條壓縮過的路線字串，最輕（全部 <1 MB），但只能畫路線，無法依配速或心率上色，也不能跟圖表同步互動 ②每秒一點全存，外加原始 FIT 檔：資料庫約 +80 MB、FIT 檔另外 60–170 MB；而每秒一點在畫面上沒有好處，GPS 本身有 3–5 m 誤差，點太密只會畫出抖動
   - **上下限**（🔴 工程決策，依上表實測與目前 DB 試算）：
     | 項目 | 下限 | 上限 | 理由 |
@@ -1289,24 +1289,24 @@
       - [ ] 更早的歷史（2025-10-24 前）尚未補。原訂用 FIT 重新匯入，但這台電腦找不到 Garmin 匯出包；可改用同一個指令走 API（每場 1 次請求，約 3 秒），或在有匯出包的電腦上做
     - [x] ⑤ `get_session_detail(include_coords=...)`：只有 `/api/sessions/{id}` 開啟；**MCP 維持不帶座標**。整場沒有座標時不附欄位
     - [x] ⑥ 前端 [`route-map.js`](../../src/main/resources/assets/dashboard/js/route-map.js)：展開列「圖表」分頁地圖在上、曲線在下，完整單場另有「路線」區塊；依本場配速或心率五分位分段上色（相對快慢，不是訓練區間）；滑過曲線時地圖標出同一時間點並顯示配速與心率
-      - **底圖：Esri 灰階（2026-10-25 Fu 比較預覽後選定）**：淺色／深色各用 Esri Light／Dark Gray Canvas 原生版本，免 key。先上線的 OSM 標準圖資訊太多（高架、捷運、地名），路線被淹沒。CARTO 實測已改成要 API key；Google／Apple 地圖都要 key 與帳單帳戶，key 會跟著 `file://` 離線檔外流且無法限制來源。Esri 灰階只到第 16 級，更近時放大第 16 級圖磚（操場尺度略糊）
-      - 右下角來源標示是 Esri 使用條款要求，只拿掉 Leaflet 前綴，「© Esri」縮小、半透明（Fu 選定）
+      - **底圖：Esri 灰階（2026-10-25 學員 比較預覽後選定）**：淺色／深色各用 Esri Light／Dark Gray Canvas 原生版本，免 key。先上線的 OSM 標準圖資訊太多（高架、捷運、地名），路線被淹沒。CARTO 實測已改成要 API key；Google／Apple 地圖都要 key 與帳單帳戶，key 會跟著 `file://` 離線檔外流且無法限制來源。Esri 灰階只到第 16 級，更近時放大第 16 級圖磚（操場尺度略糊）
+      - 右下角來源標示是 Esri 使用條款要求，只拿掉 Leaflet 前綴，「© Esri」縮小、半透明（學員 選定）
       - 載不到 Leaflet（沒網路）時退回 SVG，只畫路線形狀並說明原因
-    - [x] ⑦ 離線匯出**改為預設含座標**（Fu 確認）：近一年檔 1.69 → 1.97 MB（+275 KB，與預估 +0.27 MB 相符）；`file://` 開啟時圖磚回 200（沒有 Referer 也能取得；OSM 與換成的 Esri 都實測過）
+    - [x] ⑦ 離線匯出**改為預設含座標**（學員 確認）：近一年檔 1.69 → 1.97 MB（+275 KB，與預估 +0.27 MB 相符）；`file://` 開啟時圖磚回 200（沒有 Referer 也能取得；OSM 與換成的 Esri 都實測過）
   - **驗收（2026-10-24）**：Playwright 對真實 DB × 1280／768／390 × 淺色／深色，無 console 錯誤、無橫向捲動；10/22 間歇課路線落在板橋第一運動場跑道上，滑到 15:30 時地圖與曲線同為 4:49/km、164 bpm；21 km 長跑完整單場路線完整；擋掉 cdnjs 時正確退回 SVG。單場明細 API：28 KB／16 ms、110 KB／31 ms（第一次冷查詢 328 ms），在 200 ms 上限內。API 同步場次（10/17、10/19、10/20）恢復可算心率漂移，`assessability.blocked` 為空。1073 項測試通過
-    - [ ] 與 Garmin Connect 網頁逐場比對路線形狀（Fu 目視）；iPhone 真機開離線檔（併入 N-30 ⑤）
+    - [ ] 與 Garmin Connect 網頁逐場比對路線形狀（學員 目視）；iPhone 真機開離線檔（併入 N-30 ⑤）
   - **取樣間隔**：維持 10 秒（預設，與現有逐點資料一致）。若之後覺得彎道太直，改 `DEFAULT_SAMPLE_EVERY_SEC` 並重跑回填即可
 
-- <a id="n-33"></a>**⛔ N-33 保留 Claude Code（MCP）的教練問答紀錄（2026-10-25 完成；2026-10-27 Fu 決定撤回，匯入功能已整個移除）**：
-  - **撤回原因（2026-10-27）**：Fu 只要保留在 Dashboard 網頁上問的內容，不要 Claude Code session 裡的問答；之後的教練問答一律由網頁發起、後端自己存（同「分析近況」），見 N-35／N-36。
+- <a id="n-33"></a>**⛔ N-33 保留 Claude Code（MCP）的教練問答紀錄（2026-10-25 完成；2026-10-27 學員 決定撤回，匯入功能已整個移除）**：
+  - **撤回原因（2026-10-27）**：學員 只要保留在 Dashboard 網頁上問的內容，不要 Claude Code session 裡的問答；之後的教練問答一律由網頁發起、後端自己存（同「分析近況」），見 N-35／N-36。
   - **移除的部分**：匯入器 `coach_transcript_import.py` 與其測試、`coach_conversations.source`／`source_session_id` 欄位與 `coach_import_dismissed` 表（跑過那版的資料庫由 `db._drop_claude_code_import()` 開啟時自動清掉，含匯入的對話；真實 DB 已清，3 則對話 12 則訊息，清前備份於 scratchpad `running_coach_before_drop_n33.db`）、唯讀對話的 409 與面板「［Claude Code］」標示、`export_offline.cmd` 的匯入步驟、`.env.example` 的 `RC_CLAUDE_TRANSCRIPTS_DIR`。全域 `cleanupPeriodDays` 已改回預設 30 天。
   - **保留的部分**（與匯入無關、仍有用）：沒設 API key 時面板仍可瀏覽與刪除對話；離線檔的 AI 教練面板可唯讀瀏覽對話與分析報告（⑦）；`secret_patterns.py` 共用值樣式。
   - 以下為 2026-10-25 當時的紀錄，保留供回溯：
-  - Dashboard 面板的對話已存 SQLite（N-17 S2），但 Fu 平常在 Claude Code 透過 MCP 問教練，那些問答專案這邊完全沒存。決策記錄見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-10-25。
+  - Dashboard 面板的對話已存 SQLite（N-17 S2），但 學員 平常在 Claude Code 透過 MCP 問教練，那些問答專案這邊完全沒存。決策記錄見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-10-25。
   - **為什麼不從 MCP server 端存**：MCP server 只收得到工具呼叫，看不到學員的提問與教練的回答。另一個做法是加一個 `save_conversation` 工具讓教練自己存，但內容是模型重打的，會漏、會改寫，也可能忘了呼叫。兩者都不採用。
   - **資料來源**：Claude Code 逐字存的 session JSONL（`~/.claude/projects/c--Users-cFu-Project-running-coach/*.jsonl`）。`.mcp.json` 只接 Claude Code，沒有 Claude Desktop，所以這是唯一的來源。
-  - **⚠️ 保留期限**：Claude Code 預設 30 天自動清除 session 檔。2026-10-25 盤點時最舊的只到 10/05，**9 月的教練對話（含 9/02 三情境驗收）已經清掉，救不回來**。同日已在全域 `~/.claude/settings.json` 設 `cleanupPeriodDays: 365`（Fu 決定保留一年；匯入 DB 後不受此限）。
-  - **三項決策（Fu 拍板）**：
+  - **⚠️ 保留期限**：Claude Code 預設 30 天自動清除 session 檔。2026-10-25 盤點時最舊的只到 10/05，**9 月的教練對話（含 9/02 三情境驗收）已經清掉，救不回來**。同日已在全域 `~/.claude/settings.json` 設 `cleanupPeriodDays: 365`（學員 決定保留一年；匯入 DB 後不受此限）。
+  - **三項決策（學員 拍板）**：
     1. **以回合為單位篩選**：一回合是學員送出一則訊息到下一則之間的所有內容。這一回合裡教練呼叫過任一個 `mcp__running-coach__*` 工具，才算教練問答並匯入。同一個 session 裡混雜的開發回合（改程式、查 bug）跳過。
        - 實作時補一條：**用 ToolSearch 載入 running-coach 工具也算**。實查 10/05「9/16~9/25 去日本玩」那回合，教練只載入了 `add_context_note` 就回答，沒有真的呼叫；10/16「週五休息」整個 session 也是如此。不補的話這兩回合都會漏掉。
     2. **工具呼叫只留名稱和參數**，不存工具回傳的數據。
@@ -1318,26 +1318,26 @@
     - **重跑不重複**：以 `source_session_id` 對應。session 紀錄只會往後長，所以整批換掉該對話的訊息，內容沒變就不動（避免 `updated_at` 每次被刷新）。不做原訂的「依 uuid 只補新回合」，結果相同但簡單。
     - **已知限制**：①教練沒碰工具、只憑上下文回答的追問回合會被漏掉；②開發時為了驗證而呼叫 MCP 工具的回合會被誤收。實例：10/24「同步到 9/17」那則把回覆途中插話的設定頁需求也收進來了。只能整則刪除，不能刪單一回合。
   - [x] ③ 匯入的對話**唯讀**：`/api/chat/.../messages` 對 `claude_code` 對話回 409、不呼叫模型。在面板刪掉的匯入對話記進 `coach_import_dismissed`，下次匯入不會加回來。
-    - **連帶改的契約**：讀取與刪除對話（`GET /api/chat/conversations[/{id}]`、`DELETE`）**不再要求設定 API key**，只保留來源限制；建立對話與發問仍回 503。理由：Fu 目前沒有設 `ANTHROPIC_API_KEY`，照舊契約連匯入的紀錄都看不到。
+    - **連帶改的契約**：讀取與刪除對話（`GET /api/chat/conversations[/{id}]`、`DELETE`）**不再要求設定 API key**，只保留來源限制；建立對話與發問仍回 503。理由：學員 目前沒有設 `ANTHROPIC_API_KEY`，照舊契約連匯入的紀錄都看不到。
   - [x] ④ 面板對話清單標「［Claude Code］」前綴；選到匯入的對話時隱藏輸入區、改顯示說明，工具 chip 展開顯示「匯入的紀錄不保存查詢結果」。沒設 key 時面板改為「只能瀏覽過去的對話」，沒有任何紀錄才顯示原本的停用說明。
   - [x] ⑤ 離線快照：`snapshot.chat` 帶全部對話（每則只留文字與 tool_use，thinking 的 signature 會被資安掃描當成 token、tool_result 太大），載入程式回應清單與單則讀取，其餘一律拒絕。**AI 教練面板、開關、FAB、遮罩改為離線也顯示**（拿掉 `data-online-only`），「分析近況」與「分析紀錄」仍隱藏、刪除鈕離線隱藏、面板離線預設收起。`export_offline.cmd` 匯出前先跑匯入器，失敗就停止匯出。
   - [x] ⑥ 驗收（2026-10-25）：真實 JSONL 36 個 session，匯入 4 個（10/05 身體狀況＋情境筆記、10/14 跑班課表、10/16 週五休息、10/24 同步請求），共 16 則訊息；重跑全部「未變」。逐則人工檢查無 system-reminder 或憑證殘留。匯入前備份於 scratchpad `running_coach_before_n33.db`。Playwright 對線上 Dashboard（沒設 key）與離線檔 × 1280／390：清單 4 則都有標籤、輸入區隱藏並顯示說明、工具 chip 正確、無 console 錯誤、無橫向捲動。1092 項測試通過。已用 `export_offline.cmd --detail-months 12` 匯出到 iCloud 資料夾（1982 KB）。
-    - [ ] Fu 用 iPhone 開離線檔確認面板（併入 N-30 ⑤）
-  - **⑦ 追加：離線檔也帶 AI 分析報告（2026-10-26 Fu 指出）**：Fu 平常用的是 Dashboard 的「分析近況」，那 8 份報告存在 `analysis_reports`，不是上面的對話紀錄；原本離線檔兩者都沒有，起初只做了對話那一邊。現在 `snapshot.analysis` 帶全部報告（清單＋每份內容，不含 prompt），離線的「分析紀錄」鈕可用、「分析近況」鈕仍隱藏。驗收：真實 DB 匯出的離線檔 × 1280／390，8 份都在，最舊一份（10/15）內文可讀，無 console 錯誤。
+    - [ ] 學員 用 iPhone 開離線檔確認面板（併入 N-30 ⑤）
+  - **⑦ 追加：離線檔也帶 AI 分析報告（2026-10-26 學員 指出）**：學員 平常用的是 Dashboard 的「分析近況」，那 8 份報告存在 `analysis_reports`，不是上面的對話紀錄；原本離線檔兩者都沒有，起初只做了對話那一邊。現在 `snapshot.analysis` 帶全部報告（清單＋每份內容，不含 prompt），離線的「分析紀錄」鈕可用、「分析近況」鈕仍隱藏。驗收：真實 DB 匯出的離線檔 × 1280／390，8 份都在，最舊一份（10/15）內文可讀，無 console 錯誤。
     - 匯出時資安掃描曾擋下：分析報告的工具參數有 `session_id`（`get_session_detail` 的訓練場次編號，純 4 位整數），被「憑證欄位」規則當成登入工作階段。**只把「值為純整數的 `session_id`」排除**，字串型仍會擋，並補了兩個測試案例；沒有放寬整條規則。
     - 匯出腳本的 `TestClient` 改指定本機來源（分析報告端點只允許本機，TestClient 預設 host 不是合法 IP 會 403）。
   - **順帶發現**：教練回覆裡的 Markdown 表格在面板顯示成原始的 `|` 文字（`renderMarkdown` 本來就不支援表格，非本次造成）。
   - **邊界**：與 Dashboard 聊天紀錄相同——原始對話**不進事實層、規則引擎不讀**，只是 N-8 跨對話記憶的原料，不是 N-8 本身。
 
-- <a id="n-34"></a>**✅ N-34 ATL／CTL／TSB 改從固定起點遞推，首頁與趨勢頁數值一致（2026-10-25 Fu 回報、確認修法，同日完成）**：首頁 CTL 40.4／TSB −25.7，趨勢頁 30 天 CTL 39.6／TSB −26.6，30 天與 90 天之間也不同。
+- <a id="n-34"></a>**✅ N-34 ATL／CTL／TSB 改從固定起點遞推，首頁與趨勢頁數值一致（2026-10-25 學員 回報、確認修法，同日完成）**：首頁 CTL 40.4／TSB −25.7，趨勢頁 30 天 CTL 39.6／TSB −26.6，30 天與 90 天之間也不同。
   - **根因**：EWMA 從「查詢起日往前 `CTL_WARMUP_DAYS`（168）天」開始遞推，第一天的種子是當天負荷。起點隨查詢區間移動，168 天後 CTL 仍殘留約 e^−4 ≈ 2% 的種子影響。2026-08-21 把暖機期加長到 4 倍時間常數，只是縮小差距，沒有消除。
   - **修法（✅ 已實作）**：新增 [`training_load_queries.get_load_recursion_start()`](../../src/main/python/services/training_load_queries.py)，遞推一律從「第一筆活動的前一天」開始（當天負荷 0、種子 0，更早的起點只多一串 0，結果相同）。`compute_training_load_for_athlete()` 與 `compute_readiness_for_athlete()` 共用。歷史約 2,500 天、561 筆活動，計算成本可忽略。
   - **門檻不改成整段歷史**：P10 若取 2019 起的整段序列，會被大量未訓練、TSB≈0 的日子拉偏，故改用下一項的固定窗。
-  - **門檻改為每天固定窗（✅ 2026-10-25 Fu 確認，同日完成）**：原本 P10 取「整段輸入序列」，長度隨查詢區間而變，同一天 14 天窗 −15.5、60 天窗 −13.9，首頁與 MCP `get_readiness_status` 查不同區間時判讀可能不同。改為每天只取**截至當天（含）往回 168 天**的 TSB 算 P10（`readiness.TSB_PERCENTILE_WINDOW_DAYS`，🔴 工程決策，沿用改版前首頁的取樣量級；樣本仍需 ≥60）。查詢層據此往前多抓 168 天，原本的 `CTL_WARMUP_DAYS` 已無用途，移除。
+  - **門檻改為每天固定窗（✅ 2026-10-25 學員 確認，同日完成）**：原本 P10 取「整段輸入序列」，長度隨查詢區間而變，同一天 14 天窗 −15.5、60 天窗 −13.9，首頁與 MCP `get_readiness_status` 查不同區間時判讀可能不同。改為每天只取**截至當天（含）往回 168 天**的 TSB 算 P10（`readiness.TSB_PERCENTILE_WINDOW_DAYS`，🔴 工程決策，沿用改版前首頁的取樣量級；樣本仍需 ≥60）。查詢層據此往前多抓 168 天，原本的 `CTL_WARMUP_DAYS` 已無用途，移除。
   - **⚠️ 連帶影響判讀**：首頁 14 天窗的門檻原為 −9.0（種子失真造成；同一天用 60 天窗查就是 −15.5），改版後每天各自介於 −13.3～−15.5。近 15 天只有 **10/14、10/16 由 low 改為 normal**，今天（10/25）照舊 low。
   - **驗收**：真實 DB 首頁＝趨勢 7／30／90 天＝ ATL 66.2／CTL 39.7／TSB −26.5；readiness 以 14 天與 60 天查詢，近 15 天每天的門檻與判讀完全相同。新增四個測試（短窗與長窗同日負荷相等、起點早於第一筆活動不影響、門檻只看截至當天的窗、短窗與長窗同日門檻與判讀相等），1096 項測試通過。
 
-- <a id="n-35"></a>**✅ N-35 追蹤事項：受傷等狀況追蹤到結案（2026-10-26 Fu 提出並定案，2026-10-27 完成；N-8 的第一步）**：Fu 的情境——上次提到受傷，這次沒講，教練就不會注意。教練應該持續追蹤到學員說好了，或學員說不用再追蹤。決策記錄見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-10-26。
+- <a id="n-35"></a>**✅ N-35 追蹤事項：受傷等狀況追蹤到結案（2026-10-26 學員 提出並定案，2026-10-27 完成；N-8 的第一步）**：學員 的情境——上次提到受傷，這次沒講，教練就不會注意。教練應該持續追蹤到學員說好了，或學員說不用再追蹤。決策記錄見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-10-26。
   - **為什麼不是「保留上下文」**：①時間窗口是錯的結束條件——30 天前提的膝蓋痛可能還沒好；②上下文越長，一句「膝蓋痛」越容易被淹沒；③舊對話裡是教練的轉述，不是學員原話。所以分兩層：
     | | 追蹤事項 | 近期建議 |
     |---|---|---|
@@ -1345,12 +1345,12 @@
     | 何時不再參考 | **看狀態**：學員說好了，或說不用再追蹤 | **看時間**：30 天內、最多 5 份、合計約 3,000 字 |
     | 來源 | 學員原話 | 分析報告的結論（不取數字） |
   - **⚠️ 現有缺陷（本項順帶修）**：`context_notes.end_date` 為 NULL 同時代表「單日」與「持續中、結束日未知」，查詢一律當單日。今天記「膝蓋痛」不填結束日，明天就從教練視野消失。
-  - **四項決策（Fu 拍板）**：
+  - **四項決策（學員 拍板）**：
     1. **教練先問「要我追蹤這件事嗎？」，學員同意才建立**，避免「跑完腿有點痠」這類誤判被一直追問。
     2. **每件事最多每 3 天追問一次。**
     3. **兩種結案方式都開**：對話裡說「好了」／「不用再問」，或 Dashboard 上直接按「已痊癒」／「不再追蹤」（給不想跟 AI 解釋的時候用）。
     4. **30 天都沒提起的事項，教練只問一次「還要繼續追蹤嗎？」，不自動結案**——傷沒好也可能只是沒提。
-  - **時間資訊**：問答先只記**日期**（Fu 2026-10-26：有需要再調整）。目前三條路徑取得「今天」的方式不一：Claude Code 與「分析近況」由 Claude Code 自動帶入日期；**Dashboard 面板聊天的系統提示沒有日期**，只能靠模型自己呼叫 `get_today`。另外送給模型的對話歷史不含時間戳記。
+  - **時間資訊**：問答先只記**日期**（學員 2026-10-26：有需要再調整）。目前三條路徑取得「今天」的方式不一：Claude Code 與「分析近況」由 Claude Code 自動帶入日期；**Dashboard 面板聊天的系統提示沒有日期**，只能靠模型自己呼叫 `get_today`。另外送給模型的對話歷史不含時間戳記。
   - **設計原則**：「該不該追問」由**程式**算好（今天 − 上次追問日 ≥ 3 天、30 天沒提起），工具直接回傳結論，不交給模型做日期相減——與「事實由程式算、教練負責解讀」同一原則。
   - **建議做法（實作前再確認細節）**：
     - [x] ① 擴充 `context_notes`，不另開表（學員自述的狀況只有一個來源）：加追蹤狀態（未追蹤／待同意／追蹤中／已痊癒／不再追蹤）、上次追問日、結案日。出差這類有明確日期的筆記維持「未追蹤」。⚠️ schema 註解原本拒絕加類型／嚴重度欄位——追蹤狀態是**生命週期**而非分類，理由要寫進註解。
@@ -1365,8 +1365,8 @@
   - **寫入權限（✅ 2026-10-27 定案）**：Dashboard 對話框（含「分析近況」）只開放「教練自建的追蹤事項」的新增與結案，以及記錄學員明說的體感；其餘見 [PLAN.md §10](PLAN.md#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review)。
   - **邊界**：追蹤事項屬軟性輸入（PLAN §7.5），**不進事實層、規則引擎不讀**。
 
-- <a id="n-36"></a>**✅ N-36 AI 教練對話框升級成聊天室（2026-10-26 Fu 提出，10-27 定案並完成；剩 Fu 實際使用回饋）**：把現有的 AI 教練面板升級成類似聊天室的介面，承接 N-35 的追蹤事項。10-26 的獨立分頁版預覽已作廢，10-27 改為升級右側面板並重做預覽。
-  - **2026-10-27 決策（Fu 拍板）**：
+- <a id="n-36"></a>**✅ N-36 AI 教練對話框升級成聊天室（2026-10-26 學員 提出，10-27 定案並完成；剩 學員 實際使用回饋）**：把現有的 AI 教練面板升級成類似聊天室的介面，承接 N-35 的追蹤事項。10-26 的獨立分頁版預覽已作廢，10-27 改為升級右側面板並重做預覽。
+  - **2026-10-27 決策（學員 拍板）**：
     1. **聊天先在背景跑 Claude Code session（`claude -p`），以後再改串 Anthropic API。** 與「分析近況」同一做法：不用 key、用 Claude Code 額度，加 `--no-session-persistence` 不在 Claude Code 端留紀錄，問答只存本專案資料庫。每次發問要等啟動約 10～20 秒；多輪對話由後端把前文帶進 prompt。推翻 N-17「後端直接呼叫 API」的部分，API 路徑程式保留待日後切回。
     2. **只有一個對話框，不另開分頁**：電腦版就是右側面板（螢幕夠大）；手機從右上角 AI 教練按鈕開成全螢幕（方案 B，分頁列維持 5 格）。
     3. **只保留網頁上問的內容**，不保留 Claude Code session 的問答（N-33 撤回）。
@@ -1376,7 +1376,7 @@
     7. **一律延續同一則對話**，學員按「＋ 新對話」（有文字的按鈕）才開新的。
     8. **收合／關閉只留一顆**：電腦版 »，手機全螢幕 ×。
   - **寫入權限（✅ 2026-10-27 定案）**：見 [PLAN.md §10](PLAN.md#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review)。對話框只能新增／結案教練自建的追蹤事項（先問同意），以及記錄學員明說的體感（當天已記過不覆寫、不得推斷）；跑班課表、Garmin 數據、成績、同步、排課表、個人設定、課種與配對、一般情境筆記、刪除一律禁止，要改走 Claude Code。⚠️ 導入 AI 排課表時要回頭 review §10。
-  - **預覽（10-27 面板版）**：scratchpad `panel_desktop*.png`／`panel_mobile*.png`，Fu 已確認。
+  - **預覽（10-27 面板版）**：scratchpad `panel_desktop*.png`／`panel_mobile*.png`，學員 已確認。
   - **版面（面板內，單欄）**：頂部「分析近況」鈕＋對話下拉選單＋新對話鈕 → 「追蹤中：○○　下次追問 ○/○」橫條（點開看全部追蹤事項與已痊癒／不再追蹤按鈕）→ 訊息串（依日期分隔；追蹤提醒用提示色卡片；「要我追蹤嗎？」「要結案嗎？」用虛線卡片附按鈕；訊息區自己捲動）→ 建議問題 → 固定在底部的輸入框。近期建議（30 天內）放在追蹤橫條展開後的區塊。
   - **沿用設計系統**：追蹤事項用 `--cat-load-*`、近期建議用 `--cat-week-*`，字級沿用面板現有 token。
   - **🛠 實作規格（2026-10-27，N-35＋N-36 一起做，分三個子任務在本機 worktree 並行，完成後合併驗證）**：
@@ -1399,7 +1399,7 @@
       - panel 模式下 `record_daily_feel` 當天已有紀錄就不覆寫，回「已記為○○」。
       - `GET /api/chat/tracking`、`POST /api/chat/tracking/{id}`（accept／decline／resolve／stop，給面板按鈕）。
       - `coach_tracking.build_tracking_brief(conn, athlete_id, today)` 供 A 帶進 prompt。行為約束層加「追蹤事項」一條。
-    - **C｜面板 UI（依 10-27 預覽）**：頂列「分析近況」＋單一收合鈕（電腦 »、手機 ×），移除「分析紀錄」鈕與獨立分析畫面；對話下拉＋「＋ 新對話」；追蹤橫條（展開見追蹤事項按鈕與近期建議）；訊息依日期分隔，分析回合標「分析近況」；`propose_tracking_item` 顯示虛線卡片附「追蹤／不用」，`record_daily_feel` 顯示「✓ 已記錄」；輸入框下方註明教練在這裡能改什麼（10-27 Fu 看過後決定拿掉，不顯示）。離線檔唯讀瀏覽。
+    - **C｜面板 UI（依 10-27 預覽）**：頂列「分析近況」＋單一收合鈕（電腦 »、手機 ×），移除「分析紀錄」鈕與獨立分析畫面；對話下拉＋「＋ 新對話」；追蹤橫條（展開見追蹤事項按鈕與近期建議）；訊息依日期分隔，分析回合標「分析近況」；`propose_tracking_item` 顯示虛線卡片附「追蹤／不用」，`record_daily_feel` 顯示「✓ 已記錄」；輸入框下方註明教練在這裡能改什麼（10-27 學員 看過後決定拿掉，不顯示）。離線檔唯讀瀏覽。
     - **合併後**：離線匯出帶追蹤事項與近期建議、改用合併後的對話（不再另帶 `analysis`）；真實 DB 轉換舊報告；實際打一次 session 聊天與分析；Playwright 1280／390 × 淺色／深色。
   - **✅ 合併與驗收（2026-10-27）**：A、B、C 三個 worktree 分支合併進 main（`95a56e1`、`172d717`、`69ca931`），衝突只有 `db.py` 遷移清單與 `DASHBOARD_TASKS.md`，兩邊都保留；備忘接上 `coach_tracking.build_tracking_brief`。1184 項測試通過。
     - **真實 DB**：轉換前備份於 scratchpad `running_coach_before_n36.db`。新版啟動後 8 份報告中 7 份完成的轉成一則對話「分析近況紀錄」（失敗的 1 份略過），近期建議取到 4 份（第 5 份會超過 3,000 字）。
@@ -1407,13 +1407,13 @@
     - **畫面**：Playwright 對真實 DB 與實測副本 × 1280／390 × 淺色／深色，無 console 錯誤、無橫向捲動。合併時另修兩處：刪除鈕的 🗑 在 Windows 顯示成淡方框，改成 SVG 圖示；手機從右上角打開面板時停在最舊的訊息，改為打開時捲到最新。
     - **離線檔**：快照改帶 `tracking`／`advice`，不再帶 `analysis`。
     - **未做（偏離預覽）**：「追蹤提醒」提示色卡片——前端無法分辨哪段文字是追問，目前以一般文字＋「已追問：…」小字呈現。
-  - **Fu 使用後的調整（2026-10-27）**：泡泡加尾巴（方案 B，從下角斜伸、圓尖、約 5px）；點氣泡顯示該則時間；拿掉輸入框下方的權限說明；面板寬 360 → 330px 並收窄內距；回覆中改用「…」跳動泡泡；Markdown 表格顯示成真正的表格；「本次用到的事實清單」預設收起。
+  - **學員 使用後的調整（2026-10-27）**：泡泡加尾巴（方案 B，從下角斜伸、圓尖、約 5px）；點氣泡顯示該則時間；拿掉輸入框下方的權限說明；面板寬 360 → 330px 並收窄內距；回覆中改用「…」跳動泡泡；Markdown 表格顯示成真正的表格；「本次用到的事實清單」預設收起。
     - **行為約束調整**：學員沒提到疼痛／傷病／不適時，不主動加「有疼痛請找專業醫療人員」的制式提醒（約束 6）；沒有追蹤事項時不提「追蹤事項是空的」（約束 9）。
 
-- <a id="n-37"></a>**🔵 N-37 單場分享圖（透明底 PNG，仿 Strava 分享貼圖）（2026-10-26 Fu 提出，主體完成）**：完整單場頁底部「分享圖」區塊，Canvas 畫 1080×1920 透明 PNG，可下載或用系統分享存到相簿／IG 限動。程式在 `js/share-image.js`。
+- <a id="n-37"></a>**🔵 N-37 單場分享圖（透明底 PNG，仿 Strava 分享貼圖）（2026-10-26 學員 提出，主體完成）**：完整單場頁底部「分享圖」區塊，Canvas 畫 1080×1920 透明 PNG，可下載或用系統分享存到相簿／IG 限動。程式在 `js/share-image.js`。
   - [x] 版型「路線＋數據」「每公里分段」；線條單色 7 色或依配速／心率（以每公里分圈分桶）上色；白字／黑字；12 個數據欄位可勾選與排序；不署名（`9e6c15f`）
-  - [x] 路線改畫在數據欄下方不壓字、線寬 22→12，數據欄上下置中（2026-10-27 Fu 回饋，`1b4c795`）
-  - [ ] **數字字體檔**（2026-10-27 Fu 決定列入後續，先不做）：數字與英文改用網路字型，中文維持系統字。字體檔（woff2，OFL 授權）放進 `assets/dashboard/`，離線檔也能用；畫圖前先 `document.fonts.load()`，載入失敗退回系統字。候選比較圖已給 Fu 看過（Montserrat、Saira、Archivo、Rubik、Barlow Condensed、Oswald、Bebas Neue、Roboto Mono），**推薦 Montserrat**（最接近 Strava）。待決：只用一套，或做成匯出時可切換的「字體」選項。
+  - [x] 路線改畫在數據欄下方不壓字、線寬 22→12，數據欄上下置中（2026-10-27 學員 回饋，`1b4c795`）
+  - [ ] **數字字體檔**（2026-10-27 學員 決定列入後續，先不做）：數字與英文改用網路字型，中文維持系統字。字體檔（woff2，OFL 授權）放進 `assets/dashboard/`，離線檔也能用；畫圖前先 `document.fonts.load()`，載入失敗退回系統字。候選比較圖已給 學員 看過（Montserrat、Saira、Archivo、Rubik、Barlow Condensed、Oswald、Bebas Neue、Roboto Mono），**推薦 Montserrat**（最接近 Strava）。待決：只用一套，或做成匯出時可切換的「字體」選項。
   - [ ] iPhone 真機測「分享…」存到相簿（併入 N-30 ⑤）
 
 - <a id="n-38"></a>**🔵 N-38 資安稽核 run-1 的修正（2026-11-01，主體完成）**：稽核報告在 repo 外（`~/security-audit-skill/Running_coach/run-1/`）。5 項 needs_validation 中，NV-1／NV-2 的伺服器端前提已用本機 curl 實測成立；決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-01 與 §10。
@@ -1421,17 +1421,17 @@
   - [x] HTTP `/api/sync`：明確 `days` 上限 90、實際同步不可並行（409）。
   - [x] NV-3：MCP server `--panel` 自己移除白名單外的工具（實測只剩 15 個，無 `sync_garmin_data`）。
   - [x] NV-4／NV-5：「分析近況」只開唯讀工具（`--read-only`）；對話框記體感限今天或昨天；體感 note 上限 500 字。
-  - [ ] **Fu 確認**：日常用的瀏覽器能否被公開網頁存取 127.0.0.1（Local Network Access 會擋、會提示，還是放行）——修正後不影響安全，只用來決定稽核紀錄的結案方式。
-  - [ ] **Fu 確認**：`.claude/settings.local.json` 裡對 `mcp__running-coach__sync_garmin_data` 的 allow 規則是否還需要（不進版控，由 Fu 自己決定）。
+  - [ ] **學員 確認**：日常用的瀏覽器能否被公開網頁存取 127.0.0.1（Local Network Access 會擋、會提示，還是放行）——修正後不影響安全，只用來決定稽核紀錄的結案方式。
+  - [ ] **學員 確認**：`.claude/settings.local.json` 裡對 `mcp__running-coach__sync_garmin_data` 的 allow 規則是否還需要（不進版控，由 學員 自己決定）。
   - [ ] 若用 Tailscale MagicDNS 等主機名稱連 dashboard，要在 `RC_ALLOWED_HOSTS` 設好，否則會回 400。
   - [x] 稽核 deferred ②：API 後端聊天也上 `SESSION_LOCK`（409）、提問上限 4000 字。
   - [x] hardening：uvicorn 明確傳 `forwarded_allow_ips="127.0.0.1"`（不受環境變數影響）；`proxy_headers` 刻意維持開啟，關掉會讓本機轉送程式後的遠端請求全變成 127.0.0.1。
   - [x] hardening：`secret_patterns` 補 `sk-ant-` 金鑰與 OAuth 參數規則（已對真實 DB 試跑匯出無誤判）。
   - [x] hardening：Leaflet 帶 SRI 載入（headless Chromium 對真實 DB 副本驗證地圖正常）。
-  - [ ] 稽核 deferred ①待下一輪（`standard` profile）：非 panel 的 Claude Code MCP 路徑（區網可寫文字經讀取工具進入擁有全部寫入工具的 session）。MCP `sync_garmin_data` 的 `days` 維持不設上限（Fu 自己的 Claude Code 路徑，CLI 也照給的天數走）。
-  - [ ] 其餘 hardening 判斷暫不做：錯誤訊息帶 token 目錄路徑（只回給本機的 Fu，路徑有助排錯）；`raw_data_json` 存 owner 欄位、`/docs` 未關、`.gitignore` 補 `*.db` 等低影響項，見稽核報告 REPORT.md §5。
+  - [ ] 稽核 deferred ①待下一輪（`standard` profile）：非 panel 的 Claude Code MCP 路徑（區網可寫文字經讀取工具進入擁有全部寫入工具的 session）。MCP `sync_garmin_data` 的 `days` 維持不設上限（學員 自己的 Claude Code 路徑，CLI 也照給的天數走）。
+  - [ ] 其餘 hardening 判斷暫不做：錯誤訊息帶 token 目錄路徑（只回給本機的 學員，路徑有助排錯）；`raw_data_json` 存 owner 欄位、`/docs` 未關、`.gitignore` 補 `*.db` 等低影響項，見稽核報告 REPORT.md §5。
 
-- <a id="n-39"></a>**🔵 N-39 conda → uv 環境遷移（2026-11-04 Fu 提出，步驟 1–8 完成，剩合併後清理與升 3.13）**：參考 Fu 在 Caparoc5 的操作 SOP（`UV_SETUP_FROM_SCRATCH.md`），但該 SOP 為另一專案而寫，下列為本專案的調整版。
+- <a id="n-39"></a>**🔵 N-39 conda → uv 環境遷移（2026-11-04 學員 提出，步驟 1–8 完成，剩合併後清理與升 3.13）**：參考 學員 在 Caparoc5 的操作 SOP（`UV_SETUP_FROM_SCRATCH.md`），但該 SOP 為另一專案而寫，下列為本專案的調整版。
   - **範圍**：只換環境管理工具，**Python 維持 3.12**（最低 3.12.16，安全性下限不變）。升 3.13.18 另開一輪（見最後一項），避免兩個變數同時動、測試失敗時無法歸因。
   - **與 SOP 的差異**：已有 `requirements.txt`，走 `uv add -r`，不需掃描 import；測試用 unittest，不裝 pytest／ruff／pyinstaller；無 packaging。
   - [x] **0 準備**：`git pull --rebase`、`git status` 確認乾淨、開 `chore/migrate-to-uv` 分支。
@@ -1449,18 +1449,18 @@
   - [ ] **9 合併後清理**（順序不可反）：驗證通過並合併 → 刪 `environment.yml`、`requirements.txt`（✅ 2026-11-04 已刪，確認雲端無 session 使用；`.vscode/settings.json` 的 conda 終端機 profile 同日改為 `.venv`）→ 最後才 `conda env remove -n rc`（唯一不易回退的一步）。不要動 Anaconda 本身。
   - [ ] **10 另開一輪升 Python 3.13.18**（遷移合併後）：`.python-version` 與 `requires-python` 改 `>=3.13.18,<3.14` → `uv sync` → 單元測試 → **實際同步一次 Garmin**（`curl_cffi` TLS 指紋路徑單元測試測不到）→ dashboard 與 MCP 各驗一次 → 更新 CLAUDE.md 的版本說明。
   - **實測結果（2026-11-04）**：uv 0.13.7＋Python 3.12.16；1220 項單元測試全過；dashboard 啟動後 `/api/today` 回應正常；`export_offline` 匯出成功；對 `.mcp.json` 新路徑做 stdio 連線，列出 19 個 tools、`get_today` 回傳正常。套件版本比 conda 新（fastapi 0.141→0.162、mcp 2.0→2.3、anthropic 1.4→2.4、garminconnect 0.3.11→0.3.20、curl-cffi 0.16→0.17、starlette 1.6→1.10），測試無退步。
-  - [ ] **Fu 待辦**：① 重啟 Claude Code，確認 `running-coach` MCP 連得上；② 實際同步一次 Garmin（`garminconnect`／`curl-cffi` 都升了版，單元測試涵蓋不到真實連線）；③ 在 dashboard 對話面板問一句（走 `.mcp.json` 新路徑）；④ PATH 上 `hermes\bin` 的舊 uv（0.11.21）排在 winget 版前面，需調整順序或之後都用 `uv --version` 確認。
+  - [ ] **學員 待辦**：① 重啟 Claude Code，確認 `running-coach` MCP 連得上；② 實際同步一次 Garmin（`garminconnect`／`curl-cffi` 都升了版，單元測試涵蓋不到真實連線）；③ 在 dashboard 對話面板問一句（走 `.mcp.json` 新路徑）；④ PATH 上 `hermes\bin` 的舊 uv（0.11.21）排在 winget 版前面，需調整順序或之後都用 `uv --version` 確認。
   - **回退點**：步驟 5 前任何問題可直接刪 `.venv` 重來，conda `rc` 全程保留；步驟 6 起以分支 revert 回到 conda 狀態。
 
-- <a id="n-40"></a>**✅ N-40 首頁切換日期（2026-11-09 Fu 提出並定案，同日完成；剩 iPhone 真機）**：首頁可切換到過去任一天，看那天的整理資料。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-09。
+- <a id="n-40"></a>**✅ N-40 首頁切換日期（2026-11-09 學員 提出並定案，同日完成；剩 iPhone 真機）**：首頁可切換到過去任一天，看那天的整理資料。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-09。
   - **範圍**：「學員檔案」（今日／明日課表、準備度、HRV、體感、賽事倒數）、「訓練負荷」、「體能狀態」跟著切換；「當週課表」「跑力綜覽」「近期活動」維持真正的今天。
   - **不增加儲存**：全部由既有 `/api/today?date=` 等端點當場計算，不新增表、不快取。
   - [x] ① 後端：`get_today()` 只在「查詢日＝系統今天」時才退回前幾天（準備度、負荷、HRV 的 fallback）；過去日期沒資料就回 None。`freshness.days_behind` 一律相對系統今天（側邊列共用）。訓練負荷 30 日走勢、體能狀態卡片若目前錨定資料庫最新日，補可選的結束日參數，讓它們截至所選日期。**實作（2026-11-09）**：`get_today(system_today=)`，路由傳系統今天；走勢與卡片改用既有 `range=custom:<日−29>:<日>`，未新增參數。
   - [x] ② 前端：學員檔案標題列加「‹ 日期 ›」＋日期選擇＋「回到今天」；上限為今天、下限為最早有資料的日期；重新整理後回到今天。所選日期非今天時，面板標題明確標示日期（避免誤當今天）。側邊列／設定頁的同步資訊不受影響。
   - [x] ③ 離線快照：沒有其他日期的資料，隱藏切換控制（2026-11-19 N-43 改為逐日預烘近 90 天，離線檔也能切換）。
   - [x] ④ 測試＋實機（2026-11-09 Playwright 實測桌機 1400px／手機 390px、亮暗主題：切換到 11/07、10/31 數字與「截至」標示隨日期變動，側邊列不變，無橫向捲動、無 console 錯誤；iPhone 真機併入 N-30 ⑤）：單元測試涵蓋過去日期不退回；瀏覽器實際切換數天確認數字隨日期變動、側邊列不變；手機寬度 390px 版面。（單元測試已補：過去日期不退回、今天照常退回、`days_behind` 相對系統今天、custom 區間截至所選日、路由 `?date=`；瀏覽器實測待做）
-  - [x] ⑤ 2026-11-10 Fu 回饋修改：拿掉標題列的「回到今天」（11-11 Fu 選方案 A：改在日曆面板底部放「今日」，同行事曆的「回到本月」）；日期鈕改為與行事曆月份選擇器同款的日曆面板（‹ 年月 › ＋週一到週日日期格，未來與資料起日前不可選，開關邏輯抽成 `dom.bindDropdown` 兩邊共用）；學員檔案的「本週訓練狀況」改跟著所選日期的那一週（標題改「當週訓練狀況」），只算到所選那天為止（之後的課表仍計入分母），呈現那天打開首頁會看到的完成度；當週課表面板仍為真正的本週。Playwright MCP 實測桌機與 390px。
-- <a id="n-41"></a>**✅ N-41 VDOT 對照表（2026-11-09 Fu 提出並定案，參考 RQ 跑力文章，同日完成；剩 iPhone 真機）**：決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-09。
+  - [x] ⑤ 2026-11-10 學員 回饋修改：拿掉標題列的「回到今天」（11-11 學員 選方案 A：改在日曆面板底部放「今日」，同行事曆的「回到本月」）；日期鈕改為與行事曆月份選擇器同款的日曆面板（‹ 年月 › ＋週一到週日日期格，未來與資料起日前不可選，開關邏輯抽成 `dom.bindDropdown` 兩邊共用）；學員檔案的「本週訓練狀況」改跟著所選日期的那一週（標題改「當週訓練狀況」），只算到所選那天為止（之後的課表仍計入分母），呈現那天打開首頁會看到的完成度；當週課表面板仍為真正的本週。Playwright MCP 實測桌機與 390px。
+- <a id="n-41"></a>**✅ N-41 VDOT 對照表（2026-11-09 學員 提出並定案，參考 RQ 跑力文章，同日完成；剩 iPhone 真機）**：決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-09。
   - **內容**：①你的均衡成績（目前 VDOT 對應的 3K／5K／10K／半馬／全馬）與近 180 天內各距離最快的比賽並排、差距（2026-11-10 改：原為生涯 PB，但 PB 多半是體能較好時跑的，每個距離都顯示「快」，看不出弱項；改同 RQ 只比近期）；②VDOT 20–85、每 1 一列：各距離等效成績＋E／M／T／I 配速，目前所在列標示並自動捲到；③等級文字：入門約 30 以內、40 以上進階、50 以上高手（不另標來源）。
   - **配速**：沿用課表的固定係數（`vdot_engine.compute_pace_zones`），欄名「E·Z2、M·Z3、T·Z4、I·Z5」；不做 R、不做 Z1。
   - **後端**：新增 `GET /api/vdot-table?vdot=`（可選，給「你的那一列」用精確值）；表格由 `vdot_engine` 產生，公式只此一份。
@@ -1468,7 +1468,7 @@
   - [x] ① 後端端點＋單元測試（邊界 20／85、單調性、與 `compute_pace_zones` 一致）；更新 DASHBOARD_TASKS.md 契約。
   - [x] ② 大視窗元件與對照表 UI；離線快照把 `/api/vdot-table` 一併烘入（或離線時隱藏連結）。（2026-11-09：共用元件 `js/core/modal.js`、`js/views/vdot-table.js`；離線依首頁跑力值烘入）
   - [x] ③ 瀏覽器實測（2026-11-09 Playwright：桌機 9 欄並排、手機成績／配速分頁、所在列自動捲到中間、Esc 關閉後焦點回到 ⓘ；切換分頁後改為自動回到所在列；iPhone 真機併入 N-30 ⑤）：桌機與 390px 手機寬度、亮暗主題、自動捲到目前列。
-- <a id="n-42"></a>**✅ N-42 跨日完成課表：週末窗口（A）＋手動跨日連結（B）（2026-11-19 Fu 提出並定案，同日完成；剩 Fu 本機確認）**：11/14（六）排 LSD 16.5K（plan 307），Fu 在 11/15（日）跑了 16.1K（activity 1132）。原本配對只認同一天，所以 11/14 顯示 `planned_missed`、11/15 顯示 `unplanned_activity`，而且手動確認也做不到：`set_plan_link()` 會拒絕「活動日期 ≠ 課表日期」。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19。
+- <a id="n-42"></a>**✅ N-42 跨日完成課表：週末窗口（A）＋手動跨日連結（B）（2026-11-19 學員 提出並定案，同日完成；剩 學員 本機確認）**：11/14（六）排 LSD 16.5K（plan 307），學員 在 11/15（日）跑了 16.1K（activity 1132）。原本配對只認同一天，所以 11/14 顯示 `planned_missed`、11/15 顯示 `unplanned_activity`，而且手動確認也做不到：`set_plan_link()` 會拒絕「活動日期 ≠ 課表日期」。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19。
   - **現況盤點**（受影響的呼叫端，原本都只拿「活動當天」的課表）：
     - `plan_reconciliation.match_activity_to_plan()`：純函式，`plan_rows` 是當天的課表
     - `dashboard_queries.get_calendar()`：`plans_by_date`／`activities_by_date` 逐日配對、算 `day_state`
@@ -1476,7 +1476,7 @@
     - `workout_type_resolution.plan_type_for_activity()`：N-28 用課表決定課種
     - `training_plan_store.set_plan_link()`：日期必須相同
     - 前端 `calendar.js` 的 `planFor()`：「這場是課表」只找當天的課表；`plan-week.js` 的完成場次只看 `day_state === 'planned_done'`
-  - **✅ Fu 定案（2026-11-19）**：
+  - **✅ 學員 定案（2026-11-19）**：
     1. A 適用週六／週日的**所有課表**（`rest` 本來就沒有對應活動；`race` 除外——比賽日期固定，另一天的跑步不可能是那場比賽）
     2. A **不設距離下限**：只要符合規則就算完成
     3. A 改標課種（N-28）要加條件：活動距離達到課表距離的 **70%**（環境變數 `RC_PLAN_SHIFT_RELABEL_MIN_RATIO`，預設 0.7）才改標成課表的課種；未達標或課表沒寫距離就不改，照分圈判斷。B 手動確認一律改標
@@ -1499,45 +1499,45 @@
     - 課表日：被別天執行的課表顯示「M/D 完成」膠囊；執行日的活動標示「推論為 M/D 的課表」＋「確認」，確認後為「已確認為 M/D 的課表」＋「取消」
     - 沒配到的跑步多「連到課表…」：候選是同一課表週內、還沒被執行、運動種類相容的課表；另有「其他日期」可選任一天
     - `state.js` 補兩個新 `day_state` 的文字；圖例補說明
-  - [x] ① Fu 確認決策點（2026-11-19）
+  - [x] ① 學員 確認決策點（2026-11-19）
   - [x] ② 後端：`plan_reconciliation`（A 的純函式＋載入器）、三個呼叫端、`set_plan_link()`、`data_confidence` bias code、`get_calendar()` 的 `day_state`
   - [x] ③ 測試（新增 23 項；全部 1263 項中只有 `test_vdot_engine` 一項失敗，改動前就失敗，與日期有關）：週六課表週日完成、週日課表週六完成、週六短跑＋週日長跑（同日優先）、另一天有自己的相容課表（不挪）、race 不挪、改標的 70% 門檻、跨日手動連結與取消、月界、`window_pending`；全部單元測試通過
   - [x] ④ 真實 DB（唯讀實測）：11/14 變 `planned_done`、11/15 變 `shifted_done`；單場明細（MCP `get_session_detail`）帶出週六的課表與低信賴度標記
   - [x] ⑤ 前端＋瀏覽器實測（Playwright，DB 複本：確認／取消、跨日連到 10/30 並重算課種、390px 無橫向捲動、無 console 錯誤）（桌機與 390px）：膠囊、當日明細、跨日「這場是課表」、課表週摘要的完成場次；更新 DASHBOARD_TASKS.md 契約
-  - [ ] ⑥ Fu 本機瀏覽器確認（行事曆 11/14、11/15）
-- <a id="n-43"></a>**✅ N-43 離線快照可切換首頁日期（2026-11-19 Fu 提出並定案 90 天，同日完成；剩 iPhone 開離線檔實測）**：N-40 的日期切換在離線檔被隱藏（快照沒有其他日期的資料），Fu 在 iPhone 開離線檔看不到。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19。
+  - [ ] ⑥ 學員 本機瀏覽器確認（行事曆 11/14、11/15）
+- <a id="n-43"></a>**✅ N-43 離線快照可切換首頁日期（2026-11-19 學員 提出並定案 90 天，同日完成；剩 iPhone 開離線檔實測）**：N-40 的日期切換在離線檔被隱藏（快照沒有其他日期的資料），學員 在 iPhone 開離線檔看不到。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-19。
   - [x] ① `scripts/build_dashboard_offline.py`：`--home-days`（預設 90，0＝不提供），逐日預烘 `/api/today?date=`、`/api/training-load`、`/api/garmin-cards` 的 custom 近 30 天區間；Garmin 卡片只留首頁九張；走勢清單抽成資料點池（`series_pool`）、載入程式 `restorePool` 還原；快照記 `home_since`，頁面注入 `window.__SNAPSHOT_HOME_SINCE__`。
   - [x] ② 前端：`core/api.js` 的 `offlineSnapshotInfo()` 多回 `homeSince`；`views/home.js` 離線時只有 `homeSince` 為空才隱藏切換，日期下限取 `max(資料起日, homeSince)`。
   - [x] ③ 測試：`test_build_dashboard_offline.py` 新增逐日預烘、`--home-days 0`、資料點池還原與 `home_dates` 四項；全檔 31 項通過。另以真實資料庫匯出，並比對全部預烘回應還原後與原回應 0 筆不一致。
   - [x] ④ 容量（真實資料庫，無 `--detail-months`）：關閉 3058 KB → 90 天 3407 KB（+349 KB）。
-  - [ ] ⑤ 實測：Playwright 擋 `file:` 協定、本機起 server 被權限拒絕，瀏覽器端的離線檔實測沒做。請 Fu 在 iPhone 開新匯出的離線檔：切前一天／日曆選日期，確認數字隨日期變動、最早只能到 90 天前、當週課表與體感跟著切。
-- <a id="n-44"></a>**✅ N-44 訓練完備程度另存當日最新快照（2026-11-29 Fu 提出並定案，同日完成；剩 Fu 本機確認）**：11/28 17:00 跑完 25K 後，Dashboard 的訓練完備程度與 Garmin 不同，恢復時間顯示 `<1 hr`。原因：同步只存起床那筆快照（缺陷 C 的決策），Garmin 手錶顯示的是當日最新一筆。實測 11/28 四筆快照：09:42 即時 45、10:54 起床 54、14:11 起床 53（恢復 1 分鐘，被採用）、19:48 運動後 25（恢復 2131 分鐘≈35.5 hr，即手錶顯示值）。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-29。
+  - [ ] ⑤ 實測：Playwright 擋 `file:` 協定、本機起 server 被權限拒絕，瀏覽器端的離線檔實測沒做。請 學員 在 iPhone 開新匯出的離線檔：切前一天／日曆選日期，確認數字隨日期變動、最早只能到 90 天前、當週課表與體感跟著切。
+- <a id="n-44"></a>**✅ N-44 訓練完備程度另存當日最新快照（2026-11-29 學員 提出並定案，同日完成；剩 學員 本機確認）**：11/28 17:00 跑完 25K 後，Dashboard 的訓練完備程度與 Garmin 不同，恢復時間顯示 `<1 hr`。原因：同步只存起床那筆快照（缺陷 C 的決策），Garmin 手錶顯示的是當日最新一筆。實測 11/28 四筆快照：09:42 即時 45、10:54 起床 54、14:11 起床 53（恢復 1 分鐘，被採用）、19:48 運動後 25（恢復 2131 分鐘≈35.5 hr，即手錶顯示值）。決策見 [PLAN.md §1](PLAN.md#1-決策記錄decisions-log) 2026-11-29。
   - [x] ① 後端：`daily_wellness` 新增 `readiness_latest_score`／`readiness_latest_level`／`readiness_latest_context`／`readiness_latest_timestamp_local`／`recovery_time_latest_hours`（`schema.sql`＋`db.py` 遷移）；`garmin_sync_runner._select_latest_readiness_snapshot()` 以 `timestampLocal` 最大者為準，不依賴回傳順序。起床那筆與既有欄位不變。
   - [x] ② `/api/garmin-cards` 的 `training_readiness` 卡多帶 `timestamp_local`、`latest_score`、`latest_level`、`latest_context`、`latest_timestamp_local`、`latest_recovery_time_hours`。
   - [x] ③ 前端 `views/garmin.js`：最新一筆與起床那筆不同時，儀表下多一行「目前 25 低・恢復 36 hr・19:48 運動後」；儀表與因素清單仍是起床那筆。
   - [x] ④ 測試：新增 4 項（最新快照選取、空清單、`normalize_wellness` 兩組並存、卡片欄位）；全部 1271 項只有改動前就失敗的 `test_vdot_engine` 一項失敗。真實帳號同步 11/25–11/29，11/28 寫入 25 LOW、35.5 hr；Playwright（390px）卡片顯示正確、無橫向捲動、無 console 錯誤。
-  - [ ] ⑤ Fu 本機確認卡片。
-  - [ ] ⑥ 待定：11/28 有兩筆 `AFTER_WAKEUP_RESET`（10:54、14:11，後者疑似午睡），現在取回傳順序中的第一筆（較晚的 14:11）。「今天能不能練」應該取當日最早那筆？要不要改請 Fu 決定。
+  - [ ] ⑤ 學員 本機確認卡片。
+  - [ ] ⑥ 待定：11/28 有兩筆 `AFTER_WAKEUP_RESET`（10:54、14:11，後者疑似午睡），現在取回傳順序中的第一筆（較晚的 14:11）。「今天能不能練」應該取當日最早那筆？要不要改請 學員 決定。
   - 歷史日期的 `*_latest_*` 欄位為空，只有之後同步到的日子才有值（卡片只顯示最新一天，不影響）；要回填舊資料需重抓，暫不做。
 
-- <a id="n-45"></a>**🟡 N-45 部署到 minipc AP server（2026-12-04 Fu 提出並定案，尚未實作）**：x86 minipc 改裝 Linux 當常駐 server，以 Docker 執行；開發機只寫程式，佈版後丟到 server；經 Cloudflare 網域從網際網路連線。決策、架構、備份與踩雷清單見 [PLAN.md §11](PLAN.md#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)。標 **Fu** 的項目要 Fu 親自執行。
+- <a id="n-45"></a>**🟡 N-45 部署到 minipc AP server（2026-12-04 學員 提出並定案，尚未實作）**：x86 minipc 改裝 Linux 當常駐 server，以 Docker 執行；開發機只寫程式，佈版後丟到 server；經 Cloudflare 網域從網際網路連線。決策、架構、備份與踩雷清單見 [PLAN.md §11](PLAN.md#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)。標 **學員** 的項目要 學員 親自執行。
   - ⓪ 待決定
     - [ ] 佈版方式：開發機 build 推 GHCR private image，或 server 上 `git pull` 後 build（PLAN §11.2）。
-  - ① 主機（**Fu**，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 1 節操作）
+  - ① 主機（**學員**，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 1 節操作）
     - [ ] 安裝 Ubuntu Server LTS（不做 LUKS）；BIOS 設斷電復電自動開機、關休眠；路由器 DHCP 保留固定 IP。
     - [ ] SSH 金鑰登入、關閉密碼與 root 登入（先另開視窗確認金鑰可用）；`ufw` 預設拒絕連入，SSH 只開 `tailscale0`。
     - [ ] 安裝 Tailscale、Docker 官方 apt 套件（不用 snap）；`systemctl enable docker`。
     - [ ] `unattended-upgrades`＋`needrestart`；確認 NTP 同步。
-  - ② Cloudflare 試跑（**Fu**，用不機密的其他專案，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 2、3 節）
+  - ② Cloudflare 試跑（**學員**，用不機密的其他專案，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 2、3 節）
     - [ ] 網域 nameserver 轉到 Cloudflare。
     - [ ] `cloudflared` 容器＋Tunnel；Access 套用可共用的 policy `owners`；Tunnel token 存密碼管理器。
     - [ ] 手機 4G 未登入實測：首頁與 API 路徑都被導到登入頁。
     - [ ] 實測 SSE 串流會不會被緩衝、長請求會不會 524。
-  - ③ 後端改動（**先寫細部計畫給 Fu 確認再動手**）
+  - ③ 後端改動（**先寫細部計畫給 學員 確認再動手**）
     - [ ] ③-1 SQLite 開 `journal_mode=WAL`＋`busy_timeout`（app、MCP、定時同步會同時寫入）。
     - [ ] ③-2 「AI 分析」按鈕可走 API 路徑（目前固定 `claude -p`）。
     - [ ] ③-3 同步後自動產生離線檔；提供只有 Tailscale 連得到的唯讀下載網址。
-    - [ ] ③-4 定時同步：09:00、22:00＋0–10 分鐘隨機延遲（host 的 systemd timer 或 cron 呼叫 `garmin_sync_runner`）；失敗要通知 Fu（例如 Uptime Kuma push monitor）。
+    - [ ] ③-4 定時同步：09:00、22:00＋0–10 分鐘隨機延遲（host 的 systemd timer 或 cron 呼叫 `garmin_sync_runner`）；失敗要通知 學員（例如 Uptime Kuma push monitor）。
     - [ ] ③-5 `/health` 回傳 git SHA。
     - [ ] ③-6 備份指令：在 server 產生 online backup 快照，拉回開發機 `output/backups/YYYY-MM-DD/`，保留 8 份（PLAN §11.3）。
   - ④ 容器化
@@ -1548,21 +1548,21 @@
     - [ ] 在 Linux 容器內跑一次完整單元測試。
   - ⑤ 搬遷（PLAN §11.3）
     - [ ] 停開發機的 Dashboard／MCP → online backup → `scp` DB 與兩份 md → `PRAGMA integrity_check`；開發機原 DB 保留。
-    - [ ] **Fu**：容器內 `garmin_auth login`。
+    - [ ] **學員**：容器內 `garmin_auth login`。
     - [ ] `.env`：`RC_COACH_BACKEND=api`、`ANTHROPIC_API_KEY`、`RC_ALLOWED_HOSTS`（Cloudflare 網域＋MagicDNS 名稱）、`RC_CHAT_ALLOW_PRIVATE_NETWORK=1`。
     - [ ] `.mcp.json` 的 running-coach 改為經 SSH 啟動 server 上的 MCP。
     - [ ] 煙霧測試：Cloudflare 與 Tailscale 兩條路徑都能開 Dashboard、聊天、手動同步；MCP 讀寫正常。
   - ⑥ 收尾
     - [ ] 撰寫 `docs/dev/DEPLOY.md`（本專案專用；通用的裝機與 Cloudflare 已在 [SERVER_SETUP.md](SERVER_SETUP.md)）：佈版、回滾、備份拉回、還原、重灌（含「哪些東西不在 git 裡、存在哪」）。
     - [ ] 更新 CLAUDE.md：§5 Windows 平台注意、常用指令、Python 路徑；每週課表流程改成經 SSH 改 server 上的 md。
-    - [ ] **Fu**：iPhone「更新」自動化（09:30、22:30 經 Tailscale 下載並覆蓋 iCloud 檔），「開啟」捷徑維持只讀 iCloud。
-    - [ ] **Fu**：Anthropic Console 設每月花費上限。
+    - [ ] **學員**：iPhone「更新」自動化（09:30、22:30 經 Tailscale 下載並覆蓋 iCloud 檔），「開啟」捷徑維持只讀 iCloud。
+    - [ ] **學員**：Anthropic Console 設每月花費上限。
     - [ ] 第一次備份還原演練；用 VM 照 SERVER_SETUP.md＋DEPLOY.md 演練一次重灌。
 
-- <a id="n-46"></a>**✅ N-46 同步加速（2026-12-12 Fu 提出並確認，同日完成；剩 Fu 試用 0.5 秒一週）**：Fu 問同步能不能更快。現在每日數據的起點被活動最新日拖到比較早，同步剛跑完再跑一次仍要 6 天、49 次請求。計畫見 [PLAN.md §12](PLAN.md#12-同步加速n-462026-12-12-fu-確認已實作)。同日已先加 `scripts/dashboard_sync.cmd`（先同步再啟動 Dashboard，與 `scripts/dashboard.cmd` 並存，由使用者自己選）。
-  - [x] ⓪ Fu 確認 PLAN §12 的 A、B 兩項，往前多抓維持 3 天（2026-12-12）。
+- <a id="n-46"></a>**✅ N-46 同步加速（2026-12-12 學員 提出並確認，同日完成；剩 學員 試用 0.5 秒一週）**：學員 問同步能不能更快。現在每日數據的起點被活動最新日拖到比較早，同步剛跑完再跑一次仍要 6 天、49 次請求。計畫見 [PLAN.md §12](PLAN.md#12-同步加速n-462026-12-12-fu-確認已實作)。同日已先加 `scripts/dashboard_sync.cmd`（先同步再啟動 Dashboard，與 `scripts/dashboard.cmd` 並存，由使用者自己選）。
+  - [x] ⓪ 學員 確認 PLAN §12 的 A、B 兩項，往前多抓維持 3 天（2026-12-12）。
   - [x] ① A 每日數據分開回推：`garmin_sync_runner` 新增只看 `daily_wellness` 最新日的回推；`sync()` 分成活動區間與每日數據區間；回傳值新增 `wellness_days`、`wellness_start_date`；`estimate_sync_cost` 改用每日數據天數；更新 CLI `_print_plan` 與 MCP `sync_garmin_data` 說明（前端只顯示 `estimate.summary`，不用改）；更新模組 docstring 與 PLAN §1（新增一列決策，標明修正 2026-09-01 那列的哪一部分）。
   - [x] ② B 請求間隔可設定：`garmin_api_client` 讀 `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1.0，下限 0.5，不合法就報錯）；`estimate_sync_cost` 改用實際間隔；`.env.example` 補 key 與說明。
   - [x] ③ 測試（新增 19 項；全部 1290 項只有改動前就失敗的 `test_vdot_engine` 一項失敗）：活動舊、每日數據新時兩個區間不同；指定 `days` 時兩者相同；空資料庫；任一區間被夾到 90 天時 `gap_truncated`；間隔的解析、下限與預估耗時。
   - [x] ④ 真實帳號：dry-run 由 6 天／49 次降為 4 天／33 次；0.5 秒實際同步 12/07–12/12，活動 3 筆、每日數據 4 天、約 16 秒預估，無 429，12/09–12/12 的睡眠分數與 HRV 狀態都有寫入；間隔設 0.1 會報錯並以 1 結束。
-  - [ ] ⑤ Fu 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。
+  - [ ] ⑤ 學員 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。

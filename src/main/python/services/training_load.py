@@ -54,7 +54,7 @@ from src.main.python.services.activity_types import (  # noqa: E402
 
 # Banister TRIMP 的權重係數 k·e^(b·x)（Banister 1991；男性 0.64/1.92、女性
 # 0.86/1.67）。athlete_profile 目前沒有性別欄位，先固定用男性係數
-# （本專案學員 Fu 為男性）；之後有第二位學員時應改由學員檔決定。
+# （本專案學員 學員 為男性）；之後有第二位學員時應改由學員檔決定。
 TRIMP_WEIGHT_K = 0.64
 TRIMP_WEIGHT_B = 1.92
 

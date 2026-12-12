@@ -254,7 +254,7 @@ def read_overview(
     ATL/CTL/TSB 由前端另取 /api/training-load，這裡不重複輸出。
     """
     today_date = _parse_date_param(today, "today") if today else None
-    # 每次請求重讀學員檔：Fu 改完賽事名稱重新整理就生效，不必重啟 server
+    # 每次請求重讀學員檔：學員 改完賽事名稱重新整理就生效，不必重啟 server
     return queries.get_overview(
         conn,
         athlete_id,
@@ -328,7 +328,7 @@ def remove_daily_feel(
 # PLAN.md §1 2026-10-24：配對歧義時由學員確認，結果寫入 training_plan.linked_activity_id。
 # 驗證與寫入都在 training_plan_store.set_plan_link()，這裡只做來源限制與錯誤轉換。
 #
-# 來源限制比照 /api/daily-feel：與唯讀端點同樣區網放行（2026-10-24 Fu 決定）。
+# 來源限制比照 /api/daily-feel：與唯讀端點同樣區網放行（2026-10-24 學員 決定）。
 # 主要情境是在手機上點「這場是課表」；代價只是區網內有人能改配對，
 # 不花錢、不打外部 API，且隨時可再取消。
 

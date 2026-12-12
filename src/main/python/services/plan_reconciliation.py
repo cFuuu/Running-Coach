@@ -217,7 +217,7 @@ def _match_weekend_window(
       4. 那份課表當天沒有任何相容活動（當天有做就是當天做的）
       5. 活動當天沒有別場相容主課在搶（同 match_activity_to_plan 的反向競爭）
 
-    不看距離：這裡只回答「課表有沒有被執行」（Fu 2026-11-19 決定）；課種要不要
+    不看距離：這裡只回答「課表有沒有被執行」（學員 2026-11-19 決定）；課種要不要
     因此改標由 workout_type_resolution 另設門檻。
     """
     partner = weekend_partner(activity_date)

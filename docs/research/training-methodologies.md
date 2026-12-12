@@ -3,7 +3,7 @@
 > **建立日期**：2026-08-22
 > **調查目的**：為課表產生器選定「週期結構」（分期、長跑上限、質量課頻率）的依據
 > **範圍限制**：本文**只**處理週期結構。配速換算（Daniels VDOT + Riegel）與負荷模型（Banister ATL/CTL/TSB）已另行定案，**不在**本次討論範圍。
-> **對象背景**：單一學員（Fu），近半年平均約 **15K/週**、每月 4–7 次跑步，近 10 個月最長單次 21.2K。
+> **對象背景**：單一學員（學員），近半年平均約 **15K/週**、每月 4–7 次跑步，近 10 個月最長單次 21.2K。
 
 ---
 
@@ -11,7 +11,7 @@
 
 ### Q_A：Hansons 是否隱含最低週里程？Beginner 課表尖峰是多少？
 
-**是，Hansons 有實質的入門門檻，且 Beginner 課表尖峰遠高於 Fu 目前的量。**
+**是，Hansons 有實質的入門門檻，且 Beginner 課表尖峰遠高於 學員 目前的量。**
 
 1. **官方教練明確給出前置條件**。Hansons 官方教練 Luke Humphrey 在官網 podcast 中說明 Beginner 課表適用於「已經能舒服跑到 **20 miles/週（約 32K）**」且有 5K/10K/半馬比賽經驗的跑者，並直言「**It's not necessarily recommended for those who are brand new to running**」（[Luke Humphrey Running](https://lukehumphreyrunning.com/lhr-podcast-approaching-the-hansons-marathon-method-beginning-marathon-plan/)）。他特別警告：同時疊加「高量」與「新的強度」會導致受傷，典型出事點在**第 12 週**（賽前六週）。
 
@@ -21,7 +21,7 @@
 
 4. **cumulative fatigue 機制在數學上就綁定了量**。Hansons 自己的論述是：長跑應為週里程的 **25–30%**，且 16 miles 這個上限「**不是魔術數字**」，而是「對每週跑 **50–70 miles** 的跑者剛好同時滿足百分比與時間區間兩個條件」（[Luke Humphrey Running: The 16 Miler](https://lukehumphreyrunning.com/hansons-marathon-method-the-16-miler/)）。**反推：若週量只有 15K（≈9.3 miles），25–30% 的長跑只有 2.3–2.8K**——cumulative fatigue 所需的「在未恢復狀態下跑長跑」根本無從發生，因為週間根本沒有足夠的量製造出那個疲勞。
 
-> **對 Fu 的意涵**：Beginner 課表的**起點**（12 mi ≈ 19K/週）就已接近 Fu 目前的量（15K/週），但它在 18 週內要爬到 88K/週，等於**要求 Fu 把週量提高約 5.9 倍**。官方自陳的入門門檻 32K/週也已是 Fu 目前的兩倍。**Hansons 在現階段不適用。**
+> **對 學員 的意涵**：Beginner 課表的**起點**（12 mi ≈ 19K/週）就已接近 學員 目前的量（15K/週），但它在 18 週內要爬到 88K/週，等於**要求 學員 把週量提高約 5.9 倍**。官方自陳的入門門檻 32K/週也已是 學員 目前的兩倍。**Hansons 在現階段不適用。**
 
 ### Q_B：Daniels 在低週量（≤40 miles/週）能否運作？
 
@@ -29,9 +29,9 @@
 
 1. **2Q 課表確實有 "up to 40 miles/64 km" 這一階**。Daniels 的 2Q 分為七個里程級距：**up to 40 miles/64 km、41–55 mi/66–89 km、56–70 mi/90–113 km、71–85 mi、86–100 mi、101–120 mi、over 120 mi**（[Fellrnr](https://fellrnr.com/wiki/Jack_Daniels)）。所以「2Q 只服務高里程」的說法不正確。
 
-2. **但 2Q 的最低階仍不適合 Fu，且該階本身有品質疑慮**。Fellrnr 指出 2Q 最低階實際約 **35 miles/56 km**；另有評論直言「**The Q workouts don't scale well at low mileage**」，認為 40 mpw 階的質量課配置不合理，框架要到 55 mpw 才合理（[Running with Rock](https://runningwithrock.com/marathon-training-plan-jd-2q/)）。Fellrnr 也提到 2Q 對初階者的前提是「**已為半馬完成過一輪訓練**」。
+2. **但 2Q 的最低階仍不適合 學員，且該階本身有品質疑慮**。Fellrnr 指出 2Q 最低階實際約 **35 miles/56 km**；另有評論直言「**The Q workouts don't scale well at low mileage**」，認為 40 mpw 階的質量課配置不合理，框架要到 55 mpw 才合理（[Running with Rock](https://runningwithrock.com/marathon-training-plan-jd-2q/)）。Fellrnr 也提到 2Q 對初階者的前提是「**已為半馬完成過一輪訓練**」。
 
-3. **Daniels 另有真正的低量入口：「To Finish」/Novice 馬拉松課表**。18 週、每週 2–5 次課，前 9 週 5 次課（其中 2 次選配），**前半段採 run/walk**，長跑以**時間**而非距離定義（最長 2:30，另有兩次 2:15 與一次 2:00）（[Fellrnr](https://fellrnr.com/wiki/Jack_Daniels_Running_Formula)）。這是四位作者中**唯一**用 run/walk + 時間定義長跑的馬拉松課表，對 Fu 這種量級是可直接銜接的。
+3. **Daniels 另有真正的低量入口：「To Finish」/Novice 馬拉松課表**。18 週、每週 2–5 次課，前 9 週 5 次課（其中 2 次選配），**前半段採 run/walk**，長跑以**時間**而非距離定義（最長 2:30，另有兩次 2:15 與一次 2:00）（[Fellrnr](https://fellrnr.com/wiki/Jack_Daniels_Running_Formula)）。這是四位作者中**唯一**用 run/walk + 時間定義長跑的馬拉松課表，對 學員 這種量級是可直接銜接的。
 
 4. **關鍵：Daniels 的長跑規則本身就對「低於 40 miles/週」另立條款**。規則是：**週量 < 40 miles/64 km 者，長跑上限為週里程的 30%；週量 ≥ 40 miles 者，取 25% 與 150 分鐘中較小者**（[Fellrnr](https://fellrnr.com/wiki/Jack_Daniels)、[run.wxm.be 讀書筆記](https://run.wxm.be/books/jack-daniels-running-formula.html)，兩來源獨立互證；Daniels 原句被引為「For those who are accumulating 40 or more miles per week, I suggest that L runs not exceed the lesser of 25 percent of weekly mileage or 150 minutes」）。**這條 <40 mi 的分支證明 Daniels 明確預期系統會被低量跑者使用。**
 
@@ -39,17 +39,17 @@
 
 6. **強度分配以百分比表述，天然可隨量縮放**。Daniels 主張約 **80% 的跑量為 Easy**，且單次課的質量上限為：**T 配速 ≤ 週里程 10%、I 配速 ≤ 8%、R 配速 ≤ 5%**（[Coach Ray](https://www.coachray.nz/2023/05/03/jack-daniels-running-intensity/)）。**因為是百分比而非絕對距離，低量時會自動等比縮小**——這是 Daniels 在結構上優於固定距離課表的核心原因。
 
-> **對 Fu 的意涵**：Daniels 的**規則體系**（長跑 % 上限、質量課 % 上限、80% Easy、VDOT 配速）在 15K/週完全可運作且能隨量成長平滑放大；但**現成的 2Q 課表**不該直接套用。合理路徑是採 Daniels 的規則層 + 低量期先走 To Finish/Novice 型態。
+> **對 學員 的意涵**：Daniels 的**規則體系**（長跑 % 上限、質量課 % 上限、80% Easy、VDOT 配速）在 15K/週完全可運作且能隨量成長平滑放大；但**現成的 2Q 課表**不該直接套用。合理路徑是採 Daniels 的規則層 + 低量期先走 To Finish/Novice 型態。
 
 ### 對「Daniels 比 Hansons 更適合低量」此一工作假設的檢驗
 
 **假設成立，但有兩點必須修正，否則會誤用：**
 
-- ⚠️ **修正一**：Daniels 的優勢在**規則層（百分比、VDOT）**，不在**現成 2Q 課表**。若把「Daniels 適合低量」直接理解成「用 2Q 的 40 mpw 階」，會踩到「Q workouts 在低量下不合理」的已知問題，且 40 mpw 階（≈64K/週）本身仍是 Fu 目前量的四倍以上。
+- ⚠️ **修正一**：Daniels 的優勢在**規則層（百分比、VDOT）**，不在**現成 2Q 課表**。若把「Daniels 適合低量」直接理解成「用 2Q 的 40 mpw 階」，會踩到「Q workouts 在低量下不合理」的已知問題，且 40 mpw 階（≈64K/週）本身仍是 學員 目前量的四倍以上。
 - ⚠️ **修正二**：Hansons 的 **16 mile 長跑上限**看似「對低量友善」，實際**恰恰相反**。該上限的成立前提是週量 50–70 miles；在低量下 16 miles 會嚴重違反其自身的 25–30% 規則。**不可以只抄 Hansons 的長跑上限而不抄它的量。**
-- ✅ **未發現反證**：四個方法中，Hansons（官方門檻 32K/週）、Pfitzinger（最低階起 33 mi、峰 55 mi，且明列「不適合初學者」）都對低量跑者設有明確或實質的排除。Daniels 是唯一有 <40 mi 明文分支者。Higdon Novice 1 則是唯一**起始週量恰為 15 miles/24K，與 Fu 目前量幾乎完全吻合**的課表（經官方 PDF 逐週加總查證，見下）。
+- ✅ **未發現反證**：四個方法中，Hansons（官方門檻 32K/週）、Pfitzinger（最低階起 33 mi、峰 55 mi，且明列「不適合初學者」）都對低量跑者設有明確或實質的排除。Daniels 是唯一有 <40 mi 明文分支者。Higdon Novice 1 則是唯一**起始週量恰為 15 miles/24K，與 學員 目前量幾乎完全吻合**的課表（經官方 PDF 逐週加總查證，見下）。
 
-> **附帶重要發現**：若決策目標是「現在就能開始跑的課表」，**Higdon Novice 1 的量級比 Daniels 與 Hansons 都更貼合 Fu**（第 1 週 15 mi/24.1K，尖峰 40 mi/64.4K）。但 Higdon 幾乎沒有質量課、也不提供強度分配規則，無法單獨支撐「訓練品質評估」這個專案主目標。**Higdon 適合作為量的斜坡（ramp），Daniels 適合作為規則層**——兩者可組合，詳見〈查證限制〉末段的說明。
+> **附帶重要發現**：若決策目標是「現在就能開始跑的課表」，**Higdon Novice 1 的量級比 Daniels 與 Hansons 都更貼合 學員**（第 1 週 15 mi/24.1K，尖峰 40 mi/64.4K）。但 Higdon 幾乎沒有質量課、也不提供強度分配規則，無法單獨支撐「訓練品質評估」這個專案主目標。**Higdon 適合作為量的斜坡（ramp），Daniels 適合作為規則層**——兩者可組合，詳見〈查證限制〉末段的說明。
 
 ---
 
@@ -175,7 +175,7 @@ Elite 課表為「四期各四週，共 16 週」（[run.wxm.be](https://run.wxm
 **前提與禁忌**
 書名與官方文案即定位 **"serious marathoners and their coaches"**、"written for serious runners"。第三方建議：開始 18/55 前應能舒服跑到尖峰的 **75–80%**（即約 40–45 mi/週）並有 2 小時以上長跑習慣（[Running with Rock](https://runningwithrock.com/pfitz-marathon-training-explained/)）；[Buena Vida](https://buenavida.run/plans/pfitz-am-12wk-55-70/) 對 12 週 55–70 階要求「進場時已維持 55 mi/週、近期長跑接近 16 mi」。[Fellrnr](https://fellrnr.com/wiki/Pfitzinger) 對 beginners、novices、維持型跑者、訓練時間有限者、曾過度訓練者、4:30+ 完賽者**一律評 0 分**，並稱「需要規律跑 16+ mile 長跑才該考慮此課」。
 
-> **對 Fu 的意涵**：四者中門檻最高，最低階起跑點（53 km/週）已是 Fu 目前量的 3.5 倍。**明確排除。**
+> **對 學員 的意涵**：四者中門檻最高，最低階起跑點（53 km/週）已是 學員 目前量的 3.5 倍。**明確排除。**
 
 ---
 
@@ -206,7 +206,7 @@ Elite 課表為「四期各四週，共 16 週」（[run.wxm.be](https://run.wxm
 | 17 | 4+6+3 | 8 | 21.0 | 33.8 |
 | 18 | 3+4+2 | *馬拉松 26.2* | 35.2 | 56.6 |
 
-- **第 1 週 = 15.0 mi / 24.1 km**（與 Fu 目前 15K/週 同一量級，僅高約 60%）
+- **第 1 週 = 15.0 mi / 24.1 km**（與 學員 目前 15K/週 同一量級，僅高約 60%）
 - **尖峰（非賽事週）= 第 15 週 40.0 mi / 64.4 km**
 - 官方 TrainingPeaks 課表頁記全期**平均 24 miles/週**、最長課 20 miles、每週 4 跑 + 1 交叉訓練 + 2 休（[TrainingPeaks](https://www.trainingpeaks.com/training-plans/running/marathon/tp-139218/hal-higdon-marathon-novice-1)）。
 
@@ -302,5 +302,5 @@ Novice 1 **無指定質量課**。Higdon 明言「**Run Slow**」、「there is 
 ## 附註：本文未涵蓋但影響決策的事項
 
 - 本文只比較**週期結構**。配速換算與負荷模型已定案，故 Daniels 的 VDOT 表、各方法的配速定義方式均未納入比較。
-- **Fu 目前 15K/週、月跑 4–7 次的頻率**是比里程更關鍵的限制：Hansons（6 天/週）、Pfitzinger（5–7 天/週）在**頻率**上就已不可行，Daniels 2Q（隱含 5–7 天）亦然。Higdon Novice 1 的 **4 跑 + 1 交叉**是四者中唯一接近 Fu 現況者。
+- **學員 目前 15K/週、月跑 4–7 次的頻率**是比里程更關鍵的限制：Hansons（6 天/週）、Pfitzinger（5–7 天/週）在**頻率**上就已不可行，Daniels 2Q（隱含 5–7 天）亦然。Higdon Novice 1 的 **4 跑 + 1 交叉**是四者中唯一接近 學員 現況者。
 - 若決策方向為「Daniels 規則層 + 低量斜坡」，需注意 Daniels 的百分比規則在極低量時會產出過短的質量課（如 15K/週時 T 課上限僅 1.5K），**該規則在此量級的實用下界未能查證**，建議實作時設定絕對值下限並標記為專案自訂決策，而非 Daniels 原則。

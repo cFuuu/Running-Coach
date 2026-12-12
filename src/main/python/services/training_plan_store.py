@@ -320,7 +320,7 @@ def set_plan_link(
     """把學員在行事曆確認的「這場是課表」寫入 `training_plan.linked_activity_id`。
 
     `activity_id=None` 清除連結。課表**只寫這一欄**，不改課表內容、不動其他列；
-    寫入後對當天跑 `resolve_for_dates()` 重算生效課種（2026-10-24 Fu 決定），
+    寫入後對當天跑 `resolve_for_dates()` 重算生效課種（2026-10-24 學員 決定），
     有變動的場次放在回傳的 `reclassified`——
     這是 PLAN.md §1「課表配對歧義時由學員確認」唯一開放的寫入；啟發式配對的
     結果仍不落地（見 plan_reconciliation 原則 4）。
@@ -330,7 +330,7 @@ def set_plan_link(
           與「是別人的」，避免透露其他學員的資料是否存在）
         - 課表 `is_active=1`：已被取代的舊版本不接受新連結
         - 活動存在、屬於這位學員（同上）
-        - ~~活動日期等於 `planned_date`~~：2026-11-19（N-42）Fu 決定可連到任一天的課表
+        - ~~活動日期等於 `planned_date`~~：2026-11-19（N-42）學員 決定可連到任一天的課表
         - 活動不是已併入主課的暖身（`warmup_for_activity_id` 非空）——要連的是主課
         - 運動種類相容（`plan_reconciliation.is_compatible`，與配對規則同一份判斷）
         - 該活動沒有已連結到另一份生效課表：否則兩份課表都會宣稱被同一場執行

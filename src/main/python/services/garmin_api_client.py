@@ -8,7 +8,7 @@
 認證一律透過 `garmin_auth.load_client()`（只讀 token），本模組**不含**
 任何帳密登入路徑——理由見 `garmin_auth` 模組 docstring 與 CLAUDE.md §🔐。
 
-## 實測要點（2026-09-01 對 Fu 的真實帳號驗證）
+## 實測要點（2026-09-01 對 學員 的真實帳號驗證）
 
 - **單位是標準公尺／秒**，與官方匯出包的 `CENTIMETER`／`MILLISECOND`
   **不同**。例：`distance=10158.57`（公尺）對應 10.16km。故正規化層
@@ -254,7 +254,7 @@ class GarminApiClient:
         """取得單日健康狀態（Garmin Connect「健康狀態」卡）。
 
         `garminconnect` 沒有對應方法，直接呼叫 Garmin Connect 網頁使用的端點
-        （Fu 於 2026-10-22 自網頁 Network 面板取得；網頁版前綴 `/gc-api` 是瀏覽器
+        （學員 於 2026-10-22 自網頁 Network 面板取得；網頁版前綴 `/gc-api` 是瀏覽器
         專用的轉接，經 connectapi 主機時不需要）。回傳 `metrics` 陣列：每個指標的
         睡眠期間數值、個人基準上下限、`status`（IN_RANGE 等）與 `percentage`
         （數值在範圍內的位置），另有 `outliersCount`。實測與網頁數字完全一致。
@@ -274,7 +274,7 @@ class GarminApiClient:
         """取得心率區間設定（手錶實際採用的 HRmax、靜止心率與各區下限）。
 
         `garminconnect` 沒有對應方法，直接呼叫 Garmin Connect 網頁使用的端點。
-        實測 2026-10-23：回傳 list，每個運動一筆（Fu 的帳號只有
+        實測 2026-10-23：回傳 list，每個運動一筆（學員 的帳號只有
         `sport='DEFAULT'`），含 `maxHeartRateUsed`（193）、
         `restingHeartRateUsed`（48，`restingHrAutoUpdateUsed=True` 時由 Garmin
         自動更新）、`trainingMethod`（`HR_RESERVE`）與 `zone1Floor`～`zone5Floor`。

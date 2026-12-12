@@ -64,7 +64,7 @@ def resolve_workout_type(
 def shift_relabel_min_ratio() -> float:
     """週末窗口推論的配對，活動距離至少要達課表距離的這個比例才改標課種（N-42）。
 
-    由環境變數 `RC_PLAN_SHIFT_RELABEL_MIN_RATIO` 設定，預設 0.7（Fu 2026-11-19 定）。
+    由環境變數 `RC_PLAN_SHIFT_RELABEL_MIN_RATIO` 設定，預設 0.7（學員 2026-11-19 定）。
     """
     raw = os.environ.get("RC_PLAN_SHIFT_RELABEL_MIN_RATIO")
     if raw is None or not raw.strip():

@@ -573,7 +573,7 @@ CREATE TABLE IF NOT EXISTS training_plan (
 -- 持續、結束日未知）。一般筆記查詢時 COALESCE(end_date, start_date) 即為涵蓋
 -- 區間末日；追蹤事項的涵蓋末日另見下段。
 --
--- 追蹤事項（2026-10-26 TODO N-35，Fu 定案）：受傷、感冒這類要持續關注的狀況，
+-- 追蹤事項（2026-10-26 TODO N-35，學員 定案）：受傷、感冒這類要持續關注的狀況，
 -- 教練問過學員同意後追蹤到學員說好了或不用再追蹤。tracking_status 是**生命週期**
 -- 而不是分類，因此與上面「不設類型／嚴重度」不衝突：它不描述這件事是什麼、
 -- 有多嚴重（那些仍只在 note 原話裡），只記錄「教練現在該不該問、問到哪裡了」，
@@ -627,7 +627,7 @@ CREATE TABLE IF NOT EXISTS daily_feel (
 );
 
 -- coach_conversations / coach_messages：AI 教練面板（dashboard 右側）的聊天紀錄。
--- 承 DASHBOARD_TASKS.md D.0 決策 3（2026-09-08 Fu 拍板）。
+-- 承 DASHBOARD_TASKS.md D.0 決策 3（2026-09-08 學員 拍板）。
 --
 -- ⚠️ 硬邊界：**這兩張表只存原始對話，永不進事實層、規則引擎不讀。**
 -- 它不是 TODO.md N-8 的「跨對話結構化記憶」，只是其日後的原料——
@@ -665,7 +665,7 @@ CREATE TABLE IF NOT EXISTS coach_messages (
     UNIQUE (conversation_id, seq)
 );
 
--- analysis_reports：總覽「AI 分析」按鈕產出的分析報告（2026-10-14 Fu 決定保存）。
+-- analysis_reports：總覽「AI 分析」按鈕產出的分析報告（2026-10-14 學員 決定保存）。
 -- 由 Claude Code 無互動 session（services/coach_analysis.py）產生。
 --
 -- ⚠️ 與 coach_messages 同一條硬邊界：**只存原始報告，永不進事實層、規則引擎不讀。**

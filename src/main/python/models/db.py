@@ -153,7 +153,7 @@ def _drop_claude_code_import(conn: sqlite3.Connection) -> None:
     """2026-10-27：移除 Claude Code 問答匯入（N-33）留下的資料與欄位。
 
     2026-10-25 曾把 Claude Code session 裡的 MCP 教練問答匯入 coach_conversations
-    （source='claude_code'），10-27 Fu 決定只保留在 Dashboard 網頁上問的內容，
+    （source='claude_code'），10-27 學員 決定只保留在 Dashboard 網頁上問的內容，
     匯入功能整個移除。跑過那版的資料庫（公司與家裡的電腦都可能有）在這裡清掉：
     匯入的對話與訊息、coach_import_dismissed 表、source／source_session_id 欄位。
     沒有這些欄位的資料庫什麼都不做，可重複執行。
