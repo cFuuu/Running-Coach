@@ -496,8 +496,10 @@ def sync_garmin_data(
     在對話中告知使用者後，再以相同參數實際執行。若使用者已明確要求
     立即同步，可直接執行並在回覆中轉述 `estimate`。
 
-    回傳值一律含 `days`（實際採用天數）、`days_auto_resolved`（是否為
-    自動回推）、`gap_truncated`、`estimate`。若 `gap_truncated=True`，
+    回傳值一律含 `days`（活動區間天數）、`wellness_days`（每日身體數據
+    天數；自動回推時只看每日數據自己的最新日，可能比 `days` 短）、
+    `days_auto_resolved`（是否為自動回推）、`gap_truncated`、`estimate`。
+    若 `gap_truncated=True`，
     代表距上次同步已超過 90 天、更早的缺口本次補不到，須告知使用者
     改下載官方匯出包並在終端機執行 garmin_import_runner。
 

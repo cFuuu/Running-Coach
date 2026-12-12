@@ -28,7 +28,6 @@
 | 🟡 | [N-21 每週課表入口](#n-21) ＋ [N-17 S4 行事曆補完](#n-17) | 新增 `#/plan` view，或併入行事曆的「課表清單」子模式（擇一） | S4 的 `GET /api/plan` 尚未實作 |
 | 🟡 | [N-23 TrailRunCoach 參考項目](#n-23) | 跑後 RPE 是否採用（須先 dump 真實 API）；停訓後復跑量的「中斷」定義 | 復跑量可併入 N-12 討論 |
 | 🟡 | [N-18 ② 強度分佈達標比對](#n-18) | 確認採用的區間定義（須用 Fu 手錶 %HRR 五區） | 無其他前置 |
-| 🟡 | [N-46 同步加速](#n-46) | 細部計畫（[PLAN §12](PLAN.md#12-同步加速n-462026-12-12-計畫待-fu-確認)）是否照做；往前多抓的天數要不要從 3 天降為 2 天 | 確認後可直接實作；與 N-45 定時同步相容 |
 | ⚪ | [N-37 分享圖數字字體](#n-37) | 只用一套（推薦 Montserrat），或做成可切換選項 | |
 
 ### B. 可直接實作（規格已定或無決策爭議）
@@ -45,6 +44,7 @@
 | 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 Fu 本機瀏覽器確認 |
 | 🟡 | [N-43 離線快照可切換首頁日期](#n-43) | 逐日預烘近 90 天（`--home-days`），2026-11-19 已完成 | 剩 iPhone 開離線檔實測 |
 | 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 Fu 本機確認；同日多筆起床快照取哪筆待定 |
+| 🟡 | [N-46 同步加速](#n-46) | 每日數據與活動分開回推起點、請求間隔可設定，2026-12-12 已完成 | 剩 Fu 試用 0.5 秒一週 |
 | 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 Fu 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 Fu 執行 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39) | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
@@ -1559,10 +1559,10 @@
     - [ ] **Fu**：Anthropic Console 設每月花費上限。
     - [ ] 第一次備份還原演練；用 VM 照 SERVER_SETUP.md＋DEPLOY.md 演練一次重灌。
 
-- <a id="n-46"></a>**🟡 N-46 同步加速（2026-12-12 Fu 提出，計畫待確認）**：Fu 問同步能不能更快。現在每日數據的起點被活動最新日拖到比較早，同步剛跑完再跑一次仍要 6 天、49 次請求。計畫見 [PLAN.md §12](PLAN.md#12-同步加速n-462026-12-12-計畫待-fu-確認)。同日已先加 `scripts/dashboard_sync.cmd`（先同步再啟動 Dashboard，與 `scripts/dashboard.cmd` 並存，由使用者自己選）。
-  - [ ] ⓪ Fu 確認 PLAN §12 的 A、B 兩項；往前多抓的天數維持 3 天或降為 2 天。
-  - [ ] ① A 每日數據分開回推：`garmin_sync_runner` 新增只看 `daily_wellness` 最新日的回推；`sync()` 分成活動區間與每日數據區間；回傳值新增 `wellness_days`、`wellness_start_date`；`estimate_sync_cost` 改用每日數據天數；更新 CLI `_print_plan` 與 MCP `sync_garmin_data` 說明（前端只顯示 `estimate.summary`，不用改）；更新模組 docstring 與 PLAN §1（新增一列決策，標明修正 2026-09-01 那列的哪一部分）。
-  - [ ] ② B 請求間隔可設定：`garmin_api_client` 讀 `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1.0，下限 0.5，不合法就報錯）；`estimate_sync_cost` 改用實際間隔；`.env.example` 補 key 與說明。
-  - [ ] ③ 測試：活動舊、每日數據新時兩個區間不同；指定 `days` 時兩者相同；空資料庫；任一區間被夾到 90 天時 `gap_truncated`；間隔的解析、下限與預估耗時。
-  - [ ] ④ 真實帳號同步一次：用 `--dry-run` 比對改前改後的請求數，再實際同步，確認活動與每日數據都有寫入，沒有 429。
+- <a id="n-46"></a>**✅ N-46 同步加速（2026-12-12 Fu 提出並確認，同日完成；剩 Fu 試用 0.5 秒一週）**：Fu 問同步能不能更快。現在每日數據的起點被活動最新日拖到比較早，同步剛跑完再跑一次仍要 6 天、49 次請求。計畫見 [PLAN.md §12](PLAN.md#12-同步加速n-462026-12-12-fu-確認已實作)。同日已先加 `scripts/dashboard_sync.cmd`（先同步再啟動 Dashboard，與 `scripts/dashboard.cmd` 並存，由使用者自己選）。
+  - [x] ⓪ Fu 確認 PLAN §12 的 A、B 兩項，往前多抓維持 3 天（2026-12-12）。
+  - [x] ① A 每日數據分開回推：`garmin_sync_runner` 新增只看 `daily_wellness` 最新日的回推；`sync()` 分成活動區間與每日數據區間；回傳值新增 `wellness_days`、`wellness_start_date`；`estimate_sync_cost` 改用每日數據天數；更新 CLI `_print_plan` 與 MCP `sync_garmin_data` 說明（前端只顯示 `estimate.summary`，不用改）；更新模組 docstring 與 PLAN §1（新增一列決策，標明修正 2026-09-01 那列的哪一部分）。
+  - [x] ② B 請求間隔可設定：`garmin_api_client` 讀 `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1.0，下限 0.5，不合法就報錯）；`estimate_sync_cost` 改用實際間隔；`.env.example` 補 key 與說明。
+  - [x] ③ 測試（新增 19 項；全部 1290 項只有改動前就失敗的 `test_vdot_engine` 一項失敗）：活動舊、每日數據新時兩個區間不同；指定 `days` 時兩者相同；空資料庫；任一區間被夾到 90 天時 `gap_truncated`；間隔的解析、下限與預估耗時。
+  - [x] ④ 真實帳號：dry-run 由 6 天／49 次降為 4 天／33 次；0.5 秒實際同步 12/07–12/12，活動 3 筆、每日數據 4 天、約 16 秒預估，無 429，12/09–12/12 的睡眠分數與 HRV 狀態都有寫入；間隔設 0.1 會報錯並以 1 結束。
   - [ ] ⑤ Fu 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。

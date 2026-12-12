@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import sqlite3
 import unittest
+import unittest.mock
 
 from src.main.python.services import garmin_sync_runner as runner
 
@@ -605,6 +607,86 @@ class TestResolveSyncDays(unittest.TestCase):
         self.assertGreaterEqual(days, 1)
 
 
+class TestResolveWellnessDays(unittest.TestCase):
+    """N-46：每日數據只看 daily_wellness 自己的最新日，不被活動最新日拖長。"""
+
+    def setUp(self):
+        self.conn = sqlite3.connect(":memory:")
+        self.conn.row_factory = sqlite3.Row
+        self.conn.executescript(FULL_TEST_SCHEMA_SQL)
+        self.today = datetime.date(2026, 12, 12)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _add_activity(self, started_at):
+        self.conn.execute(
+            "INSERT INTO activities (athlete_id, activity_type, started_at, source, "
+            "fetched_at) VALUES (1, 'running', ?, 'garmin_export', 'x')",
+            (started_at,),
+        )
+
+    def _add_wellness(self, date):
+        self.conn.execute(
+            "INSERT INTO daily_wellness (athlete_id, date, source, fetched_at) "
+            "VALUES (1, ?, 'garmin_export', 'x')",
+            (date,),
+        )
+
+    def test_wellness_ignores_older_activity_date(self):
+        """★ 活動停在 12/10、每日數據到 12/12：每日數據 4 天，活動區間仍 6 天。"""
+        self._add_activity("2026-12-10T18:00:00")
+        self._add_wellness("2026-12-12")
+        self.conn.commit()
+        self.assertEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today),
+            1 + runner.OVERLAP_DAYS,
+        )
+        self.assertEqual(
+            runner.resolve_sync_days(self.conn, 1, today=self.today),
+            3 + runner.OVERLAP_DAYS,
+        )
+
+    def test_long_activity_rest_does_not_stretch_wellness(self):
+        self._add_activity("2026-12-01T18:00:00")
+        self._add_wellness("2026-12-11")
+        self.conn.commit()
+        self.assertEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today),
+            2 + runner.OVERLAP_DAYS,
+        )
+
+    def test_clamps_to_max_auto_sync_days(self):
+        self._add_wellness("2020-01-01")
+        self.conn.commit()
+        self.assertEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today),
+            runner.MAX_AUTO_SYNC_DAYS,
+        )
+
+    def test_empty_wellness_falls_back_to_activity_range(self):
+        """每日數據表為空：沿用活動區間，才補得到只匯入活動的資料庫。"""
+        self._add_activity("2026-12-05T18:00:00")
+        self.conn.commit()
+        self.assertEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today),
+            runner.resolve_sync_days(self.conn, 1, today=self.today),
+        )
+
+    def test_empty_database_uses_default(self):
+        self.assertEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today),
+            runner.DEFAULT_SYNC_DAYS,
+        )
+
+    def test_future_dated_row_still_valid(self):
+        self._add_wellness("2026-12-13")
+        self.conn.commit()
+        self.assertGreaterEqual(
+            runner.resolve_wellness_days(self.conn, 1, today=self.today), 1
+        )
+
+
 class TestEstimateSyncCost(unittest.TestCase):
     """★ 同步前的耗時預告——讓使用者在打 API 前知道成本。
 
@@ -637,6 +719,24 @@ class TestEstimateSyncCost(unittest.TestCase):
     def test_human_readable_text_included(self):
         est = runner.estimate_sync_cost(7)
         self.assertIn("57", est["summary"])
+
+    def test_wellness_days_drive_request_count(self):
+        """N-46：請求數看每日數據天數，不看活動區間天數。"""
+        est = runner.estimate_sync_cost(6, wellness_days=4)
+        self.assertEqual(est["request_count"], 1 + 4 * 8)
+        self.assertIn("4 天", est["summary"])
+
+    def test_interval_env_changes_estimated_seconds(self):
+        """★ 預估耗時跟著 RC_GARMIN_REQUEST_INTERVAL_SEC，不固定用 1 秒。"""
+        with unittest.mock.patch.dict(
+            os.environ, {"RC_GARMIN_REQUEST_INTERVAL_SEC": "0.5"}
+        ):
+            est = runner.estimate_sync_cost(4)
+        self.assertAlmostEqual(est["estimated_seconds"], (1 + 4 * 8) * 0.5, places=3)
+
+    def test_explicit_interval_argument(self):
+        est = runner.estimate_sync_cost(4, interval_sec=2.0)
+        self.assertAlmostEqual(est["estimated_seconds"], (1 + 4 * 8) * 2.0, places=3)
 
 
 class TestSyncReportsPlanAndCost(unittest.TestCase):
@@ -690,6 +790,73 @@ class TestSyncReportsPlanAndCost(unittest.TestCase):
         self.conn.commit()
         result = runner.sync(self.conn, 1, client=FakeApi(), today=self.today)
         self.assertFalse(result["gap_truncated"])
+
+    def test_auto_mode_wellness_range_is_shorter_than_activity_range(self):
+        """★ 活動停在 08-10、每日數據到 08-15、今天 08-16：活動 10 天，每日數據只抓 5 天並真的只打這 5 天。"""
+        self.conn.execute(
+            "INSERT INTO activities (athlete_id, activity_type, started_at, source, "
+            "fetched_at) VALUES (1, 'running', '2026-08-10T18:00:00', 'garmin_export', 'x')"
+        )
+        self.conn.execute(
+            "INSERT INTO daily_wellness (athlete_id, date, source, fetched_at) "
+            "VALUES (1, '2026-08-15', 'garmin_export', 'x')"
+        )
+        self.conn.commit()
+
+        class RecordingApi(FakeApi):
+            def __init__(self):
+                super().__init__()
+                self.wellness_dates = []
+                self.activity_range = None
+
+            def fetch_activities(self, start_date, end_date):
+                self.activity_range = (start_date, end_date)
+                return super().fetch_activities(start_date, end_date)
+
+            def fetch_daily_wellness_raw(self, cdate):
+                self.wellness_dates.append(cdate)
+                return super().fetch_daily_wellness_raw(cdate)
+
+        api = RecordingApi()
+        result = runner.sync(self.conn, 1, client=api, today=self.today)
+        self.assertEqual(result["days"], 6 + 1 + runner.OVERLAP_DAYS)
+        self.assertEqual(result["wellness_days"], 1 + 1 + runner.OVERLAP_DAYS)
+        self.assertEqual(result["wellness_start_date"], "2026-08-12")
+        self.assertEqual(
+            api.activity_range[0], datetime.date(2026, 8, 16) - datetime.timedelta(days=result["days"] - 1)
+        )
+        self.assertEqual(
+            api.wellness_dates,
+            [datetime.date(2026, 8, 12) + datetime.timedelta(days=i) for i in range(5)],
+        )
+        self.assertEqual(result["estimate"]["request_count"], 1 + 5 * 8)
+
+    def test_explicit_days_applies_to_both_ranges(self):
+        result = runner.sync(self.conn, 1, days=3, client=FakeApi(), today=self.today, dry_run=True)
+        self.assertEqual(result["wellness_days"], 3)
+        self.assertEqual(result["wellness_start_date"], result["start_date"])
+
+    def test_truncated_when_only_wellness_range_hits_limit(self):
+        """任一區間被夾到 90 天都要標 gap_truncated。"""
+        self.conn.execute(
+            "INSERT INTO daily_wellness (athlete_id, date, source, fetched_at) "
+            "VALUES (1, '2020-01-01', 'garmin_export', 'x')"
+        )
+        self.conn.commit()
+        result = runner.sync(self.conn, 1, client=FakeApi(), today=self.today, dry_run=True)
+        self.assertTrue(result["gap_truncated"])
+        self.assertEqual(result["wellness_days"], runner.MAX_AUTO_SYNC_DAYS)
+
+    def test_invalid_interval_env_reports_unavailable_instead_of_defaulting(self):
+        """★ RC_GARMIN_REQUEST_INTERVAL_SEC 設錯：回報原因，不默默改用預設值。"""
+        api = FakeApi()
+        with unittest.mock.patch.dict(
+            os.environ, {"RC_GARMIN_REQUEST_INTERVAL_SEC": "0.1"}
+        ):
+            result = runner.sync(self.conn, 1, client=api, today=self.today)
+        self.assertFalse(result["available"])
+        self.assertIn("RC_GARMIN_REQUEST_INTERVAL_SEC", result["reason"])
+        self.assertEqual(api.activity_calls, 0)
 
     def test_dry_run_does_not_touch_api_or_db(self):
         """★ dry-run：只回報計畫與成本，不打 API、不寫入。"""

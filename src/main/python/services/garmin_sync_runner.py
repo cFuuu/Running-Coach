@@ -20,7 +20,13 @@
     斷點 = min(activities 最新日, daily_wellness 最新日)
     天數 = (今天 − 斷點) + 1 + OVERLAP_DAYS，夾到 MAX_AUTO_SYNC_DAYS
 
-三個設計要點：
+這個區間用於**活動**（整段只要 1 次請求，區間長短幾乎不影響耗時）。
+**每日身體數據另算**（N-46，`resolve_wellness_days()`）：只看 `daily_wellness`
+自己的最新日，同樣往前多抓 `OVERLAP_DAYS` 天。每日數據天天都有，沒有稍晚
+才上傳的問題；若跟著活動的斷點走，休息幾天後每日數據會白白多抓好幾天
+（每天 8 次請求）。`daily_wellness` 為空時沿用活動區間。
+
+三個設計要點（以下 1 針對活動區間）：
 
 1. **斷點取兩表較舊者**。兩表天生不同步——沒運動的日子沒有活動列，
    wellness 卻天天都有。以較新的 wellness 日期為斷點，會讓當天稍晚
@@ -31,6 +37,9 @@
 3. **夾到 `MAX_AUTO_SYNC_DAYS`（90 天）**。wellness 是逐日各打 4 個
    端點，天數與請求數成正比；超過此範圍應走官方匯出包。夾擠發生時
    結果會帶 `gap_truncated=True`，呼叫端須據此提示使用者。
+
+請求間隔預設 1 秒，可用環境變數 `RC_GARMIN_REQUEST_INTERVAL_SEC` 調整
+（下限 0.5 秒，設錯會回報錯誤而非默默改用預設值）；耗時預估跟著實際間隔算。
 
 ⚠️ 同步前應先以 `dry_run=True` 取得 `estimate` 並告知使用者預計耗時
 ——這是與 Fu 議定的行為（2026-09-01）。CLI 已內建詢問確認；MCP tool
@@ -117,6 +126,7 @@ from src.main.python.services.garmin_api_client import (
     GarminApiClient,
     GarminFetchError,
     GarminRateLimited,
+    resolve_request_interval_sec,
 )
 from src.main.python.services.garmin_auth import GarminAuthError, GarminAuthRequired
 from src.main.python.services.warmup_links import link_warmups
@@ -167,7 +177,8 @@ MAX_AUTO_SYNC_DAYS = 90
 # ——若忘記同步更新，耗時預告會低估，違反與 Fu 議定的預告行為。
 _WELLNESS_ENDPOINTS_PER_DAY = 8
 
-# 節流間隔沿用 client 的預設值，讓耗時預估與實際行為一致。
+# 預設節流間隔；實際間隔可用環境變數 RC_GARMIN_REQUEST_INTERVAL_SEC 調整（N-46），
+# 耗時預估一律用 resolve_request_interval_sec() 的結果，與 client 實際行為一致。
 REQUEST_INTERVAL_SEC = DEFAULT_REQUEST_INTERVAL_SEC
 
 # 需要維護 metric_coverage 的 daily_wellness 欄位。名稱與既有資料一致
@@ -1344,6 +1355,15 @@ def _latest_date(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | N
     return datetime.date.fromisoformat(min(candidates))
 
 
+def _latest_wellness_date(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | None:
+    """`daily_wellness` 最新日期；表為空回 None。"""
+    row = conn.execute(
+        "SELECT MAX(date) AS latest FROM daily_wellness WHERE athlete_id = ?",
+        (athlete_id,),
+    ).fetchone()
+    return datetime.date.fromisoformat(row["latest"]) if row and row["latest"] else None
+
+
 def resolve_sync_days(
     conn: sqlite3.Connection,
     athlete_id: int,
@@ -1369,27 +1389,60 @@ def resolve_sync_days(
     return min(gap + 1 + OVERLAP_DAYS, MAX_AUTO_SYNC_DAYS)
 
 
-def estimate_sync_cost(days: int, expected_activities: int = 0) -> dict:
+def resolve_wellness_days(
+    conn: sqlite3.Connection,
+    athlete_id: int,
+    today: datetime.date | None = None,
+) -> int:
+    """每日身體數據要回抓幾天（N-46）。
+
+    起點只看 `daily_wellness` 自己的最新日，再往前多抓 `OVERLAP_DAYS` 天：
+    每日數據天天都有，沒有「稍晚才上傳」的問題，不必被活動最新日拖著多抓；
+    隔天才算出的睡眠／HRV／訓練完備程度由重疊天數補齊。
+
+    `daily_wellness` 為空時沿用 `resolve_sync_days()`（活動區間），讓只匯入
+    活動的資料庫仍能補到每日數據。結果夾到 `MAX_AUTO_SYNC_DAYS`。
+    """
+    latest = _latest_wellness_date(conn, athlete_id)
+    if latest is None:
+        return resolve_sync_days(conn, athlete_id, today=today)
+    end_date = today or datetime.date.today()
+    gap = max((end_date - latest).days, 0)
+    return min(gap + 1 + OVERLAP_DAYS, MAX_AUTO_SYNC_DAYS)
+
+
+def estimate_sync_cost(
+    days: int,
+    expected_activities: int = 0,
+    wellness_days: int | None = None,
+    interval_sec: float | None = None,
+) -> dict:
     """預估同步的 API 請求數與耗時，供呼叫端在真的打 API 前告知使用者。
 
     成本結構：活動只打 1 次（`get_activities_by_date` 吃日期區間），
     wellness 則**逐日**各打 `_WELLNESS_ENDPOINTS_PER_DAY`（8）個端點，
-    故基本總數 = 1 + days × 8。
+    故基本總數 = 1 + wellness_days × 8（`wellness_days` 省略時等於 `days`；
+    自動模式下每日數據的天數可能比活動區間短，見 `resolve_wellness_days`）。
     另每場跑步**各多 2 次**（`get_activity_splits` 分圈、`get_activity_details`
     逐點資料）——`expected_activities` 即該筆數，未知時傳 0（僅低估這部分）。
-    每次呼叫之間有 `REQUEST_INTERVAL_SEC` 的節流間隔。
+    每次呼叫之間有節流間隔：`interval_sec` 省略時讀環境變數
+    `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1 秒），與 client 實際行為一致。
 
     預估值只計節流時間，未計網路往返，實際耗時會略長於此。
     """
-    request_count = 1 + days * _WELLNESS_ENDPOINTS_PER_DAY + expected_activities * 2
-    estimated_seconds = request_count * REQUEST_INTERVAL_SEC
+    if wellness_days is None:
+        wellness_days = days
+    if interval_sec is None:
+        interval_sec = resolve_request_interval_sec()
+    request_count = 1 + wellness_days * _WELLNESS_ENDPOINTS_PER_DAY + expected_activities * 2
+    estimated_seconds = request_count * interval_sec
     minutes = int(estimated_seconds // _SECONDS_PER_MINUTE)
     seconds = int(estimated_seconds % _SECONDS_PER_MINUTE)
     duration_text = f"約 {minutes} 分 {seconds} 秒" if minutes else f"約 {seconds} 秒"
     return {
         "request_count": request_count,
         "estimated_seconds": estimated_seconds,
-        "summary": f"{days} 天／{request_count} 次 API 請求／{duration_text}",
+        "summary": f"{wellness_days} 天／{request_count} 次 API 請求／{duration_text}",
     }
 
 
@@ -1404,9 +1457,10 @@ def sync(
 ) -> dict:
     """同步最近 `days` 天的活動與每日身體數據。
 
-    `days` 省略時**自動依資料庫現況回推**（見 `resolve_sync_days`），
-    這是預設行為——避免長期未同步時只補固定天數而漏掉中間的缺口。
-    明確給值則照給的走，不受自動推導與 `MAX_AUTO_SYNC_DAYS` 影響。
+    `days` 省略時**自動依資料庫現況回推**，這是預設行為——避免長期未同步時
+    只補固定天數而漏掉中間的缺口。活動與每日身體數據**各算各的起點**（N-46）：
+    活動見 `resolve_sync_days`，每日數據見 `resolve_wellness_days`。
+    明確給值則兩者都照給的走，不受自動推導與 `MAX_AUTO_SYNC_DAYS` 影響。
 
     `dry_run=True` 只回報計畫與成本估算，不打 API、不寫入資料庫。
 
@@ -1421,23 +1475,35 @@ def sync(
     days_auto_resolved = days is None
     if days_auto_resolved:
         days = resolve_sync_days(conn, athlete_id, today=today)
+        wellness_days = resolve_wellness_days(conn, athlete_id, today=today)
+    else:
+        wellness_days = days
 
     if days < 1:
         raise ValueError(f"days 必須 >= 1（收到 {days}）")
 
     end_date = today or datetime.date.today()
     start_date = end_date - datetime.timedelta(days=days - 1)
+    wellness_start_date = end_date - datetime.timedelta(days=wellness_days - 1)
 
-    # 自動模式碰到上限代表更早的缺口補不到，須讓呼叫端提示改走匯出包。
-    gap_truncated = days_auto_resolved and days == MAX_AUTO_SYNC_DAYS
-    estimate = estimate_sync_cost(days)
+    # 自動模式任一區間碰到上限，代表更早的缺口補不到，須讓呼叫端提示改走匯出包。
+    gap_truncated = days_auto_resolved and MAX_AUTO_SYNC_DAYS in (days, wellness_days)
+    try:
+        estimate = estimate_sync_cost(days, wellness_days=wellness_days)
+    except ValueError as e:
+        # RC_GARMIN_REQUEST_INTERVAL_SEC 設錯：回報原因，不默默改用預設值
+        return {"days": days, "days_auto_resolved": days_auto_resolved,
+                "available": False, "dry_run": dry_run, "reason": str(e)}
     plan = {
+        # days／start_date／end_date 代表活動區間；每日身體數據另有自己的區間
         "days": days,
         "days_auto_resolved": days_auto_resolved,
         "gap_truncated": gap_truncated,
         "estimate": estimate,
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
+        "wellness_days": wellness_days,
+        "wellness_start_date": wellness_start_date.isoformat(),
     }
 
     if dry_run:
@@ -1458,8 +1524,8 @@ def sync(
         intraday_rows = []
         health_rows = []
         training_status_rows = []
-        for offset in range(days):
-            day = start_date + datetime.timedelta(days=offset)
+        for offset in range(wellness_days):
+            day = wellness_start_date + datetime.timedelta(days=offset)
             day_raw = api.fetch_daily_wellness_raw(day)
             normalized = normalize_wellness(day_raw)
             if normalized is not None:
@@ -1739,6 +1805,9 @@ def main() -> int:
 
         # 先跑一次 dry-run 取得計畫，把預計耗時告知使用者後再真的打 API。
         plan = sync(conn, athlete_id, args.days, today=None, dry_run=True)
+        if not plan["available"]:
+            print(f"[!] 無法同步：{plan['reason']}")
+            return 1
         _print_plan(plan)
 
         if args.dry_run:
@@ -1823,7 +1892,8 @@ def _backfill_records(conn: sqlite3.Connection, athlete_id: int, args) -> int:
 def _print_plan(plan: dict) -> None:
     """把同步計畫與預估成本印給使用者看。"""
     mode = "自動回推" if plan["days_auto_resolved"] else "手動指定"
-    print(f"[i] 同步計畫（{mode}）：{plan['start_date']} ~ {plan['end_date']}")
+    print(f"[i] 同步計畫（{mode}）：活動 {plan['start_date']} ~ {plan['end_date']}"
+          f"，每日數據 {plan['wellness_start_date']} ~ {plan['end_date']}")
     print(f"    預估成本：{plan['estimate']['summary']}")
     if plan["gap_truncated"]:
         print(

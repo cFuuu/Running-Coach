@@ -12,7 +12,9 @@
 from __future__ import annotations
 
 import datetime
+import os
 import unittest
+import unittest.mock
 
 from src.main.python.services import garmin_api_client as client_module
 from src.main.python.services.garmin_api_client import GarminApiClient, GarminFetchError
@@ -198,6 +200,51 @@ class TestFetchPerformanceMetricsRaw(unittest.TestCase):
         )
         with self.assertRaises(client_module.GarminRateLimited):
             client.fetch_performance_metrics_raw(self.cdate)
+
+
+
+class TestRequestIntervalFromEnv(unittest.TestCase):
+    """N-46：請求間隔可用 RC_GARMIN_REQUEST_INTERVAL_SEC 設定，下限 0.5 秒。"""
+
+    def _resolve(self, value):
+        env = {} if value is None else {client_module.REQUEST_INTERVAL_ENV: value}
+        with unittest.mock.patch.dict(os.environ, env, clear=False):
+            if value is None:
+                os.environ.pop(client_module.REQUEST_INTERVAL_ENV, None)
+            return client_module.resolve_request_interval_sec()
+
+    def test_unset_or_blank_uses_default(self):
+        self.assertEqual(self._resolve(None), client_module.DEFAULT_REQUEST_INTERVAL_SEC)
+        self.assertEqual(self._resolve("  "), client_module.DEFAULT_REQUEST_INTERVAL_SEC)
+
+    def test_valid_values_are_used(self):
+        self.assertEqual(self._resolve("0.5"), 0.5)
+        self.assertEqual(self._resolve("2"), 2.0)
+
+    def test_below_floor_is_rejected_not_silently_defaulted(self):
+        for bad in ("0.4", "0", "-1"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self._resolve(bad)
+
+    def test_non_numeric_is_rejected(self):
+        for bad in ("fast", "nan", "inf"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self._resolve(bad)
+
+    def test_client_reads_env_when_interval_omitted(self):
+        with unittest.mock.patch.dict(
+            os.environ, {client_module.REQUEST_INTERVAL_ENV: "0.5"}
+        ):
+            client = GarminApiClient(_client=StubClient())
+        self.assertEqual(client._interval, 0.5)
+
+    def test_explicit_interval_overrides_env_and_floor(self):
+        """明確傳入的值（測試用 0）不受環境變數與下限影響。"""
+        with unittest.mock.patch.dict(
+            os.environ, {client_module.REQUEST_INTERVAL_ENV: "0.5"}
+        ):
+            client = GarminApiClient(request_interval_sec=0, _client=StubClient())
+        self.assertEqual(client._interval, 0)
 
 
 if __name__ == "__main__":

@@ -22,6 +22,8 @@
 from __future__ import annotations
 
 import datetime
+import math
+import os
 import time
 from typing import Any
 
@@ -31,6 +33,11 @@ from src.main.python.services.garmin_auth import GarminAuthError, load_client
 # 一般查詢端點雖未見上限，仍自我節制以免觸發風控——同步是背景作業，
 # 慢一點沒有代價，被鎖帳號才有。
 DEFAULT_REQUEST_INTERVAL_SEC = 1.0
+
+# 環境變數 `RC_GARMIN_REQUEST_INTERVAL_SEC` 可調整間隔（N-46）。下限 0.5 秒：
+# Garmin 的限流按 IP 累積，被擋後要停數分鐘，連手動同步也會失敗。
+REQUEST_INTERVAL_ENV = "RC_GARMIN_REQUEST_INTERVAL_SEC"
+MIN_REQUEST_INTERVAL_SEC = 0.5
 
 # 單次同步允許回溯的最大天數，避免手滑打出巨量請求。
 MAX_SYNC_DAYS = 365
@@ -68,6 +75,29 @@ def _classify(e: Exception) -> GarminFetchError:
     return GarminFetchError(f"抓取失敗（{name}）")
 
 
+def resolve_request_interval_sec() -> float:
+    """讀 `RC_GARMIN_REQUEST_INTERVAL_SEC`；未設定或空字串回預設值。
+
+    設了卻不是數字、非有限值或低於下限就拋 `ValueError`，**不默默改用預設值**，
+    以免使用者以為已經加速、或不小心把間隔壓到會被限流的程度。
+    """
+    raw = os.environ.get(REQUEST_INTERVAL_ENV, "").strip()
+    if not raw:
+        return DEFAULT_REQUEST_INTERVAL_SEC
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(
+            f"{REQUEST_INTERVAL_ENV} 必須是數字（收到 {raw!r}）"
+        ) from None
+    if not math.isfinite(value) or value < MIN_REQUEST_INTERVAL_SEC:
+        raise ValueError(
+            f"{REQUEST_INTERVAL_ENV} 不可低於 {MIN_REQUEST_INTERVAL_SEC} 秒"
+            f"（收到 {raw!r}）：間隔太短會被 Garmin 限流"
+        )
+    return value
+
+
 class GarminApiClient:
     """已認證的 Garmin client，附自我節制的請求間隔。
 
@@ -79,21 +109,26 @@ class GarminApiClient:
     def __init__(
         self,
         tokenstore: str | None = None,
-        request_interval_sec: float = DEFAULT_REQUEST_INTERVAL_SEC,
+        request_interval_sec: float | None = None,
         _client: Any = None,
     ) -> None:
         """建立 client。
 
         Args:
             tokenstore: token 路徑，省略時走 `garmin_auth` 的預設解析順序。
-            request_interval_sec: 每次 API 呼叫之間的最小間隔。
+            request_interval_sec: 每次 API 呼叫之間的最小間隔。省略時讀環境變數
+                `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1 秒，下限 0.5 秒）；
+                明確傳入的值不受下限限制（測試用 0）。
             _client: 測試用注入點，傳入後不做真實認證。
 
         Raises:
             GarminAuthRequired: 尚未認證或 token 失效（由 `load_client` 拋出）。
         """
         self._client = _client if _client is not None else load_client(tokenstore)
-        self._interval = request_interval_sec
+        self._interval = (
+            request_interval_sec if request_interval_sec is not None
+            else resolve_request_interval_sec()
+        )
         self._last_call_at: float | None = None
 
     def _throttle(self) -> None:
