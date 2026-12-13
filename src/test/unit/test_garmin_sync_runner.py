@@ -2347,6 +2347,11 @@ class TestSyncHealthReport(unittest.TestCase):
         self.assertIsNone(result["source_health"]["user_message"])
         self.assertEqual(runner.read_last_sync_health(self.conn, 1)["status"], "ok")
 
+    def test_time_is_marked_utc(self):
+        """前端 shortDateTime 只在有 Z 時換算成當地時間。"""
+        runner.sync(self.conn, 1, days=1, client=self._health_api([]), today=self.today)
+        self.assertTrue(runner.read_last_sync_health(self.conn, 1)["at"].endswith("Z"))
+
     def test_warning_is_reported_and_persisted(self):
         api = self._health_api(["官方 API已停用：連續 3 次請求失敗"], official="down")
         result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
@@ -2387,6 +2392,94 @@ class TestEstimateWithOfficial(unittest.TestCase):
         official = runner.estimate_sync_cost(4, interval_sec=1, official=True)["request_count"]
         self.assertEqual(base, 1 + 4 * 8)
         self.assertEqual(official, 1 + 2 + 4 * 7)
+
+
+class TestTwoPhaseSync(unittest.TestCase):
+    """N-48 §14.4：official 先寫活動與每日核心數據，rest 補齊其餘；兩段合起來等於 all。"""
+
+    def setUp(self):
+        TestDedupByExternalId.setUp(self)
+        self.today = datetime.date(2026, 8, 16)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _api(self):
+        class PhaseApi(FakeApi):
+            def __init__(inner):
+                super().__init__(splits={"10000000001": REAL_LAP_DTOS},
+                                 performance={"race_predictions": None})
+                inner.source_counts = {"official": 0, "unofficial": 0}
+                inner.wellness_calls = []
+                inner.perf_calls = 0
+                inner.prefetch_calls = 0
+
+            def prefetch_wellness_range(inner, start, end):
+                inner.prefetch_calls += 1
+
+            def fetch_daily_wellness_raw(inner, cdate, items=None, sleep_prefer_official=False):
+                inner.wellness_calls.append((items, sleep_prefer_official))
+                inner.source_counts["unofficial"] += 1
+                out = {"date": cdate.isoformat()}
+                if items is None or "stats" in items:
+                    out["stats"] = {"restingHeartRate": 48}
+                if items is None or "training_readiness" in items:
+                    out["training_readiness"] = [{"score": 70, "inputContext": "AFTER_WAKEUP_RESET",
+                                                  "timestampLocal": "2026-08-16T07:00:00.0"}]
+                return out
+
+            def fetch_performance_metrics_raw(inner, cdate):
+                inner.perf_calls += 1
+                return {}
+
+        return PhaseApi()
+
+    def _row(self):
+        return self.conn.execute(
+            "SELECT resting_hr_bpm, training_readiness_score FROM daily_wellness").fetchone()
+
+    def test_official_phase_writes_core_only(self):
+        api = self._api()
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today, phase="official")
+        self.assertEqual(result["next_phase"], "rest")
+        self.assertEqual(result["activities_synced"], 1)
+        self.assertEqual(api.wellness_calls, [(("stats", "sleep", "hrv"), True)])
+        self.assertEqual(api.perf_calls, 0)
+        self.assertEqual(api.prefetch_calls, 1)
+        self.assertEqual(tuple(self._row()), (48, None))
+        self.assertIsNone(runner._unofficial_synced_through(self.conn, 1),
+                          "第一階段不推進非官方進度")
+
+    def test_rest_phase_fills_remaining_without_refetching_activities(self):
+        runner.sync(self.conn, 1, days=1, client=self._api(), today=self.today, phase="official")
+        api = self._api()
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today, phase="rest")
+        self.assertEqual(api.activity_calls, 0)
+        self.assertEqual(api.prefetch_calls, 0)
+        self.assertEqual(api.wellness_calls[0][0], runner._PHASE_WELLNESS_ITEMS["rest"])
+        self.assertEqual(api.perf_calls, 1)
+        self.assertIsNone(result["next_phase"])
+        self.assertEqual(tuple(self._row()), (48, 70), "兩段的值合併，不互相蓋掉")
+        self.assertEqual(runner._unofficial_synced_through(self.conn, 1), self.today)
+
+    def test_rest_phase_retries_missing_laps(self):
+        """第一階段沒拿到分圈的跑步，第二階段補上。"""
+        api = self._api()
+        api._splits = {}
+        runner.sync(self.conn, 1, days=1, client=api, today=self.today, phase="official")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM activity_laps").fetchone()[0], 0)
+        runner.sync(self.conn, 1, days=1, client=self._api(), today=self.today, phase="rest")
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM activity_laps").fetchone()[0], 16)
+
+    def test_invalid_phase(self):
+        with self.assertRaises(ValueError):
+            runner.sync(self.conn, 1, days=1, client=self._api(), today=self.today, phase="x")
+
+    def test_phase_estimates(self):
+        off = runner.estimate_sync_cost(4, interval_sec=1, official=True, phase="official")
+        rest = runner.estimate_sync_cost(4, interval_sec=1, official=True, phase="rest")
+        self.assertEqual(off["request_count"], 1 + 2 + 4 * 1)
+        self.assertEqual(rest["request_count"], 4 * 6)
 
 if __name__ == "__main__":
     unittest.main()

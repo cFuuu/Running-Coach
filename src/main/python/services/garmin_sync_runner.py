@@ -1363,6 +1363,17 @@ def _latest_date(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | N
     return datetime.date.fromisoformat(min(candidates))
 
 
+# 兩階段同步（N-48 §14.4）：official 先抓活動、FIT 與每日核心數據並寫入，讓畫面先更新；
+# rest 補齊其餘（非官方項目、日內序列、效能指標、心率區間）。all 一次做完（CLI／MCP 預設）。
+SYNC_PHASES = ("all", "official", "rest")
+_PHASE_WELLNESS_ITEMS: dict[str, tuple[str, ...] | None] = {
+    "all": None,
+    "official": ("stats", "sleep", "hrv"),
+    # 睡眠兩段都有：第一段用官方區間結果（不另請求），第二段用非官方補睡眠階段時間軸
+    "rest": ("sleep", "training_readiness", "training_status", "stress_intraday",
+             "heart_rate_intraday", "health_status"),
+}
+
 # garmin_sync_state 的鍵：非官方來源連續同步到哪一天（N-48，見 schema.sql）
 UNOFFICIAL_SYNCED_THROUGH_KEY = "unofficial_synced_through"
 
@@ -1481,11 +1492,14 @@ def estimate_sync_cost(
     wellness_days: int | None = None,
     interval_sec: float | None = None,
     official: bool = False,
+    phase: str = "all",
 ) -> dict:
     """預估同步的 API 請求數與耗時，供呼叫端在真的打 API 前告知使用者。
 
     `official=True`（有官方 key）時 HRV 改由官方區間查詢一次取整段（N-48 ④）：
     每天少 1 次，另加整段 2 次（HRV 與睡眠的區間查詢）。
+    `phase`（N-48 §14.4）：official 只算活動清單、區間查詢、每日彙總（沒有官方時
+    每日彙總／睡眠／HRV 逐日 3 次）與新跑步的 FIT；rest 只算其餘的逐日 6 項。
 
     成本結構：活動只打 1 次（`get_activities_by_date` 吃日期區間），
     wellness 則**逐日**各打 `_WELLNESS_ENDPOINTS_PER_DAY`（8）個端點，
@@ -1502,9 +1516,16 @@ def estimate_sync_cost(
         wellness_days = days
     if interval_sec is None:
         interval_sec = resolve_request_interval_sec()
-    per_day = _WELLNESS_ENDPOINTS_PER_DAY - (1 if official else 0)
-    range_requests = 2 if official else 0
-    request_count = 1 + range_requests + wellness_days * per_day + expected_activities * 2
+    if phase == "official":
+        per_day, list_requests, per_activity = (1 if official else 3), 1, 1
+    elif phase == "rest":
+        per_day, list_requests, per_activity = len(_PHASE_WELLNESS_ITEMS["rest"]), 0, 1
+    else:
+        per_day = _WELLNESS_ENDPOINTS_PER_DAY - (1 if official else 0)
+        list_requests, per_activity = 1, 2
+    range_requests = 2 if official and phase != "rest" else 0
+    request_count = (list_requests + range_requests + wellness_days * per_day
+                     + expected_activities * per_activity)
     estimated_seconds = request_count * interval_sec
     minutes = int(estimated_seconds // _SECONDS_PER_MINUTE)
     seconds = int(estimated_seconds % _SECONDS_PER_MINUTE)
@@ -1524,8 +1545,14 @@ def sync(
     today: datetime.date | None = None,
     dry_run: bool = False,
     fetch_splits: bool = True,
+    phase: str = "all",
 ) -> dict:
     """同步最近 `days` 天的活動與每日身體數據。
+
+    `phase`（N-48 §14.4）：`all` 一次做完（預設，CLI／MCP）；Dashboard 先呼叫
+    `official`（活動、FIT、每日彙總／HRV／睡眠，寫入後畫面先更新），再呼叫 `rest`
+    （非官方項目、日內序列、效能指標、心率區間）。兩段的值以 COALESCE 合併，
+    非官方的同步進度只在 `rest`／`all` 推進。官方不可用時 `official` 改由非官方提供同樣的資料。
 
     `days` 省略時**自動依資料庫現況回推**，這是預設行為——避免長期未同步時
     只補固定天數而漏掉中間的缺口。活動與每日身體數據**各算各的起點**（N-46）：
@@ -1542,6 +1569,8 @@ def sync(
         使用者預計耗時。認證或抓取失敗時 `available=False` 並附 `reason`，
         不拋例外——供 MCP tool 直接回傳。
     """
+    if phase not in SYNC_PHASES:
+        raise ValueError(f"phase 必須是 {'／'.join(SYNC_PHASES)}（收到 {phase!r}）")
     days_auto_resolved = days is None
     if days_auto_resolved:
         days = resolve_sync_days(conn, athlete_id, today=today)
@@ -1562,6 +1591,7 @@ def sync(
         estimate = estimate_sync_cost(
             days, wellness_days=wellness_days,
             official=client is None and personal_api_key() is not None,
+            phase=phase,
         )
     except ValueError as e:
         # RC_GARMIN_REQUEST_INTERVAL_SEC 設錯：回報原因，不默默改用預設值
@@ -1577,6 +1607,8 @@ def sync(
         "end_date": end_date.isoformat(),
         "wellness_days": wellness_days,
         "wellness_start_date": wellness_start_date.isoformat(),
+        "phase": phase,
+        "next_phase": "rest" if phase == "official" else None,
     }
 
     if dry_run:
@@ -1588,11 +1620,24 @@ def sync(
         return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
                                           "reason": str(e)}, None)
 
+    wellness_items = _PHASE_WELLNESS_ITEMS[phase]
     try:
-        raw_activities = api.fetch_activities(start_date, end_date)
-        activity_rows = [
-            r for r in (normalize_activity(a) for a in raw_activities) if r is not None
-        ]
+        if phase == "rest":
+            # 活動清單已在第一階段寫入；這裡只為補分圈／逐點，從資料庫取區間內的活動
+            raw_activities = []
+            activity_rows = [
+                {"external_id": r["external_id"], "activity_type": r["activity_type"]}
+                for r in conn.execute(
+                    "SELECT external_id, activity_type FROM activities "
+                    "WHERE athlete_id = ? AND substr(started_at, 1, 10) BETWEEN ? AND ?",
+                    (athlete_id, start_date.isoformat(), end_date.isoformat()),
+                )
+            ]
+        else:
+            raw_activities = api.fetch_activities(start_date, end_date)
+            activity_rows = [
+                r for r in (normalize_activity(a) for a in raw_activities) if r is not None
+            ]
 
         wellness_rows = []
         intraday_rows = []
@@ -1603,13 +1648,18 @@ def sync(
         counts = getattr(api, "source_counts", None)
         unofficial_day_ok: list[bool] = []
         # N-48 ④：官方區間查詢一次取整段 HRV 與睡眠（沒有官方或失敗時照舊逐日）
-        if hasattr(api, "prefetch_wellness_range"):
+        if phase != "rest" and hasattr(api, "prefetch_wellness_range"):
             api.prefetch_wellness_range(wellness_start_date, end_date)
         for offset in range(wellness_days):
             day = wellness_start_date + datetime.timedelta(days=offset)
             before = counts["unofficial"] if counts is not None else 0
-            day_raw = api.fetch_daily_wellness_raw(day)
-            unofficial_day_ok.append(counts is None or counts["unofficial"] > before)
+            if wellness_items is None:
+                day_raw = api.fetch_daily_wellness_raw(day)
+            else:
+                day_raw = api.fetch_daily_wellness_raw(
+                    day, items=wellness_items, sleep_prefer_official=(phase == "official"))
+            if phase != "official":  # 非官方進度只在補齊非官方項目的階段推進
+                unofficial_day_ok.append(counts is None or counts["unofficial"] > before)
             normalized = normalize_wellness(day_raw)
             if normalized is not None:
                 wellness_rows.append(normalized)
@@ -1623,11 +1673,14 @@ def sync(
 
         # 效能指標為「當前值快照」，每次同步只需打一次，落到今天（同步當下）
         # 的日期，非逐日序列（見 normalize_performance_metrics docstring）。
-        performance_row = normalize_performance_metrics(
-            end_date.isoformat(), api.fetch_performance_metrics_raw(end_date)
-        )
-        _sync_athlete_sex(conn, athlete_id, api)
-        hr_settings_changes = _sync_hr_settings(conn, athlete_id, api)
+        performance_row = None
+        hr_settings_changes = []
+        if phase != "official":
+            performance_row = normalize_performance_metrics(
+                end_date.isoformat(), api.fetch_performance_metrics_raw(end_date)
+            )
+            _sync_athlete_sex(conn, athlete_id, api)
+            hr_settings_changes = _sync_hr_settings(conn, athlete_id, api)
     except GarminRateLimited as e:
         return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
                                           "reason": str(e), "rate_limited": True}, api)
@@ -1635,7 +1688,7 @@ def sync(
         return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
                                           "reason": str(e)}, api)
 
-    n_act = _upsert_activities(conn, athlete_id, activity_rows)
+    n_act = _upsert_activities(conn, athlete_id, activity_rows) if phase != "rest" else 0
     n_well = _upsert_wellness(conn, athlete_id, wellness_rows)
     previous_through = _unofficial_synced_through(conn, athlete_id)
     new_through = _next_unofficial_synced_through(
@@ -1650,9 +1703,10 @@ def sync(
     n_intraday = _upsert_intraday(conn, athlete_id, intraday_rows)
     n_health = _upsert_health_status(conn, athlete_id, health_rows)
     n_status = _upsert_training_status(conn, athlete_id, training_status_rows)
-    n_perf = _upsert_performance_metrics(conn, athlete_id, performance_row)
+    n_perf = (_upsert_performance_metrics(conn, athlete_id, performance_row)
+              if performance_row is not None else 0)
     # 先關聯暖身再分類：分類器的「近期平均」會排除已關聯的暖身（N-25）
-    n_warmups = len(link_warmups(conn, athlete_id))
+    n_warmups = len(link_warmups(conn, athlete_id)) if phase != "rest" else 0
 
     n_laps = 0
     n_classified = 0
@@ -1676,7 +1730,9 @@ def sync(
                 )
                 if r is not None
             ]
-            record_stats = sync_activity_records(conn, api, synced_ids)
+            # 第一階段只用 FIT（已在 _sync_splits 寫入）；非官方 details 補座標留給第二階段
+            if phase != "official":
+                record_stats = sync_activity_records(conn, api, synced_ids)
             for k in ("records_written", "coords_filled"):
                 record_stats[k] += fit_record_stats[k]
         except GarminRateLimited as e:
@@ -1767,7 +1823,8 @@ def _finish(
     result["source_health"] = health
     result["source_warnings"] = health["messages"] if result.get("available") else health["messages"][1:]
     record = {
-        "at": _utc_now_iso(),
+        # 帶 Z：前端 shortDateTime 只在有 Z 時換算成當地時間（否則會差 8 小時）
+        "at": _utc_now_iso() + "Z",
         "status": health["status"],
         "user_message": health["user_message"],
         "official": health["official"],
@@ -2028,6 +2085,12 @@ def main() -> int:
     )
     ap.add_argument("--athlete-id", type=int, default=None, help="學員 ID（預設第一位）")
     ap.add_argument(
+        "--phase",
+        choices=SYNC_PHASES,
+        default="all",
+        help="all：一次做完（預設）；official：只抓活動、FIT 與每日核心數據；rest：補齊其餘（N-48）",
+    )
+    ap.add_argument(
         "--dry-run",
         action="store_true",
         help="只顯示同步計畫與預估耗時，不打 API、不寫入資料庫",
@@ -2078,7 +2141,7 @@ def main() -> int:
             print("[i] 已取消，未打 API、未寫入資料庫。")
             return 0
 
-        result = sync(conn, athlete_id, args.days)
+        result = sync(conn, athlete_id, args.days, phase=args.phase)
     finally:
         conn.close()
 

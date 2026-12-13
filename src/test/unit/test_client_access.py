@@ -88,7 +88,7 @@ class GuardedAppTestCase(unittest.TestCase):
         )
         self.sync_calls = []
         self.app.dependency_overrides[routes_sync.get_sync_runner] = lambda: (
-            lambda conn, athlete_id, days=None, dry_run=False: self.sync_calls.append(dry_run) or {
+            lambda conn, athlete_id, days=None, dry_run=False, phase="all": self.sync_calls.append(dry_run) or {
                 "available": True, "dry_run": dry_run})
 
     def client(self, base_url="http://127.0.0.1:8000"):

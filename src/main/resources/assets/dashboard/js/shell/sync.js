@@ -207,6 +207,16 @@ export function describeSyncFailure(result) {
   return reason;
 }
 
+/**
+ * 同步會改變資料，首頁、行事曆與目前區間（趨勢／紀錄）都必須重讀，
+ * 否則畫面還停在同步前（漏了區間資料時，首頁與趨勢的訓練負荷會對不上）。
+ */
+function refreshViews() {
+  loadHome();
+  if (state.calendarData) loadCalendarBody();
+  loadRangeData();
+}
+
 export function requestSync() {
   if (syncState.running) return;
   setSyncBusy(true, '估算中…');
@@ -239,27 +249,36 @@ export function requestSync() {
     setSyncBusy(true, '同步中…');
     setSyncMessage('同步中，預計 ' + summary + '。請勿關閉此頁。', null);
 
-    return apiPost('/api/sync', {}).then(function (result) {
-      setSyncBusy(false, '同步資料');
-      renderSyncHealth(result.source_health, new Date().toISOString());
-      if (!result.available) {
-        setSyncMessage(describeSyncFailure(result), 'error');
+    // N-48 §14.4 兩階段：先 official（活動、FIT、每日核心數據）→ 畫面先更新，
+    // 再 rest（Training Readiness 等其餘項目）→ 再更新一次。第一段失敗就不進第二段。
+    var activities = 0;
+    return apiPost('/api/sync', { phase: 'official' }).then(function (first) {
+      renderSyncHealth(first.source_health, new Date().toISOString());
+      if (!first.available) {
+        setSyncBusy(false, '同步資料');
+        setSyncMessage(describeSyncFailure(first), 'error');
         return;
       }
-      var parts = [];
-      if (result.activities_synced !== undefined) parts.push('活動 ' + result.activities_synced + ' 筆');
-      if (result.wellness_days_synced !== undefined) parts.push('身體數據 ' + result.wellness_days_synced + ' 天');
-      var health = result.source_health;
-      if (health && health.status === 'warning') {
-        setSyncMessage('同步完成，但有狀況：' + health.user_message.replace(/\n/g, '；'), 'warning');
-      } else {
-        setSyncMessage('同步完成：' + (parts.join('　·　') || '無新資料'), 'ok');
-      }
-      // 同步會改變資料，首頁、行事曆與目前區間（趨勢／紀錄）都必須重讀，
-      // 否則畫面還停在同步前（漏了區間資料時，首頁與趨勢的訓練負荷會對不上）
-      loadHome();
-      if (state.calendarData) loadCalendarBody();
-      loadRangeData();
+      activities = first.activities_synced || 0;
+      refreshViews();
+      setSyncBusy(true, '補齊中…');
+      setSyncMessage('基本資料已更新，正在補齊其他項目（Training Readiness、睡眠階段等）…', null);
+      return apiPost('/api/sync', { phase: 'rest' }).then(function (result) {
+        setSyncBusy(false, '同步資料');
+        renderSyncHealth(result.source_health, new Date().toISOString());
+        if (!result.available) {
+          setSyncMessage('基本資料已更新，但補齊其他項目失敗：' + describeSyncFailure(result), 'error');
+          return;
+        }
+        var health = result.source_health;
+        if (health && health.status === 'warning') {
+          setSyncMessage('同步完成，但有狀況：' + health.user_message.replace(/\n/g, '；'), 'warning');
+        } else {
+          setSyncMessage('同步完成：活動 ' + activities + ' 筆　·　身體數據 '
+            + (result.wellness_days_synced || 0) + ' 天', 'ok');
+        }
+        refreshViews();
+      });
     });
   }).catch(function (err) {
     setSyncBusy(false, '同步資料');

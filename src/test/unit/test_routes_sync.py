@@ -50,8 +50,9 @@ class FakeRunner:
             "wellness": 7,
         }
 
-    def __call__(self, conn, athlete_id, days=None, dry_run=False):
-        self.calls.append({"athlete_id": athlete_id, "days": days, "dry_run": dry_run})
+    def __call__(self, conn, athlete_id, days=None, dry_run=False, phase="all"):
+        self.calls.append({"athlete_id": athlete_id, "days": days, "dry_run": dry_run,
+                           "phase": phase})
         return self.result
 
 
@@ -128,6 +129,23 @@ class TestOriginRestriction(SyncRouteTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.json()["client_allowed"])
         self.assertIsNone(r.json()["reason"])
+
+
+class TestPhaseParameter(SyncRouteTestCase):
+    """N-48 §14.4：phase 參數傳給 runner，省略為 all。"""
+
+    def test_default_is_all(self):
+        self.client().post("/api/sync", json={})
+        self.assertEqual(self.runner.calls[-1]["phase"], "all")
+
+    def test_official_then_rest(self):
+        self.client().post("/api/sync", json={"phase": "official"})
+        self.client().post("/api/sync", json={"phase": "rest"})
+        self.assertEqual([c["phase"] for c in self.runner.calls], ["official", "rest"])
+
+    def test_invalid_phase_rejected(self):
+        r = self.client().post("/api/sync", json={"phase": "everything"})
+        self.assertEqual(r.status_code, 422)
 
 
 class TestLastSyncHealth(SyncRouteTestCase):
