@@ -147,6 +147,14 @@ def run_sync(
     if not isinstance(dry_run, bool):
         raise HTTPException(status_code=422, detail="dry_run 必須是布林值")
 
+    # 兩階段同步（N-48 §14.4）：Dashboard 先 official 再 rest；省略為 all（一次做完）
+    phase = payload.get("phase", "all")
+    if phase not in garmin_sync_runner.SYNC_PHASES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"phase 必須是 {'／'.join(garmin_sync_runner.SYNC_PHASES)}",
+        )
+
     athlete_id = payload.get("athlete_id")
     if athlete_id is not None and (
         not isinstance(athlete_id, int) or isinstance(athlete_id, bool)
@@ -158,10 +166,10 @@ def run_sync(
         raise HTTPException(status_code=404, detail="資料庫中沒有任何學員資料")
 
     if dry_run:
-        return runner(conn, resolved, days=days, dry_run=True)
+        return runner(conn, resolved, days=days, dry_run=True, phase=phase)
     if not SYNC_LOCK.acquire(blocking=False):
         raise HTTPException(status_code=409, detail=BUSY_DETAIL)
     try:
-        return runner(conn, resolved, days=days, dry_run=False)
+        return runner(conn, resolved, days=days, dry_run=False, phase=phase)
     finally:
         SYNC_LOCK.release()

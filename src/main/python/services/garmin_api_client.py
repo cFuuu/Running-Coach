@@ -653,8 +653,11 @@ class GarminApiClient:
         except GarminFetchError:
             self._range_sleep = None
 
-    def fetch_sleep(self, cdate: datetime.date) -> dict | None:
-        """取得單日睡眠資料（非官方優先：官方沒有 `sleepLevels`）。
+    def fetch_sleep(self, cdate: datetime.date, prefer_official: bool = False) -> dict | None:
+        """取得單日睡眠資料（預設非官方優先：官方沒有 `sleepLevels`）。
+
+        `prefer_official=True` 用於兩階段同步的第一階段：先用官方（多半是已預抓的區間結果，
+        不另請求）讓畫面先有睡眠分數，睡眠階段時間軸留給第二階段的非官方補上。
 
         官方回傳等同非官方的 `dailySleepDTO` 那一層，退回官方時包成相同結構。
         """
@@ -667,7 +670,7 @@ class GarminApiClient:
 
         return self._route(
             "sleep", official, lambda: self._unofficial("get_sleep_data", cdate.isoformat()),
-            prefer_official=False,
+            prefer_official=prefer_official,
         )
 
     def fetch_hrv(self, cdate: datetime.date) -> dict | None:
@@ -810,7 +813,12 @@ class GarminApiClient:
         """
         return self._call("hill_score", "get_hill_score", cdate.isoformat())
 
-    def fetch_daily_wellness_raw(self, cdate: datetime.date) -> dict:
+    def fetch_daily_wellness_raw(
+        self,
+        cdate: datetime.date,
+        items: tuple[str, ...] | None = None,
+        sleep_prefer_official: bool = False,
+    ) -> dict:
         """彙整單日各來源的原始回傳，供正規化層使用。
 
         各項獨立容錯：某一項抓不到（該日無資料）不影響其他項，
@@ -821,11 +829,14 @@ class GarminApiClient:
         須同步更新，否則耗時預告會低估。2026-10-22 新增 `stress_intraday`／
         `heart_rate_intraday`（Garmin 卡片的日內圖），5 → 7；同日再加
         `health_status`（健康狀態卡），7 → 8。
+
+        `items`（N-48 §14.4）：只抓指定的項目（兩階段同步用），省略即全部；
+        沒抓的項目不放進回傳，正規化時視同沒有資料（COALESCE 不會蓋掉既有值）。
         """
         out: dict[str, Any] = {"date": cdate.isoformat()}
         for key, fn in (
             ("stats", self.fetch_stats),
-            ("sleep", self.fetch_sleep),
+            ("sleep", lambda d: self.fetch_sleep(d, prefer_official=sleep_prefer_official)),
             ("hrv", self.fetch_hrv),
             ("training_readiness", self.fetch_training_readiness),
             ("training_status", self.fetch_training_status),
@@ -833,6 +844,8 @@ class GarminApiClient:
             ("heart_rate_intraday", self.fetch_heart_rate_intraday),
             ("health_status", self.fetch_health_status),
         ):
+            if items is not None and key not in items:
+                continue
             try:
                 out[key] = fn(cdate)
             except GarminRateLimited:
