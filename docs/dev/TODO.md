@@ -29,6 +29,7 @@
 | 🟡 | [N-21 每週課表入口](#n-21) ＋ [N-17 S4 行事曆補完](#n-17)（#28） | 新增 `#/plan` view，或併入行事曆的「課表清單」子模式（擇一） | S4 的 `GET /api/plan` 尚未實作 |
 | 🟡 | [N-23 TrailRunCoach 參考項目](#n-23)（RPE #30、復跑量併 #25） | 跑後 RPE 是否採用（須先 dump 真實 API）；停訓後復跑量的「中斷」定義 | 復跑量可併入 N-12 討論 |
 | 🟡 | [N-18 ② 強度分佈達標比對](#n-18)（#29） | 確認採用的區間定義（須用 學員 手錶 %HRR 五區） | 無其他前置 |
+| 🔴 | [N-47 導入 Garmin 官方 Personal API](#n-47)（#36） | 官方缺的端點是否由非官方補、client 自寫或用官方套件、`.env` 載入方式、token 快取位置 | 先做 ① 實測探測（地端，需 key）再定案；計畫見 PLAN §13 |
 | ⚪ | [N-37 分享圖數字字體](#n-37) | 只用一套（推薦 Montserrat），或做成可切換選項 | |
 
 ### B. 可直接實作（規格已定或無決策爭議）
@@ -1568,3 +1569,13 @@
   - [x] ③ 測試（新增 19 項；全部 1290 項只有改動前就失敗的 `test_vdot_engine` 一項失敗）：活動舊、每日數據新時兩個區間不同；指定 `days` 時兩者相同；空資料庫；任一區間被夾到 90 天時 `gap_truncated`；間隔的解析、下限與預估耗時。
   - [x] ④ 真實帳號：dry-run 由 6 天／49 次降為 4 天／33 次；0.5 秒實際同步 12/07–12/12，活動 3 筆、每日數據 4 天、約 16 秒預估，無 429，12/09–12/12 的睡眠分數與 HRV 狀態都有寫入；間隔設 0.1 會報錯並以 1 結束。
   - [ ] ⑤ 學員 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。
+
+- <a id="n-47"></a>**📝 N-47 導入 Garmin 官方 Personal API（2026-12-13 學員 提出，計畫待確認）**：Garmin 於 2026-10 開放個人使用的官方 API；學員 已建立一年期的 personal API key，存於本機 `.env`（已 gitignore）。官方路徑不走 SSO 帳密登入，可消除反爬蟲風險，但只有 28 個唯讀端點，training readiness、training status、health status、分圈與逐點等現用資料都沒有。Issue #36。調查見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)，計畫與待決事項見 [PLAN.md §13](PLAN.md#13-導入-garmin-官方-personal-apin-472026-12-13-提出待學員確認)。
+  - [ ] ① 實測探測（地端）：key 換 token、打 28 個端點與 FIT 下載，原始回傳存 `output/`；與非官方同日回傳比對欄位；記錄回應時間與 429
+  - [ ] ② 依實測更新研究文件 §4、§5，並請 學員 定案 PLAN §13.4 Q1–Q5
+  - [ ] ③ `.env` 載入、`.claude/settings.json` 禁止讀 `.env`、`.env.example` 補 key
+  - [ ] ④ 官方認證模組（key 換 token、快取、401 明確報錯、不進 log）；CLAUDE.md §🔐 第 2 條補充說明
+  - [ ] ⑤ 雙來源 client（逐項來源設定、落地記錄來源）
+  - [ ] ⑥ 分圈與逐點改走 FIT（視 ① 結果）
+  - [ ] ⑦ 真實帳號完整同步驗收
+  - [ ] ⑧ key 到期提醒（Q5，可晚於 ⑦）

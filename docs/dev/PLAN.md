@@ -20,6 +20,7 @@
 | [10. AI 教練的寫入權限](#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review) | Dashboard 對話框能寫／不能寫什麼 | ✅ 定案；需定期 review |
 | [11. 部署到 minipc AP server](#11-部署到-minipc-ap-server2026-12-04-定案尚未實作) | Linux＋Docker＋Cloudflare Tunnel；資料正本搬到 server；備份拉回開發機；預留開放他人使用 | ✅ 定案；實作見 [N-45](TODO.md#n-45) |
 | [12. 同步加速](#12-同步加速n-462026-12-12-fu-確認已實作) | 每日數據與活動分開回推起點；請求間隔可設定 | ✅ 已實作（2026-12-12） |
+| [13. 導入 Garmin 官方 Personal API](#13-導入-garmin-官方-personal-apin-472026-12-13-提出待學員確認) | 官方 key 換 token 取代 SSO 登入；官方缺的端點由非官方補；先實測再定案 | 📝 草案，待學員確認 |
 
 ## 1. 決策記錄（Decisions Log）
 
@@ -728,3 +729,46 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 ### 12.5 與 N-45 的關係
 
 N-45 ③-4 的定時同步上線後，同步在背景跑，使用者不用等，A 和 B 的效益主要是減少對 Garmin 的請求量。A 沒有風險且永久減少請求，兩邊都適用；B 部署到 server 後可以維持預設 1 秒。
+
+## 13. 導入 Garmin 官方 Personal API（N-47，2026-12-13 提出，待學員確認）
+
+> 起因：Garmin 於 2026-10 開放個人使用的官方 API，學員 已建立一年期的 personal API key（存於本機 `.env`）。調查細節見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)。進度見 [TODO N-47](TODO.md#n-47)。**本節是草案，§13.4 的待決事項確認前不動程式。**
+
+### 13.1 為什麼要導入
+
+- 現行路徑靠 `garminconnect` 模擬 App 登入（SSO 帳密＋`curl_cffi` 偽裝 TLS 指紋）。§4 列為最大風險：Garmin 一改反爬蟲機制就會失效（garth 停止維護即為前例），而且 token 失效就要學員親自重登。
+- 官方路徑用 personal API key 換 24 小時的 bearer token，不打 SSO，可以在執行階段自動換 token，也是 Garmin 認可的用法。
+- 代價：官方只開 28 個唯讀端點，本專案現在用到的 training readiness、training status、health status、日內壓力、賽事預測、乳酸閾值、耐力分數、爬坡分數、分圈、逐點 details 都沒有（對照表見研究文件 §4）。
+
+### 13.2 目標架構：官方優先、非官方補缺
+
+- `garmin_sync_runner` 只認一個 client 介面，不改呼叫方式；client 內部逐項決定資料來源（§3.2「資料擷取來源做成可替換 adapter」的落實）。
+- 官方有的端點走官方；官方沒有的走 `garminconnect`。非官方 token 失效時，只有那幾項拿不到（維持現有的逐項容錯），其他照常同步。
+- 分圈與逐點資料改從官方 FIT 下載解析（沿用 `fit_parser`），前提是實測確認欄位沒有被拿掉。
+- 每筆資料落地時記錄來源（官方／非官方），沿用 §7.3「事實要帶依據來源」的原則。
+
+### 13.3 步驟
+
+| 步驟 | 內容 | 執行環境 |
+|---|---|---|
+| ① 實測探測 | 一次性腳本：key 換 token → 打 28 個端點（含 FIT 下載）→ 原始回傳存 `output/`；與非官方路徑同一天的回傳比對欄位；記錄回應時間與是否遇到 429 | 地端（需 key） |
+| ② 依實測更新研究文件 | 把 §4、§5 的「推測」「未知」改為實測結果；據此定案 §13.4 | 地端 |
+| ③ `.env` 載入與防護 | 依 §13.4 Q3 的選擇載入 `.env`；`.claude/settings.json` 加規則禁止 AI 工具讀 `.env`；`.env.example` 補 key 名稱與說明 | 皆可 |
+| ④ 官方認證模組 | key 換 token、token 快取（專案目錄外）、到期前換新；401 時明確報錯；key、token 永不進 log 與例外訊息；CLAUDE.md §🔐 第 2 條補充「用 key 換 token 不屬於帳密登入」 | 皆可（測試用假 token） |
+| ⑤ 雙來源 client | 逐項來源設定；正規化層若官方與非官方 JSON 不同則各自對應 | 雲端寫、地端驗證 |
+| ⑥ 分圈與逐點改走 FIT | 視 ① 結果決定 | 雲端寫、地端驗證 |
+| ⑦ 真實同步驗收 | 對真實帳號跑一次完整同步，比對切換前後同一天的資料一致 | 地端 |
+
+### 13.4 待決事項（學員 確認）
+
+| # | 問題 | 選項 | 建議 |
+|---|---|---|---|
+| Q1 | 官方 client 用現成套件還是自己寫 | (a) 加依賴 `garmin-connect-personal-api-python`（Apache-2.0，只依賴 `requests`）；(b) 用既有的 `httpx` 自己寫一個薄 client | 待 ① 實測後決定。端點只是 GET 加 bearer token，自己寫不到 100 行；但官方套件會跟著 API 更新 |
+| Q2 | 官方沒有的資料怎麼辦 | (a) 保留非官方補缺（本節架構）；(b) 全面切換，放棄那些卡片；(c) 以官方為主，非官方只在手動同步時跑 | (a)。卡片與 N-44 依賴 training readiness，放棄代價太高 |
+| Q3 | `.env` 怎麼載入 | (a) 加依賴 `python-dotenv`，在程式進入點載入；(b) 只在 Garmin 認證模組裡自己解析這一個 key | (a)。之後 `ANTHROPIC_API_KEY`、`RC_*` 也能放進 `.env` |
+| Q4 | bearer token 快取放哪 | (a) `~/.garminconnect/` 底下，與非官方 token 放一起；(b) 官方 client 預設的 `~/.config/garmin/` | (a)。一個資料夾管所有 Garmin 憑證，N-45 部署時只要掛載一個 volume |
+| Q5 | key 到期怎麼提醒 | API 不回傳 key 的到期日 → 由學員在 `.env` 記錄到期日，Dashboard 到期前 30 天顯示提醒 | 做，但可晚於 ⑦ |
+
+### 13.5 與 N-45 的關係
+
+N-45 部署到 server 後，非官方路徑需要在容器內執行 `garmin_auth login`（互動輸入帳密與 MFA），是部署中最麻煩的一步；官方 key 只要放進 server 的 `.env` 即可。若 Q2 選 (a)，server 上仍需非官方 token，但它失效時只影響少數項目，不會讓同步整個停擺。
