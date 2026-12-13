@@ -763,8 +763,8 @@ N-45 ③-4 的定時同步上線後，同步在背景跑，使用者不用等，
 
 | # | 問題 | 選項 | 建議 |
 |---|---|---|---|
-| Q1 | 官方 client 用現成套件還是自己寫 | (a) 加依賴 `garmin-connect-personal-api-python`（Apache-2.0，只依賴 `requests`）；(b) 用既有的 `httpx` 自己寫一個薄 client | 待 ① 實測後決定。端點只是 GET 加 bearer token，自己寫不到 100 行；但官方套件會跟著 API 更新 |
-| Q2 | 官方沒有的資料怎麼辦 | (a) 保留非官方補缺（本節架構）；(b) 全面切換，放棄那些卡片；(c) 以官方為主，非官方只在手動同步時跑 | (a)。卡片與 N-44 依賴 training readiness，放棄代價太高 |
+| Q1 | 官方 client 用現成套件還是自己寫 | (a) 加依賴 `garmin-connect-personal-api-python`（Apache-2.0，只依賴 `requests`）；(b) 用既有的 `httpx` 自己寫一個薄 client | (b)。① 實測後確認只需「POST 換 token＋GET 帶 bearer」，唯一的坑是 FIT 下載的 `Accept` header，已查明；官方套件會多帶入 `requests`，且它的 token 快取路徑、log 行為要另外配合 |
+| Q2 | 官方沒有的資料怎麼辦 | (a) 保留非官方補缺（本節架構）；(b) 全面切換，放棄那些卡片；(c) 以官方為主，非官方只在手動同步時跑 | (a)。卡片與 N-44 依賴 training readiness，放棄代價太高。① 實測後非官方需補的項目：training readiness、training status、health status、日內壓力、賽事預測、乳酸閾值、耐力分數、爬坡分數、睡眠階段時間軸（`sleepLevels`）；分圈與逐點改走官方 FIT |
 | Q3 | `.env` 怎麼載入 | (a) 加依賴 `python-dotenv`，在程式進入點載入；(b) 只在 Garmin 認證模組裡自己解析這一個 key | (a)。之後 `ANTHROPIC_API_KEY`、`RC_*` 也能放進 `.env` |
 | Q4 | bearer token 快取放哪 | (a) `~/.garminconnect/` 底下，與非官方 token 放一起；(b) 官方 client 預設的 `~/.config/garmin/` | (a)。一個資料夾管所有 Garmin 憑證，N-45 部署時只要掛載一個 volume |
 | Q5 | key 到期怎麼提醒 | API 不回傳 key 的到期日 → 由學員在 `.env` 記錄到期日，Dashboard 到期前 30 天顯示提醒 | 做，但可晚於 ⑦ |

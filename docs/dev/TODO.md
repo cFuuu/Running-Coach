@@ -1571,7 +1571,7 @@
   - [ ] ⑤ 學員 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。
 
 - <a id="n-47"></a>**📝 N-47 導入 Garmin 官方 Personal API（2026-12-13 學員 提出，計畫待確認）**：Garmin 於 2026-10 開放個人使用的官方 API；學員 已建立一年期的 personal API key，存於本機 `.env`（已 gitignore）。官方路徑不走 SSO 帳密登入，可消除反爬蟲風險，但只有 28 個唯讀端點，training readiness、training status、health status、分圈與逐點等現用資料都沒有。Issue #36。調查見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)，計畫與待決事項見 [PLAN.md §13](PLAN.md#13-導入-garmin-官方-personal-apin-472026-12-13-提出待學員確認)。
-  - [ ] ① 實測探測（地端）：key 換 token、打 28 個端點與 FIT 下載，原始回傳存 `output/`；與非官方同日回傳比對欄位；記錄回應時間與 429
+  - [x] ① 實測探測（地端，2026-12-13）：`scripts/probe_garmin_personal_api.py`。官方端點全部回 200、無 429；約兩年前的資料查得到；FIT 完整可用（`Accept` 須含 `application/x-zip-compressed`，否則 406）；HRV／日內心率／活動清單／每日彙總格式與非官方相同，睡眠缺 `sleepLevels`；training readiness 等非官方路徑打官方 host 皆 404，僅 activity details 意外可用（未列文件）。細節見研究文件 §4、§6
   - [ ] ② 依實測更新研究文件 §4、§5，並請 學員 定案 PLAN §13.4 Q1–Q5
   - [ ] ③ `.env` 載入、`.claude/settings.json` 禁止讀 `.env`、`.env.example` 補 key
   - [ ] ④ 官方認證模組（key 換 token、快取、401 明確報錯、不進 log）；CLAUDE.md §🔐 第 2 條補充說明
