@@ -564,7 +564,7 @@ docker compose ps
 | image 版本寫死（例如 `nginx:1.27-alpine`），不用 `latest` | 同一份設定每次都要裝出一樣的東西 |
 | 祕密放 `.env`，在 compose 裡用 `${變數}` 或 `env_file:` 讀進去 | 祕密不進 `compose.yaml`，也不進 git |
 | 改了 `.env` 之後，要用 `docker compose up -d` | `docker compose restart` 不會讀取新的設定 |
-| 設定 `TZ: Asia/Taipei` | 容器預設是 UTC，跟「今天」有關的判斷會差一天 |
+| 設定 `TZ: Asia/Taipei`，並確認 image 裡有 `tzdata`（`-slim` 類的 image 常常沒有，要在 Dockerfile 用 `apt-get install -y tzdata` 補上） | 容器預設是 UTC，跟「今天」有關的判斷會差一天。沒有 `tzdata` 時 `TZ` 設了也不會生效，而且不會報錯。設好後在容器裡執行 `date`，確認顯示的是台灣時間 |
 
 ### 3.3 把網址接到容器（Published application route）
 
