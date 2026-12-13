@@ -270,7 +270,7 @@ class TestPersonalKeyExpiryNotice(unittest.TestCase):
         self.assertIn("已於 2027-10-31 到期", self._notice("2027-10-31"))
 
     def test_bad_format_is_reported(self):
-        self.assertIn("格式錯誤", self._notice("20271213"))
+        self.assertIn("格式錯誤", self._notice("2027/12/13"))
 
     def test_silent_without_date_or_key(self):
         self.assertIsNone(self._notice(""))
