@@ -86,7 +86,8 @@ mimetypes.add_type("text/javascript", ".js")
 DEFAULT_PROFILE_FILENAME = "athlete_profile.md"
 
 DEFAULT_HOST = "127.0.0.1"
-DEFAULT_PORT = 8000
+# 本機常有其他服務占用 8000（2026-12-14 學員 要求改用其他 port）；要換用 --port 指定
+DEFAULT_PORT = 8765
 # 只信任本機轉送來的 X-Forwarded-For（uvicorn 預設值，但會被環境變數
 # FORWARDED_ALLOW_IPS 改掉，故寫死）。proxy_headers 刻意維持開啟：若前面擺了
 # Cloudflare Tunnel 等本機轉送程式，它帶的 X-Forwarded-For 才能讓來源判斷看到
