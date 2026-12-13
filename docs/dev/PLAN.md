@@ -843,6 +843,14 @@ N-45 部署到 server 後，非官方路徑需要在容器內執行 `garmin_auth
 6. **故障注入測試**：對每種情境（啟動時認證失敗、途中 5xx、途中 401、連續失敗觸發 `down`、429、兩邊都壞、只有一邊有的資料）各寫單元測試，驗證「有換路、有報錯、請求數沒有翻倍」。
 7. **真實驗收**：在資料庫複本上，以①錯誤的官方 key ②空的非官方 token 資料夾 ③官方 host 指向不存在的位址（`GARMIN_PERSONAL_API_BASE_URL`，模擬服務中斷）各跑一次同步，確認資料寫入、`source_health` 正確、CLI 與 Dashboard 都顯示警告。
 
+**實作補充（✅ 2026-12-14）**：
+- 錯誤分四類：`GarminRateLimited`（429）、`GarminSourceAuthFailed`（401／403、非官方 token 失效）、`GarminNotFound`（404，**不計入連續失敗**，多半是那天沒資料）、其他（連線、逾時、5xx、格式不符）。官方 **204 視為成功但沒有內容**——實測當天 HRV 尚未算出時官方回 204，原本被當成失敗而默默改走非官方。
+- 所有請求（含只有一邊才有的資料）都經過 `_route`，失敗都會記進健康狀態；`source_health()` 給出兩邊狀態、事件、`not_updated`、`partially_updated` 與中文 `messages`。連續失敗門檻可用 `RC_GARMIN_SOURCE_DOWN_AFTER_FAILURES` 調整（預設 3）。
+- 同步結果新增 `source_health`（含 `status`：ok／warning／error 與 `user_message`）；`source_warnings` 保留給舊呼叫端。所有回傳路徑（成功、認證失敗、限流、抓取失敗）都寫入 `garmin_sync_state.last_sync_health`；dry-run 不寫。
+- `/api/sync/status` 帶 `last_sync_health`（區網裝置也看得到）；Dashboard 內容區頂端新增警告條（warning 黃、error 紅），沿用 `--notice-*`／`--error-*` 色票與 `--fs-sm`；設定頁同步訊息加 `is-warning`。順手修正同步完成訊息讀錯欄位（`activities` → `activities_synced`）而一律顯示「無新資料」的既有問題。
+- MCP `sync_garmin_data` 說明要求 AI 教練在 `status` 不是 ok 時轉述 `user_message`。
+- 演練以本機假伺服器模擬「換 token 成功、資料請求全回 500」：連續 3 次失敗後停用官方，之後的請求直接走非官方。
+
 ### 14.3 區間端點（減少官方的逐日請求）
 
 官方有一次查多天的端點（N-47 實測可用）：`hrv/daily/{起}/{訖}`、`sleep/dailySleepSummariesByDate`、`usersummary-service/v2/dailysummaries`（一次 120 天也成功）。

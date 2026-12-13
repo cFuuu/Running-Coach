@@ -7732,6 +7732,36 @@ button.recent-row .rc-dist {
   color: var(--accent-text);
 }
 
+.setting-sync-message.is-warning {
+  color: var(--notice-text);
+}
+
+/* Garmin 同步健康警告（N-48）：內容區頂端，沿用 notice 色票；同步失敗改用 error 色票 */
+.sync-health-bar {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--notice-text);
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  border-radius: 8px;
+}
+
+.sync-health-bar.is-error {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+}
+
+.sync-health-bar .sync-health-title {
+  font-weight: 600;
+}
+
+.sync-health-bar .sync-health-line {
+  display: block;
+}
+
 /* 設定列右側的純文字值（學員名稱） */
 .setting-value {
   font-weight: 600;

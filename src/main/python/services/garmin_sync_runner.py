@@ -1575,7 +1575,8 @@ def sync(
     try:
         api = client or GarminApiClient()
     except (GarminAuthRequired, GarminAuthError) as e:
-        return {**plan, "available": False, "dry_run": False, "reason": str(e)}
+        return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
+                                          "reason": str(e)}, None)
 
     try:
         raw_activities = api.fetch_activities(start_date, end_date)
@@ -1615,10 +1616,11 @@ def sync(
         _sync_athlete_sex(conn, athlete_id, api)
         hr_settings_changes = _sync_hr_settings(conn, athlete_id, api)
     except GarminRateLimited as e:
-        return {**plan, "available": False, "dry_run": False,
-                "reason": str(e), "rate_limited": True}
+        return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
+                                          "reason": str(e), "rate_limited": True}, api)
     except GarminFetchError as e:
-        return {**plan, "available": False, "dry_run": False, "reason": str(e)}
+        return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
+                                          "reason": str(e)}, api)
 
     n_act = _upsert_activities(conn, athlete_id, activity_rows)
     n_well = _upsert_wellness(conn, athlete_id, wellness_rows)
@@ -1667,13 +1669,18 @@ def sync(
         except GarminRateLimited as e:
             # 分圈抓到一半觸發 429：已寫入的活動保留，但中止並回報。
             conn.commit()
-            return {**plan, "available": False, "dry_run": False,
-                    "reason": str(e), "rate_limited": True}
+            return _finish(conn, athlete_id, {**plan, "available": False, "dry_run": False,
+                                              "reason": str(e), "rate_limited": True}, api)
 
     n_cov = _refresh_metric_coverage(conn, athlete_id)
     conn.commit()
 
-    return {
+    extra_messages = [
+        f"Training Readiness 等非官方項目只同步到 {effective_through.isoformat()}，"
+        "恢復非官方認證後，下次同步會自動補齊之後的日子"
+    ] if (effective_through is not None and unofficial_lag_days > OVERLAP_DAYS
+          and not all(unofficial_day_ok)) else []
+    return _finish(conn, athlete_id, {
         **plan,
         "available": True,
         "dry_run": False,
@@ -1694,23 +1701,94 @@ def sync(
         "hr_settings_changes": hr_settings_changes,
         # 各資料來源實際用了幾次（N-47）；測試替身沒有這個屬性時回空 dict
         "sources": dict(getattr(api, "source_counts", {})),
-        # 有一個來源不可用但另一個可以時，同步仍成功，原因列在這裡提醒使用者
-        "source_warnings": [
-            f"{label}：{err}" for label, err in (
-                ("官方 API 不可用，本次全部改走非官方", getattr(api, "personal_error", None)),
-                ("非官方來源不可用，Training Readiness 等項目本次未更新",
-                 getattr(api, "unofficial_error", None)),
-            ) if isinstance(err, str) and err
-        ] + (
-            [f"Training Readiness 等非官方項目只同步到 {effective_through.isoformat()}，"
-             "恢復非官方認證後，下次同步會自動補齊之後的日子"]
-            if effective_through is not None and unofficial_lag_days > OVERLAP_DAYS
-            and not all(unofficial_day_ok) else []
-        ) + [n for n in (personal_key_expiry_notice(),) if n],
         "unofficial_synced_through": (
             effective_through.isoformat() if effective_through is not None else None
         ),
+    }, api, extra_messages)
+
+
+# garmin_sync_state 的鍵：最近一次同步的健康紀錄（N-48 §14.2），Dashboard 頁首警告條讀它
+LAST_SYNC_HEALTH_KEY = "last_sync_health"
+
+
+def _source_health(api: GarminApiClient | None, result: dict, extra: list[str]) -> dict:
+    """組出同步結果的 `source_health`：各來源狀態、事件、未更新項目與給使用者的說明。
+
+    測試替身沒有 `source_health()` 時，退回讀 `personal_error`／`unofficial_error` 屬性。
+    """
+    if api is not None and hasattr(api, "source_health"):
+        health = api.source_health()
+    else:
+        health = {"official": "unknown", "unofficial": "unknown", "events": [],
+                  "not_updated": [], "partially_updated": [], "messages": []}
+        for label, attr in (("官方 API 不可用，本次改走非官方", "personal_error"),
+                            ("非官方來源不可用，Training Readiness 等項目本次未更新", "unofficial_error")):
+            err = getattr(api, attr, None)
+            if isinstance(err, str) and err:
+                health["messages"].append(f"{label}：{err}")
+    messages = health["messages"] + extra
+    notice = personal_key_expiry_notice()
+    if notice:
+        messages.append(notice)
+    if not result.get("available"):
+        status = "error"
+        messages = [result.get("reason") or "同步失敗，原因不明"] + messages
+    else:
+        status = "warning" if messages else "ok"
+    return {**health, "messages": messages, "status": status,
+            "user_message": "\n".join(messages) if messages else None}
+
+
+def _finish(
+    conn: sqlite3.Connection,
+    athlete_id: int,
+    result: dict,
+    api: GarminApiClient | None,
+    extra_messages: list[str] | None = None,
+) -> dict:
+    """每條回傳路徑的收尾：附上 `source_health`、存最近一次同步的健康紀錄（N-48）。
+
+    `source_warnings` 保留給舊呼叫端（N-47 起的欄位），內容同 `source_health.messages`。
+    """
+    health = _source_health(api, result, extra_messages or [])
+    result["source_health"] = health
+    result["source_warnings"] = health["messages"] if result.get("available") else health["messages"][1:]
+    record = {
+        "at": _utc_now_iso(),
+        "status": health["status"],
+        "user_message": health["user_message"],
+        "official": health["official"],
+        "unofficial": health["unofficial"],
     }
+    try:
+        conn.execute(
+            """
+            INSERT INTO garmin_sync_state (athlete_id, key, value, updated_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT (athlete_id, key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
+            """,
+            (athlete_id, LAST_SYNC_HEALTH_KEY, json.dumps(record, ensure_ascii=False), record["at"]),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        pass  # 精簡的測試資料庫沒有這張表時不影響同步結果
+    return result
+
+
+def read_last_sync_health(conn: sqlite3.Connection, athlete_id: int) -> dict | None:
+    """讀最近一次同步的健康紀錄；沒有紀錄或表不存在回 None。"""
+    try:
+        row = conn.execute(
+            "SELECT value FROM garmin_sync_state WHERE athlete_id = ? AND key = ?",
+            (athlete_id, LAST_SYNC_HEALTH_KEY),
+        ).fetchone()
+    except sqlite3.Error:
+        return None
+    if row is None:
+        return None
+    try:
+        return json.loads(row[0])
+    except (TypeError, ValueError):
+        return None
 
 
 def _fit_points(api: GarminApiClient, external_id: str) -> dict | None:
@@ -1993,6 +2071,8 @@ def main() -> int:
 
     if not result["available"]:
         print(f"[!] 同步失敗：{result['reason']}")
+        for warning in result.get("source_warnings") or []:
+            print(f"[!] {warning}")
         return 1
 
     print(f"[OK] 同步區間 {result['start_date']} ~ {result['end_date']}")
@@ -2017,6 +2097,9 @@ def main() -> int:
     sources = result.get("sources") or {}
     if any(sources.values()):
         print(f"     資料來源：官方 {sources.get('official', 0)} 次、非官方 {sources.get('unofficial', 0)} 次")
+    health = result.get("source_health") or {}
+    if health.get("official") not in (None, "ok", "unknown") or health.get("unofficial") not in (None, "ok", "unknown"):
+        print(f"     來源狀態：官方 {health.get('official')}、非官方 {health.get('unofficial')}")
     for warning in result.get("source_warnings") or []:
         print(f"[!] {warning}")
     print("[i] 重複執行同一區間不會產生重複列（由資料庫 UNIQUE 約束保證）。")

@@ -186,6 +186,10 @@
     <!-- ---------------------------------------------------------- 內容區 -->
     <main class="content" id="content">
 
+      <!-- Garmin 同步健康警告（N-48）：最近一次同步有來源停用、換路或未更新的項目時顯示，
+           直到下一次同步正常為止（js/shell/sync.js renderSyncHealth） -->
+      <div class="sync-health-bar" id="sync-health-bar" role="status" hidden></div>
+
       <!--
       內容頂列：view 標題 + range 切換。range 只在 訓練紀錄／訓練負荷／
       身體狀況 三個 view 顯示（今日與行事曆不吃 range），由 js/shell/router.js 切換 hidden。

@@ -130,6 +130,28 @@ class TestOriginRestriction(SyncRouteTestCase):
         self.assertIsNone(r.json()["reason"])
 
 
+class TestLastSyncHealth(SyncRouteTestCase):
+    """N-48：/api/sync/status 帶最近一次同步的健康紀錄，供頁首警告條。"""
+
+    def test_none_before_any_sync(self):
+        self.assertIsNone(self.client().get("/api/sync/status").json()["last_sync_health"])
+
+    def test_returns_saved_record_even_for_lan_clients(self):
+        import json as _json
+        import sqlite3 as _sqlite3
+
+        conn = _sqlite3.connect(self.db_path)
+        conn.execute(
+            "INSERT INTO garmin_sync_state (athlete_id, key, value, updated_at) VALUES (1, ?, ?, 'x')",
+            ("last_sync_health", _json.dumps({"status": "warning", "user_message": "官方 API已停用"})),
+        )
+        conn.commit()
+        conn.close()
+        body = self.client(LAN_CLIENT).get("/api/sync/status").json()
+        self.assertEqual(body["last_sync_health"]["status"], "warning")
+        self.assertFalse(body["client_allowed"])
+
+
 class TestParameterValidation(SyncRouteTestCase):
     def test_days_omitted_passes_none_for_auto_resolve(self):
         """省略 days 是建議用法：由 runner 回推到上次同步的斷點。"""

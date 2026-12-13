@@ -91,16 +91,25 @@ def get_sync_runner():
 def read_status(
     request: Request,
     allowed: bool = Depends(allow_private_network),
+    conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict[str, Any]:
-    """按鈕啟用與否、以及擋住時要顯示什麼理由。
+    """按鈕啟用與否、擋住時要顯示什麼理由，以及最近一次同步的健康紀錄。
 
     ⚠️ 與 `/api/chat/status` 同樣的理由：這是**唯一**不套 403 的端點。
     來源不允許時仍回 200，否則前端連「為什麼不能同步」都說不出口。
+
+    `last_sync_health`（N-48 §14.2）：最近一次同步（含 `dashboard_sync.cmd` 背景同步）
+    的來源狀態與給使用者的說明，Dashboard 頁首警告條讀它；只有狀態與中文說明，
+    不含任何憑證。區網裝置也看得到，讓學員在手機上也知道同步出了狀況。
     """
     client_allowed = client_access.is_client_allowed(request, allowed)
+    resolved = queries.resolve_athlete_id(conn, None)
     return {
         "client_allowed": client_allowed,
         "reason": None if client_allowed else _FORBIDDEN_DETAIL,
+        "last_sync_health": (
+            garmin_sync_runner.read_last_sync_health(conn, resolved) if resolved is not None else None
+        ),
     }
 
 

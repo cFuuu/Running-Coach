@@ -2323,5 +2323,60 @@ class TestUnofficialGapBackfill(unittest.TestCase):
         days = runner.resolve_wellness_days(self.conn, 1, today=self.D(2026, 8, 16))
         self.assertEqual(days, 2 + 1 + runner.OVERLAP_DAYS)
 
+
+class TestSyncHealthReport(unittest.TestCase):
+    """N-48 §14.2：同步結果帶 source_health，並存下最近一次同步的健康紀錄。"""
+
+    def setUp(self):
+        TestDedupByExternalId.setUp(self)
+        self.today = datetime.date(2026, 8, 16)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _health_api(self, messages, official="ok", unofficial="ok"):
+        class HealthApi(FakeApi):
+            def source_health(inner):
+                return {"official": official, "unofficial": unofficial, "events": [],
+                        "not_updated": [], "partially_updated": [], "messages": list(messages)}
+        return HealthApi()
+
+    def test_ok_when_no_messages(self):
+        result = runner.sync(self.conn, 1, days=1, client=self._health_api([]), today=self.today)
+        self.assertEqual(result["source_health"]["status"], "ok")
+        self.assertIsNone(result["source_health"]["user_message"])
+        self.assertEqual(runner.read_last_sync_health(self.conn, 1)["status"], "ok")
+
+    def test_warning_is_reported_and_persisted(self):
+        api = self._health_api(["官方 API已停用：連續 3 次請求失敗"], official="down")
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertTrue(result["available"])
+        health = result["source_health"]
+        self.assertEqual(health["status"], "warning")
+        self.assertIn("官方 API已停用", health["user_message"])
+        self.assertEqual(result["source_warnings"], ["官方 API已停用：連續 3 次請求失敗"])
+        saved = runner.read_last_sync_health(self.conn, 1)
+        self.assertEqual((saved["status"], saved["official"]), ("warning", "down"))
+
+    def test_auth_failure_is_persisted_as_error(self):
+        with unittest.mock.patch.object(
+            runner, "GarminApiClient", side_effect=runner.GarminAuthRequired("兩邊都不能用")
+        ):
+            result = runner.sync(self.conn, 1, days=1, today=self.today)
+        self.assertFalse(result["available"])
+        saved = runner.read_last_sync_health(self.conn, 1)
+        self.assertEqual(saved["status"], "error")
+        self.assertIn("兩邊都不能用", saved["user_message"])
+
+    def test_next_healthy_sync_clears_warning(self):
+        runner.sync(self.conn, 1, days=1, client=self._health_api(["壞了"], official="down"),
+                    today=self.today)
+        runner.sync(self.conn, 1, days=1, client=self._health_api([]), today=self.today)
+        self.assertEqual(runner.read_last_sync_health(self.conn, 1)["status"], "ok")
+
+    def test_dry_run_does_not_touch_health(self):
+        runner.sync(self.conn, 1, days=1, today=self.today, dry_run=True)
+        self.assertIsNone(runner.read_last_sync_health(self.conn, 1))
+
 if __name__ == "__main__":
     unittest.main()
