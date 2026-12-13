@@ -514,6 +514,13 @@ def sync_garmin_data(
     ⚠️ 若回傳含 `rate_limited=True`，代表已觸發 Garmin 的 IP 層限制：
     **不可重試**，請告知使用者稍後再試。
 
+    **資料來源備援（N-48）**：同步有兩條路——官方 Personal API 與非官方。任一條
+    壞掉會自動改走另一條，同步仍可能成功。回傳的 `source_health` 說明各來源狀態
+    （`ok`／`degraded`／`down`／`disabled`）、本次沒更新的項目（`not_updated`）。
+    **只要 `source_health.status` 不是 `ok`，就必須把 `source_health.user_message`
+    轉述給使用者**（例如「非官方認證失效，Training Readiness 本次未更新，請重新
+    login」），不可只說「同步完成」——否則使用者會以為所有資料都是最新的。
+
     本工具會為每場跑步另抓逐圈明細寫入 `activity_laps`，並套用既有分類器
     補上 `workout_type`（與歷史資料同一套標準）。抓不到分圈的場次
     `workout_type` 維持 NULL，在 `assess_session_quality` 中會被列為不可評

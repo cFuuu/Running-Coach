@@ -298,14 +298,14 @@ class TestDualSourceRouting(unittest.TestCase):
         self.assertEqual(c.fetch_hrv(self.D), {"from": "unofficial"})
         self.assertEqual(c.source_counts["unofficial"], 1)
 
-    def test_rate_limit_from_official_is_not_retried_elsewhere(self):
+    def test_rate_limit_on_official_switches_to_unofficial(self):
+        """N-48 Q1：官方 429 時停用官方、改走非官方，不停止同步。"""
         personal = StubPersonal(
             {"/hrv-service/hrv/2026-12-01": client_module.GarminRateLimited("429")}
         )
         c = _dual(personal, get_hrv_data={"from": "unofficial"})
-        with self.assertRaises(client_module.GarminRateLimited):
-            c.fetch_hrv(self.D)
-        self.assertEqual(c._client.calls, [])
+        self.assertEqual(c.fetch_hrv(self.D), {"from": "unofficial"})
+        self.assertEqual(c.source_health()["official"], "down")
 
     def test_sleep_prefers_unofficial_for_sleep_levels(self):
         personal = StubPersonal({"/sleep-service/sleep/dailySleep": {"sleepTimeSeconds": 1}})
@@ -453,6 +453,131 @@ class TestPersonalApiSession(unittest.TestCase):
         with self.assertRaises(GarminFetchError) as ctx:
             s.get_json("/x")
         self.assertNotIn("secret-token", str(ctx.exception))
+
+
+class TestSourceFailover(unittest.TestCase):
+    """N-48 §14.2：任一來源壞掉自動換路、停用後不再白打、一定回報給使用者。"""
+
+    D = datetime.date(2026, 12, 1)
+    HRV = "/hrv-service/hrv/2026-12-01"
+
+    def _days(self, n):
+        return [self.D + datetime.timedelta(days=i) for i in range(n)]
+
+    def test_official_down_after_consecutive_failures(self):
+        boom = GarminFetchError("官方 API 回 HTTP 500")
+        personal = StubPersonal({f"/hrv-service/hrv/{d}": boom for d in self._days(5)})
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        for d in self._days(5):
+            self.assertEqual(c.fetch_hrv(d), {"from": "unofficial"})
+        self.assertEqual(len(personal.calls), 3, "停用後不再先試官方")
+        health = c.source_health()
+        self.assertEqual(health["official"], "down")
+        self.assertTrue(any("官方 API已停用" in m and "連續 3 次" in m for m in health["messages"]))
+        self.assertEqual(health["not_updated"], [])
+
+    def test_success_resets_consecutive_failures(self):
+        boom = GarminFetchError("500")
+        days = self._days(4)
+        responses = {f"/hrv-service/hrv/{days[0]}": boom, f"/hrv-service/hrv/{days[1]}": boom,
+                     f"/hrv-service/hrv/{days[2]}": {"ok": 1}, f"/hrv-service/hrv/{days[3]}": boom}
+        c = _dual(StubPersonal(responses), get_hrv_data={"from": "unofficial"})
+        for d in days:
+            c.fetch_hrv(d)
+        self.assertEqual(c.source_health()["official"], "degraded")
+
+    def test_not_found_does_not_count_towards_down(self):
+        nf = client_module.GarminNotFound("404")
+        personal = StubPersonal({f"/hrv-service/hrv/{d}": nf for d in self._days(5)})
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        for d in self._days(5):
+            c.fetch_hrv(d)
+        self.assertEqual(len(personal.calls), 5)
+        self.assertEqual(c.source_health()["official"], "degraded")
+
+    def test_auth_failure_disables_immediately(self):
+        personal = StubPersonal({self.HRV: client_module.GarminSourceAuthFailed("401")})
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        c.fetch_hrv(self.D)
+        self.assertEqual(c.source_health()["official"], "down")
+
+    def test_unofficial_auth_failure_reports_items_not_updated(self):
+        class AuthError(Exception):
+            pass
+
+        AuthError.__name__ = "GarminConnectAuthenticationError"
+        personal = StubPersonal({self.HRV: {"hrvSummary": {}}})
+        c = _dual(personal, get_training_readiness=AuthError("token expired"),
+                  get_training_status={"ok": 1})
+        with self.assertRaises(GarminFetchError):
+            c.fetch_training_readiness(self.D)
+        with self.assertRaises(GarminFetchError):
+            c.fetch_training_status(self.D)  # 已停用，不再打
+        self.assertEqual([n for n, _, _ in c._client.calls], ["get_training_readiness"])
+        self.assertEqual(c.fetch_hrv(self.D), {"hrvSummary": {}})
+        health = c.source_health()
+        self.assertEqual(health["unofficial"], "down")
+        self.assertEqual(health["not_updated"], ["training_readiness", "training_status"])
+        self.assertTrue(any("Training Readiness" in m for m in health["messages"]))
+
+    def test_rate_limit_on_both_stops_sync(self):
+        rl = client_module.GarminRateLimited("429")
+        c = _dual(StubPersonal({self.HRV: rl}), get_hrv_data=Exception("HTTP 429 Too Many Requests"))
+        with self.assertRaises(client_module.GarminRateLimited):
+            c.fetch_hrv(self.D)
+
+    def test_rate_limit_on_unofficial_keeps_official(self):
+        c = _dual(StubPersonal({self.HRV: {"ok": 1}}),
+                  get_training_readiness=Exception("HTTP 429 Too Many Requests"))
+        with self.assertRaises(GarminFetchError) as ctx:
+            c.fetch_training_readiness(self.D)
+        self.assertNotIsInstance(ctx.exception, client_module.GarminRateLimited)
+        self.assertEqual(c.fetch_hrv(self.D), {"ok": 1})
+        self.assertEqual(c.source_health()["unofficial"], "down")
+
+    def test_all_healthy_has_no_messages(self):
+        c = _dual(StubPersonal({self.HRV: {"ok": 1}}), get_training_readiness=[])
+        c.fetch_hrv(self.D)
+        c.fetch_training_readiness(self.D)
+        health = c.source_health()
+        self.assertEqual((health["official"], health["unofficial"]), ("ok", "ok"))
+        self.assertEqual(health["messages"], [])
+
+    def test_rescue_counted_per_failed_source(self):
+        personal = StubPersonal({self.HRV: GarminFetchError("500")})
+        c = _dual(personal, get_hrv_data={"ok": 1})
+        c.fetch_hrv(self.D)
+        msg = c.source_health()["messages"][0]
+        self.assertIn("官方 API有 1 次請求失敗，其中 1 次已改走非官方來源補上", msg)
+
+    def test_health_never_contains_secrets(self):
+        personal = StubPersonal({self.HRV: GarminFetchError("官方 API 回 HTTP 500")})
+        c = _dual(personal, get_hrv_data={"ok": 1})
+        c.fetch_hrv(self.D)
+        text = str(c.source_health())
+        self.assertNotIn("Bearer", text)
+        self.assertNotIn("hrv-service", text)
+
+
+class TestPersonalSessionStatusCodes(unittest.TestCase):
+    """官方 HTTP 狀態碼對應：204 為沒資料、404 不存在、403 認證失敗。"""
+
+    def _session(self, status, body=b""):
+        resp = TestPersonalApiSession._Resp(status, body)
+        with unittest.mock.patch.object(client_module, "load_personal_token", return_value=("t", 0)):
+            return client_module.PersonalApiSession(_http=TestPersonalApiSession._Http(resp))
+
+    def test_204_is_empty_success(self):
+        """實測 2026-12-14：當天 HRV 尚未算出時官方回 204。"""
+        self.assertIsNone(self._session(204).get_json("/x"))
+
+    def test_404_is_not_found(self):
+        with self.assertRaises(client_module.GarminNotFound):
+            self._session(404).get_json("/x")
+
+    def test_403_is_auth_failure(self):
+        with self.assertRaises(client_module.GarminSourceAuthFailed):
+            self._session(403).get_json("/x")
 
 if __name__ == "__main__":
     unittest.main()

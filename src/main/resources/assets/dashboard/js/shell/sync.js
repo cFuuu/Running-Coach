@@ -160,6 +160,31 @@ export function setSyncBusy(busy, label) {
   });
 }
 
+/**
+ * Garmin 同步健康警告條（N-48 §14.2）。record 為 /api/sync/status 的 last_sync_health，
+ * 或剛同步完的 source_health（兩者都有 status 與 user_message）。
+ * status 為 ok 或沒有紀錄時隱藏；warning 黃色、error 紅色，一直顯示到下一次同步正常。
+ */
+export function renderSyncHealth(record, at) {
+  var node = $('sync-health-bar');
+  if (!node) return;
+  clear(node);
+  if (!record || !record.status || record.status === 'ok' || !record.user_message) {
+    node.hidden = true;
+    return;
+  }
+  var isError = record.status === 'error';
+  node.className = 'sync-health-bar' + (isError ? ' is-error' : '');
+  var when = record.at || at;
+  node.appendChild(h('span', 'sync-health-title',
+    (isError ? '⚠️ 最近一次 Garmin 同步失敗' : '⚠️ 最近一次 Garmin 同步有狀況')
+    + (when ? '（' + shortDateTime(when) + '）' : '')));
+  String(record.user_message).split('\n').forEach(function (line) {
+    if (line) node.appendChild(h('span', 'sync-health-line', line));
+  });
+  node.hidden = false;
+}
+
 export function setSyncMessage(text, kind) {
   var node = $('settings-sync-message');
   if (!node) return;
@@ -216,14 +241,20 @@ export function requestSync() {
 
     return apiPost('/api/sync', {}).then(function (result) {
       setSyncBusy(false, '同步資料');
+      renderSyncHealth(result.source_health, new Date().toISOString());
       if (!result.available) {
         setSyncMessage(describeSyncFailure(result), 'error');
         return;
       }
       var parts = [];
-      if (result.activities !== undefined) parts.push('活動 ' + result.activities + ' 筆');
-      if (result.wellness !== undefined) parts.push('身體數據 ' + result.wellness + ' 筆');
-      setSyncMessage('同步完成：' + (parts.join('　·　') || '無新資料'), 'ok');
+      if (result.activities_synced !== undefined) parts.push('活動 ' + result.activities_synced + ' 筆');
+      if (result.wellness_days_synced !== undefined) parts.push('身體數據 ' + result.wellness_days_synced + ' 天');
+      var health = result.source_health;
+      if (health && health.status === 'warning') {
+        setSyncMessage('同步完成，但有狀況：' + health.user_message.replace(/\n/g, '；'), 'warning');
+      } else {
+        setSyncMessage('同步完成：' + (parts.join('　·　') || '無新資料'), 'ok');
+      }
       // 同步會改變資料，首頁、行事曆與目前區間（趨勢／紀錄）都必須重讀，
       // 否則畫面還停在同步前（漏了區間資料時，首頁與趨勢的訓練負荷會對不上）
       loadHome();
@@ -248,6 +279,7 @@ export function bindSyncButtons() {
   });
 
   api('/api/sync/status').then(function (status) {
+    renderSyncHealth(status.last_sync_health);
     if (status.client_allowed) {
       setSyncBusy(false, '同步資料');
     } else {
