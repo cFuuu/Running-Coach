@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import datetime
 import getpass
 import hashlib
 import json
@@ -69,6 +70,11 @@ PERSONAL_TOKEN_CACHE_FILENAME = "personal_api_token.json"
 # token 剩不到這麼多秒就換新，避免同步途中過期（官方 client 同為 1 小時）。
 PERSONAL_TOKEN_REFRESH_MARGIN_SEC = 3600
 PERSONAL_TOKEN_TIMEOUT_SEC = 30.0
+# key 到期日（N-48 ③）：API 不回傳 key 的到期日，由使用者在 .env 手填 YYYY-MM-DD。
+PERSONAL_API_KEY_EXPIRES_ENV = "GARMIN_PERSONAL_API_KEY_EXPIRES"
+# 到期前幾天開始提醒，可用環境變數覆寫。
+PERSONAL_API_KEY_WARN_DAYS_ENV = "GARMIN_PERSONAL_API_KEY_WARN_DAYS"
+DEFAULT_PERSONAL_API_KEY_WARN_DAYS = 30
 
 
 class GarminAuthError(Exception):
@@ -153,6 +159,47 @@ def personal_api_key() -> str | None:
     """讀官方 personal API key；未設定或空字串回 None。值不得印出或寫進 log。"""
     key = os.environ.get(PERSONAL_API_KEY_ENV, "").strip()
     return key or None
+
+
+def personal_key_expiry_notice(today: datetime.date | None = None) -> str | None:
+    """官方 key 到期提醒（N-48 ③）：快到期、已到期或日期格式錯誤時回一句提醒，否則回 None。
+
+    沒設定 key 或沒填到期日時回 None（`status` 另外提示可以填）。
+    """
+    if personal_api_key() is None:
+        return None
+    raw = os.environ.get(PERSONAL_API_KEY_EXPIRES_ENV, "").strip()
+    if not raw:
+        return None
+    try:
+        expires = datetime.date.fromisoformat(raw)
+    except ValueError:
+        return f"{PERSONAL_API_KEY_EXPIRES_ENV} 格式錯誤（收到 {raw!r}），請改成 YYYY-MM-DD"
+    warn_days = _personal_key_warn_days()
+    left = (expires - (today or datetime.date.today())).days
+    if left < 0:
+        return (f"官方 Personal API key 已於 {expires.isoformat()} 到期，同步改走非官方；"
+                "請到 Garmin Connect「設定 → Personal API Key」重建，並更新 .env 的 key 與到期日")
+    if left <= warn_days:
+        return (f"官方 Personal API key 將於 {expires.isoformat()} 到期（剩 {left} 天），"
+                "請到 Garmin Connect 重建，並更新 .env 的 key 與到期日")
+    return None
+
+
+def personal_key_expires() -> datetime.date | None:
+    """讀 .env 的 key 到期日；沒填或格式錯誤回 None。"""
+    try:
+        return datetime.date.fromisoformat(os.environ.get(PERSONAL_API_KEY_EXPIRES_ENV, "").strip())
+    except ValueError:
+        return None
+
+
+def _personal_key_warn_days() -> int:
+    raw = os.environ.get(PERSONAL_API_KEY_WARN_DAYS_ENV, "").strip()
+    try:
+        return int(raw) if raw else DEFAULT_PERSONAL_API_KEY_WARN_DAYS
+    except ValueError:
+        return DEFAULT_PERSONAL_API_KEY_WARN_DAYS
 
 
 def personal_api_base_url() -> str:
@@ -340,6 +387,14 @@ def _status_personal(tokenstore: str | None) -> bool:
         return False
     hours = (expires_at - time.time()) / 3600
     print(f"狀態：✅ key 可用，bearer token 剩約 {hours:.1f} 小時（到期會自動換新）")
+    expires = personal_key_expires()
+    if expires is not None:
+        print(f"key 到期日：{expires.isoformat()}（剩 {(expires - datetime.date.today()).days} 天）")
+    elif not os.environ.get(PERSONAL_API_KEY_EXPIRES_ENV, "").strip():
+        print(f"[i] 可在 .env 填 {PERSONAL_API_KEY_EXPIRES_ENV}=YYYY-MM-DD，到期前會提醒")
+    notice = personal_key_expiry_notice()
+    if notice:
+        print(f"[!] {notice}")
     return True
 
 

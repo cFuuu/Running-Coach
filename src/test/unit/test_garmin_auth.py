@@ -243,5 +243,38 @@ class TestLoadPersonalToken(unittest.TestCase):
             garmin_auth.load_personal_token(self.tmp.name, _http=Boom())
         self.assertNotIn(self.KEY, str(ctx.exception))
 
+
+class TestPersonalKeyExpiryNotice(unittest.TestCase):
+    """N-48 ③：官方 key 到期前提醒。"""
+
+    TODAY = __import__("datetime").date(2027, 11, 1)
+
+    def _notice(self, expires="", key="k", warn=""):
+        env = {garmin_auth.PERSONAL_API_KEY_ENV: key,
+               garmin_auth.PERSONAL_API_KEY_EXPIRES_ENV: expires,
+               garmin_auth.PERSONAL_API_KEY_WARN_DAYS_ENV: warn}
+        with mock.patch.dict("os.environ", env):
+            return garmin_auth.personal_key_expiry_notice(self.TODAY)
+
+    def test_no_notice_when_far_away(self):
+        self.assertIsNone(self._notice("2027-12-13"))  # 剩 42 天
+
+    def test_notice_within_warn_days(self):
+        msg = self._notice("2027-11-20")
+        self.assertIn("剩 19 天", msg)
+
+    def test_warn_days_configurable(self):
+        self.assertIn("剩 42 天", self._notice("2027-12-13", warn="60"))
+
+    def test_expired(self):
+        self.assertIn("已於 2027-10-31 到期", self._notice("2027-10-31"))
+
+    def test_bad_format_is_reported(self):
+        self.assertIn("格式錯誤", self._notice("20271213"))
+
+    def test_silent_without_date_or_key(self):
+        self.assertIsNone(self._notice(""))
+        self.assertIsNone(self._notice("2027-11-02", key=""))
+
 if __name__ == "__main__":
     unittest.main()

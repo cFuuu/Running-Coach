@@ -130,7 +130,11 @@ from src.main.python.services.garmin_api_client import (
     GarminRateLimited,
     resolve_request_interval_sec,
 )
-from src.main.python.services.garmin_auth import GarminAuthError, GarminAuthRequired
+from src.main.python.services.garmin_auth import (
+    GarminAuthError,
+    GarminAuthRequired,
+    personal_key_expiry_notice,
+)
 from src.main.python.services.warmup_links import link_warmups
 from src.main.python.services.fit_import_runner import (
     DEFAULT_CLASSIFIABLE_SPORTS,
@@ -1702,7 +1706,7 @@ def sync(
              "恢復非官方認證後，下次同步會自動補齊之後的日子"]
             if effective_through is not None and unofficial_lag_days > OVERLAP_DAYS
             and not all(unofficial_day_ok) else []
-        ),
+        ) + [n for n in (personal_key_expiry_notice(),) if n],
         "unofficial_synced_through": (
             effective_through.isoformat() if effective_through is not None else None
         ),
