@@ -25,5 +25,8 @@ dependencies = [
     # MCP server（把 Phase 1 資料查詢 + Phase 2 規則引擎包成 AI 可呼叫的 tools）
     # 鎖 <3：v1→v2 曾有重大改版（FastMCP 移除，改用 MCPServer），避免未來 v3 無預警破壞相容性
     "mcp[cli]>=2.0.0,<3",
+    # 載入專案根目錄的 .env（N-47，見 services/project_env.py）；.env 已 gitignore，永不進版控。
+    # mcp[cli] 原本就間接帶入，這裡改為直接依賴，避免 mcp 改版時默默消失。
+    "python-dotenv>=1.0",
     "uvicorn>=0.52.0",
 ]

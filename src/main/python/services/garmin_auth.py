@@ -18,6 +18,16 @@
 自動重登，失敗重試會快速累積 429，把帳號推向被鎖。改為只讀 token 後
 重跑，零登入請求、零錯誤。
 
+## 官方 Personal API（N-47）
+
+另一條認證路徑：使用者在 Garmin Connect 網頁產生 personal API key，寫進 `.env`
+的 `GARMIN_PERSONAL_API_KEY`。`load_personal_token()` 用它換 24 小時的 bearer
+token，快取在 token 資料夾，剩不到 1 小時就自動換新。
+
+這**不是**帳密登入：不打 `/sso/signin`，是 Garmin 官方設計的常規流程，
+所以允許在執行階段自動進行（CLAUDE.md §🔐 第 2 條禁止的是執行階段用帳密登入）。
+key 失效（401／403）時拋 `GarminPersonalKeyInvalid`，請使用者重建 key，不重試。
+
 ## 憑證處理
 
 - 帳密以 `getpass` 當場輸入、不回顯，只存在記憶體，**不寫檔、不進 log**
@@ -33,13 +43,32 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
+import hashlib
+import json
 import os
 import sys
+import time
 from pathlib import Path
+
+from src.main.python.services.project_env import load_project_env
 
 # token 儲存位置：預設 ~/.garminconnect，可用 GARMINTOKENS 覆寫（不 hardcode）。
 DEFAULT_TOKENSTORE = "~/.garminconnect"
+
+# --- 官方 Personal API（N-47）---
+# key 來源：環境變數（`.env` 由進入點載入）。名稱與 Garmin 官方 client 相同。
+PERSONAL_API_KEY_ENV = "GARMIN_PERSONAL_API_KEY"
+# API host 可用環境變數覆寫（同官方 client 的 GARMIN_PERSONAL_API_BASE_URL），平常不需設定。
+PERSONAL_API_BASE_URL_ENV = "GARMIN_PERSONAL_API_BASE_URL"
+DEFAULT_PERSONAL_API_BASE_URL = "https://personal.connectapi.garmin.com"
+PERSONAL_TOKEN_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"
+# bearer token 快取檔，放在 token 資料夾內（專案目錄外）。
+PERSONAL_TOKEN_CACHE_FILENAME = "personal_api_token.json"
+# token 剩不到這麼多秒就換新，避免同步途中過期（官方 client 同為 1 小時）。
+PERSONAL_TOKEN_REFRESH_MARGIN_SEC = 3600
+PERSONAL_TOKEN_TIMEOUT_SEC = 30.0
 
 
 class GarminAuthError(Exception):
@@ -51,6 +80,14 @@ class GarminAuthRequired(GarminAuthError):
 
     執行階段（匯入器／MCP）攔到此例外時，應把訊息原樣呈現給使用者，
     **不可**自行改用帳密登入重試。
+    """
+
+
+class GarminPersonalKeyInvalid(GarminAuthError):
+    """官方 personal API key 無效、已到期或已被刪除——需要使用者重建 key。
+
+    與 `GarminAuthRequired` 分開：這條路徑不需要帳密登入，處理方式是到
+    Garmin Connect 網頁重建 key 並更新 `.env`。
     """
 
 
@@ -112,6 +149,125 @@ def load_client(tokenstore: str | None = None):
         ) from None
 
 
+def personal_api_key() -> str | None:
+    """讀官方 personal API key；未設定或空字串回 None。值不得印出或寫進 log。"""
+    key = os.environ.get(PERSONAL_API_KEY_ENV, "").strip()
+    return key or None
+
+
+def personal_api_base_url() -> str:
+    """官方 Personal API 的 host（可用環境變數覆寫）。"""
+    return (os.environ.get(PERSONAL_API_BASE_URL_ENV, "").strip()
+            or DEFAULT_PERSONAL_API_BASE_URL).rstrip("/")
+
+
+def _key_fingerprint(key: str) -> str:
+    """key 的雜湊前綴：判斷快取的 token 是否由目前這把 key 換來，不存 key 本身。"""
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
+def _jwt_expires_at(token: str) -> float:
+    """讀 JWT 的 `exp`（epoch 秒）。格式不符拋 `GarminAuthError`，不帶出 token 內容。"""
+    try:
+        payload = token.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        exp = json.loads(base64.urlsafe_b64decode(payload))["exp"]
+        return float(exp)
+    except Exception:
+        raise GarminAuthError("官方 API 回傳的 token 格式不符預期（不是含 exp 的 JWT）") from None
+
+
+def _personal_cache_path(tokenstore: str | None) -> Path:
+    return Path(get_tokenstore(tokenstore)).expanduser() / PERSONAL_TOKEN_CACHE_FILENAME
+
+
+def _read_personal_cache(path: Path, fingerprint: str) -> tuple[str, float] | None:
+    """讀快取；檔案不存在、壞掉、不是這把 key 換的、或快過期都回 None。"""
+    try:
+        cache = json.loads(path.read_text(encoding="utf-8"))
+        token, expires_at = cache["access_token"], float(cache["expires_at"])
+        if cache.get("key_fingerprint") != fingerprint:
+            return None
+    except Exception:
+        return None
+    if expires_at - time.time() < PERSONAL_TOKEN_REFRESH_MARGIN_SEC:
+        return None
+    return token, expires_at
+
+
+def load_personal_token(
+    tokenstore: str | None = None,
+    *,
+    force_refresh: bool = False,
+    _http=None,
+) -> tuple[str, float]:
+    """取得官方 Personal API 的 bearer token 與到期時間（epoch 秒）。
+
+    先用快取；快取不存在、不是目前這把 key 換的、或剩不到 1 小時，才用 key 換新的。
+
+    Args:
+        tokenstore: token 資料夾，省略時同 `get_tokenstore()`。
+        force_refresh: 不看快取，直接換新（token 被撤銷而 401 時用）。
+        _http: 測試用注入點（需有 `post(url, headers=, timeout=)`）。
+
+    Raises:
+        GarminAuthRequired: 沒有設定 `GARMIN_PERSONAL_API_KEY`。
+        GarminPersonalKeyInvalid: key 無效、到期或已刪除（401／403）。
+        GarminAuthError: 連線失敗、被限流或回傳格式不符。
+    """
+    key = personal_api_key()
+    if key is None:
+        raise GarminAuthRequired(
+            f"未設定 {PERSONAL_API_KEY_ENV}：請在 Garmin Connect 網頁產生 personal API key，"
+            "寫進專案根目錄的 .env"
+        )
+    fingerprint = _key_fingerprint(key)
+    cache_path = _personal_cache_path(tokenstore)
+    if not force_refresh:
+        cached = _read_personal_cache(cache_path, fingerprint)
+        if cached is not None:
+            return cached
+
+    if _http is None:
+        import httpx
+
+        _http = httpx
+    url = personal_api_base_url() + PERSONAL_TOKEN_PATH
+    try:
+        resp = _http.post(
+            url,
+            headers={"Accept": "*/*", "Authorization": f"ApiKey {key}"},
+            timeout=PERSONAL_TOKEN_TIMEOUT_SEC,
+        )
+    except Exception as e:
+        # 不帶出例外訊息：可能含 request header
+        raise GarminAuthError(f"官方 API 換 token 連線失敗（{type(e).__name__}）") from None
+
+    if resp.status_code in (401, 403):
+        raise GarminPersonalKeyInvalid(
+            f"官方 personal API key 無效、已到期或已刪除（HTTP {resp.status_code}）。"
+            f"請到 Garmin Connect 網頁「設定 → Personal API Key」重建，並更新 .env 的 {PERSONAL_API_KEY_ENV}"
+        )
+    if resp.status_code == 429:
+        raise GarminAuthError("官方 API 換 token 被限流（HTTP 429），請等幾分鐘再試，勿連續重試")
+    if resp.status_code != 200:
+        raise GarminAuthError(f"官方 API 換 token 失敗（HTTP {resp.status_code}）")
+
+    token = resp.text.strip()
+    expires_at = _jwt_expires_at(token)
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        cache_path.write_text(
+            json.dumps({"access_token": token, "expires_at": expires_at,
+                        "key_fingerprint": fingerprint}),
+            encoding="utf-8",
+        )
+    except OSError:
+        # 快取寫不進去不影響這次使用，只是下次要重換
+        pass
+    return token, expires_at
+
+
 def login(tokenstore: str | None = None) -> int:
     """互動式登入並儲存 token。**只應由使用者手動執行。**"""
     Garmin = _import_garmin()
@@ -163,7 +319,31 @@ def login(tokenstore: str | None = None) -> int:
 
 
 def status(tokenstore: str | None = None) -> int:
-    """檢查認證狀態（不發出登入請求）。"""
+    """檢查兩條認證路徑的狀態（不發出帳密登入請求）。任一可用即回 0。"""
+    print("== 官方 Personal API ==")
+    personal_ok = _status_personal(tokenstore)
+    print()
+    print("== 非官方（garminconnect）==")
+    unofficial_ok = _status_unofficial(tokenstore) == 0
+    return 0 if (personal_ok or unofficial_ok) else 1
+
+
+def _status_personal(tokenstore: str | None) -> bool:
+    """檢查官方 key：有設定就換一次 token（或用快取），只印效期，不印值。"""
+    if personal_api_key() is None:
+        print(f"狀態：— 未設定 {PERSONAL_API_KEY_ENV}（同步完全走非官方）")
+        return False
+    try:
+        _, expires_at = load_personal_token(tokenstore)
+    except GarminAuthError as e:
+        print(f"狀態：❌ {e}")
+        return False
+    hours = (expires_at - time.time()) / 3600
+    print(f"狀態：✅ key 可用，bearer token 剩約 {hours:.1f} 小時（到期會自動換新）")
+    return True
+
+
+def _status_unofficial(tokenstore: str | None) -> int:
     store = get_tokenstore(tokenstore)
     path = Path(store).expanduser()
 
@@ -174,7 +354,8 @@ def status(tokenstore: str | None = None) -> int:
         print("請執行：python -m src.main.python.services.garmin_auth login")
         return 1
 
-    files = sorted(f.name for f in path.iterdir() if f.is_file())
+    files = sorted(f.name for f in path.iterdir()
+                   if f.is_file() and f.name != PERSONAL_TOKEN_CACHE_FILENAME)
     print(f"檔案：{files}（內容不顯示）")
 
     try:
@@ -215,6 +396,7 @@ def logout(tokenstore: str | None = None) -> int:
 
 
 def main() -> int:
+    load_project_env()  # .env 的 key 補進環境變數（不覆寫 shell 已設定的值）
     # Windows 上輸出被導向（pipe／檔案／工具呼叫）時預設用 cp950，
     # 印不出說明與狀態訊息裡的 emoji 而直接崩潰；CLI 一律改用 UTF-8 輸出
     for stream in (sys.stdout, sys.stderr):
@@ -230,7 +412,7 @@ def main() -> int:
     ap.add_argument(
         "command",
         choices=["login", "status", "logout"],
-        help="login：互動式登入並存 token；status：檢查狀態；logout：清除本機 token",
+        help="login：互動式登入並存 token；status：檢查官方 key 與非官方 token 的狀態；logout：清除本機 token",
     )
     ap.add_argument(
         "--tokenstore",

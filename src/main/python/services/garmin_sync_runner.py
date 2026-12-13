@@ -118,8 +118,10 @@ import argparse
 import datetime
 import json
 import sqlite3
+import sys
 from pathlib import Path
 
+from src.main.python.services.project_env import load_project_env
 from src.main.python.models.db import get_connection
 from src.main.python.services.garmin_api_client import (
     DEFAULT_REQUEST_INTERVAL_SEC,
@@ -141,6 +143,7 @@ from src.main.python.services.fit_parser import (
     COORD_DECIMALS,
     downsample_records,
     mps_to_pace_sec_per_km,
+    parse_fit,
 )
 
 # 寫入時採用的 source 值。沿用 garmin_export 的理由見模組 docstring。
@@ -1565,7 +1568,11 @@ def sync(
     record_stats = {"records_written": 0, "coords_filled": 0}
     if fetch_splits:
         try:
-            n_laps, n_classified = _sync_splits(conn, athlete_id, api, activity_rows)
+            # 有官方 key 時分圈與逐點一起從 FIT 寫入，筆數記進 fit_record_stats
+            fit_record_stats = {"records_written": 0, "coords_filled": 0}
+            n_laps, n_classified = _sync_splits(
+                conn, athlete_id, api, activity_rows, fit_record_stats
+            )
             synced_ids = [
                 r["id"]
                 for r in (
@@ -1579,6 +1586,8 @@ def sync(
                 if r is not None
             ]
             record_stats = sync_activity_records(conn, api, synced_ids)
+            for k in ("records_written", "coords_filled"):
+                record_stats[k] += fit_record_stats[k]
         except GarminRateLimited as e:
             # 分圈抓到一半觸發 429：已寫入的活動保留，但中止並回報。
             conn.commit()
@@ -1607,7 +1616,57 @@ def sync(
         "warmup_links_changed": n_warmups,
         # HRmax／靜止心率有變動時列出新舊值：所有負荷與強度皆即時以新值重算。
         "hr_settings_changes": hr_settings_changes,
+        # 各資料來源實際用了幾次（N-47）；測試替身沒有這個屬性時回空 dict
+        "sources": dict(getattr(api, "source_counts", {})),
+        # 有一個來源不可用但另一個可以時，同步仍成功，原因列在這裡提醒使用者
+        "source_warnings": [
+            w for w in (getattr(api, "personal_error", None), getattr(api, "unofficial_error", None))
+            if isinstance(w, str) and w
+        ],
     }
+
+
+def _fit_points(api: GarminApiClient, external_id: str) -> dict | None:
+    """從官方 API 下載 FIT 並解析出分圈與逐點（N-47）。
+
+    沒有官方來源、下載失敗、或解析不出內容都回 None，讓呼叫端退回非官方路徑；
+    429 往外拋。測試替身沒有 `has_official` 屬性時視為沒有官方來源。
+    """
+    if not getattr(api, "has_official", False):
+        return None
+    try:
+        fit = api.fetch_activity_fit(external_id)
+    except GarminRateLimited:
+        raise
+    except GarminFetchError:
+        return None
+    if not fit:
+        return None
+    try:
+        # 分圈時間不含暫停，與非官方 splits 一致（見 parse_fit 的 lap_time）
+        return parse_fit(fit, lap_time="timer")
+    except Exception:
+        return None
+
+
+def _store_fit_records(
+    conn: sqlite3.Connection, activity_id: int, records: list[dict], stats: dict
+) -> None:
+    """FIT 逐點寫入規則同 `sync_activity_records`：已有座標跳過、有逐點沒座標只補座標。"""
+    if not records:
+        return
+    state = conn.execute(
+        "SELECT COUNT(*) AS n, COUNT(lat) AS n_lat FROM activity_records WHERE activity_id = ?",
+        (activity_id,),
+    ).fetchone()
+    if state["n_lat"]:
+        return
+    if state["n"]:
+        stats["coords_filled"] += _fill_record_coords(conn, activity_id, records)
+    else:
+        stats["records_written"] += store_records(
+            conn, activity_id, downsample_records(records, DEFAULT_SAMPLE_EVERY_SEC)
+        )
 
 
 def _sync_splits(
@@ -1615,8 +1674,13 @@ def _sync_splits(
     athlete_id: int,
     api: GarminApiClient,
     activity_rows: list[dict],
+    record_stats: dict | None = None,
 ) -> tuple[int, int]:
     """為可分類的活動補抓逐圈明細，寫入 `activity_laps` 並套用分類器。
+
+    有官方 key 時先下載 FIT：分圈與逐點一次寫入（逐點筆數累加進 `record_stats`），
+    之後的 `sync_activity_records` 會因已有座標而跳過該場。FIT 拿不到才走非官方的
+    `fetch_activity_splits`（N-47）。
 
     ⚠️ 只處理 `DEFAULT_CLASSIFIABLE_SPORTS`（預設只有 running）——用跑步的
     配速門檻分類重訓會產生誤導標籤（比照 `fit_import_runner` 的既有決定）。
@@ -1651,14 +1715,23 @@ def _sync_splits(
         if has_laps:
             continue
 
-        try:
-            lap_dtos = api.fetch_activity_splits(row["external_id"])
-        except GarminRateLimited:
-            raise
-        except GarminFetchError:
-            continue
-
-        laps = normalize_laps(lap_dtos)
+        laps = None
+        parsed = _fit_points(api, row["external_id"])
+        if parsed:
+            laps = parsed["laps"] or None
+            _store_fit_records(
+                conn, activity_id, parsed["records"],
+                record_stats if record_stats is not None
+                else {"records_written": 0, "coords_filled": 0},
+            )
+        if not laps:
+            try:
+                lap_dtos = api.fetch_activity_splits(row["external_id"])
+            except GarminRateLimited:
+                raise
+            except GarminFetchError:
+                continue
+            laps = normalize_laps(lap_dtos)
         if not laps:
             continue
 
@@ -1730,15 +1803,18 @@ def sync_activity_records(
         if state["n_lat"]:
             continue
 
-        try:
-            raw = api.fetch_activity_details(row["external_id"])
-        except GarminRateLimited:
-            raise
-        except GarminFetchError:
-            stats["skipped"] += 1
-            continue
-
-        api_records = normalize_detail_records(raw)
+        # 有官方 key 時先用 FIT 的逐點，拿不到才走非官方 details（N-47）
+        parsed = _fit_points(api, row["external_id"])
+        api_records = parsed["records"] if parsed else []
+        if not api_records:
+            try:
+                raw = api.fetch_activity_details(row["external_id"])
+            except GarminRateLimited:
+                raise
+            except GarminFetchError:
+                stats["skipped"] += 1
+                continue
+            api_records = normalize_detail_records(raw)
         if not api_records:
             stats["skipped"] += 1
             continue
@@ -1753,6 +1829,12 @@ def sync_activity_records(
 
 
 def main() -> int:
+    load_project_env()  # .env 的 key 補進環境變數（不覆寫 shell 已設定的值）
+    # Windows 上輸出被導向時預設用 cp950，印不出認證錯誤訊息裡的 emoji 而崩潰
+    # （同 garmin_auth.main 的處理）；CLI 一律改用 UTF-8 輸出
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(
         description=(
             "從 Garmin Connect 增量同步活動與每日身體數據到本機資料庫。"
@@ -1845,6 +1927,11 @@ def main() -> int:
             f"[!] {change['field']} 依 Garmin 心率區間設定更新：{change['old']} → "
             f"{change['new']}（訓練負荷與強度判讀已全部以新值重算）"
         )
+    sources = result.get("sources") or {}
+    if any(sources.values()):
+        print(f"     資料來源：官方 {sources.get('official', 0)} 次、非官方 {sources.get('unofficial', 0)} 次")
+    for warning in result.get("source_warnings") or []:
+        print(f"[!] 有一個資料來源不可用，相關項目本次未更新：\n    {warning}")
     print("[i] 重複執行同一區間不會產生重複列（由資料庫 UNIQUE 約束保證）。")
     return 0
 

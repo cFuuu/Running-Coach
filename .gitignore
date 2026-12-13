@@ -45,6 +45,8 @@ logs/
 *.json
 *.xlsx
 !.mcp.json
+# 專案共用的 Claude Code 設定（禁止 AI 工具讀 .env，N-47）
+!.claude/settings.json
 output/
 
 # Personal data dumps (Garmin exports, race data, etc.) — never commit real user data

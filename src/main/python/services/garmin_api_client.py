@@ -8,6 +8,24 @@
 認證一律透過 `garmin_auth.load_client()`（只讀 token），本模組**不含**
 任何帳密登入路徑——理由見 `garmin_auth` 模組 docstring 與 CLAUDE.md §🔐。
 
+## 兩個資料來源（N-47，PLAN §13）
+
+- **官方 Personal API**：有設定 `GARMIN_PERSONAL_API_KEY` 才啟用，用 key 換來的
+  bearer token 呼叫（`garmin_auth.load_personal_token()`）。
+- **非官方**：`garminconnect` 模擬 App，需先 `garmin_auth login`。
+
+兩者任一可用即可建立 client。各 `fetch_*` 的來源（2026-12-13 實測決定）：
+
+| 資料 | 來源順序 | 理由 |
+|---|---|---|
+| 活動清單、HRV、每日彙總、日內心率 | 官方 → 非官方 | 實測格式與非官方相同 |
+| 睡眠 | 非官方 → 官方 | 官方沒有睡眠階段時間軸 `sleepLevels` |
+| 活動 FIT | 只有官方 | 分圈與逐點改從 FIT 解析 |
+| 其他（Training Readiness 等、分圈、逐點、心率區間、性別、體能年齡） | 只有非官方 | 官方沒有，或格式未比對 |
+
+前一個來源失敗（非 429）才試下一個；429 一律往外拋，停止整批同步。
+各來源實際用了幾次記在 `source_counts`，同步結果會回報。
+
 ## 實測要點（2026-09-01 對 學員 的真實帳號驗證）
 
 - **單位是標準公尺／秒**，與官方匯出包的 `CENTIMETER`／`MILLISECOND`
@@ -22,12 +40,22 @@
 from __future__ import annotations
 
 import datetime
+import io
 import math
 import os
 import time
+import zipfile
+from collections.abc import Callable
 from typing import Any
 
-from src.main.python.services.garmin_auth import GarminAuthError, load_client
+from src.main.python.services.garmin_auth import (
+    GarminAuthError,
+    GarminAuthRequired,
+    load_client,
+    load_personal_token,
+    personal_api_base_url,
+    personal_api_key,
+)
 
 # 每次 API 呼叫之間的間隔（秒）。Garmin 對登入端點有明確 rate limit，
 # 一般查詢端點雖未見上限，仍自我節制以免觸發風控——同步是背景作業，
@@ -41,6 +69,12 @@ MIN_REQUEST_INTERVAL_SEC = 0.5
 
 # 單次同步允許回溯的最大天數，避免手滑打出巨量請求。
 MAX_SYNC_DAYS = 365
+
+# 官方 Personal API 的請求逾時與活動清單分頁大小。
+PERSONAL_TIMEOUT_SEC = 30.0
+PERSONAL_ACTIVITY_PAGE_SIZE = 100
+# FIT 下載的 Accept 必須含 application/x-zip-compressed，否則回 406（實測 2026-12-13）。
+FIT_ACCEPT = "application/zip, application/x-zip-compressed, application/octet-stream"
 
 # 逐點序列（`get_activity_details`）的點數上限，沿用 Garmin 網頁的預設值。
 # 入庫時再降到每 10 秒一點，這裡只要不比 10 秒粗即可（2000 點可涵蓋 5.5 小時）。
@@ -73,6 +107,60 @@ def _classify(e: Exception) -> GarminFetchError:
             "勿連續重試——限制以 IP 累積，重試會延長封鎖時間。"
         )
     return GarminFetchError(f"抓取失敗（{name}）")
+
+
+class PersonalApiSession:
+    """官方 Personal API 的 HTTP 連線：帶 bearer token 發 GET，回原始資料。
+
+    token 由 `garmin_auth.load_personal_token()` 管理（快取、到期前換新）。
+    收到 401 時強制換一次新 token 再試一次（token 可能被撤銷）；仍失敗就報錯。
+    錯誤訊息只含路徑與狀態碼，不含 header 或回應內容。
+    """
+
+    def __init__(self, tokenstore: str | None = None, *, _http: Any = None) -> None:
+        self._tokenstore = tokenstore
+        self._token, _ = load_personal_token(tokenstore)  # 失敗即拋，讓呼叫端決定是否只用非官方
+        if _http is None:
+            import httpx
+
+            _http = httpx.Client(base_url=personal_api_base_url(), timeout=PERSONAL_TIMEOUT_SEC)
+        self._http = _http
+
+    def _request(self, path: str, params: dict | None, accept: str):
+        for attempt in range(2):
+            try:
+                resp = self._http.get(
+                    path, params=params,
+                    headers={"Authorization": f"Bearer {self._token}", "Accept": accept},
+                )
+            except Exception as e:
+                raise GarminFetchError(f"官方 API 連線失敗（{type(e).__name__}）") from None
+            if resp.status_code == 401 and attempt == 0:
+                try:
+                    self._token, _ = load_personal_token(self._tokenstore, force_refresh=True)
+                except GarminAuthError as e:
+                    raise GarminFetchError(str(e)) from None
+                continue
+            break
+        if resp.status_code == 429:
+            raise GarminRateLimited(
+                "觸發 Garmin 官方 API rate limit（HTTP 429）。請停止同步並等待數分鐘，勿連續重試。"
+            )
+        if resp.status_code != 200:
+            raise GarminFetchError(f"官方 API 回 HTTP {resp.status_code}")
+        return resp
+
+    def get_json(self, path: str, params: dict | None = None) -> Any:
+        resp = self._request(path, params, "application/json")
+        if not resp.content:
+            return None
+        try:
+            return resp.json()
+        except ValueError:
+            raise GarminFetchError("官方 API 回傳不是 JSON") from None
+
+    def get_bytes(self, path: str, accept: str) -> bytes:
+        return self._request(path, None, accept).content
 
 
 def resolve_request_interval_sec() -> float:
@@ -111,6 +199,7 @@ class GarminApiClient:
         tokenstore: str | None = None,
         request_interval_sec: float | None = None,
         _client: Any = None,
+        _personal: Any = None,
     ) -> None:
         """建立 client。
 
@@ -119,12 +208,43 @@ class GarminApiClient:
             request_interval_sec: 每次 API 呼叫之間的最小間隔。省略時讀環境變數
                 `RC_GARMIN_REQUEST_INTERVAL_SEC`（預設 1 秒，下限 0.5 秒）；
                 明確傳入的值不受下限限制（測試用 0）。
-            _client: 測試用注入點，傳入後不做真實認證。
+            _client: 測試用注入點（非官方），傳入後不做真實認證。
+            _personal: 測試用注入點（官方，需有 `get_json`／`get_bytes`）。
+                只注入 `_client` 時官方來源停用，讓既有測試不受本機 `.env` 影響。
 
         Raises:
-            GarminAuthRequired: 尚未認證或 token 失效（由 `load_client` 拋出）。
+            GarminAuthRequired: 兩個來源都不可用。訊息列出各自的原因。
         """
-        self._client = _client if _client is not None else load_client(tokenstore)
+        self.personal_error: str | None = None
+        self.unofficial_error: str | None = None
+
+        if _personal is not None:
+            self._personal = _personal
+        elif _client is not None or personal_api_key() is None:
+            self._personal = None
+        else:
+            try:
+                self._personal = PersonalApiSession(tokenstore)
+            except GarminAuthError as e:
+                self._personal = None
+                self.personal_error = str(e)
+
+        if _client is not None:
+            self._client = _client
+        elif _personal is not None:
+            self._client = None  # 測試只注入官方時，不碰真實 token
+        else:
+            try:
+                self._client = load_client(tokenstore)
+            except GarminAuthError as e:
+                self._client = None
+                self.unofficial_error = str(e)
+
+        if self._personal is None and self._client is None:
+            reasons = [r for r in (self.personal_error, self.unofficial_error) if r]
+            raise GarminAuthRequired("\n".join(reasons) or "沒有可用的 Garmin 認證")
+
+        self.source_counts = {"official": 0, "unofficial": 0}
         self._interval = (
             request_interval_sec if request_interval_sec is not None
             else resolve_request_interval_sec()
@@ -138,13 +258,69 @@ class GarminApiClient:
                 time.sleep(self._interval - elapsed)
         self._last_call_at = time.monotonic()
 
+    @property
+    def has_official(self) -> bool:
+        """官方來源是否可用（決定分圈與逐點要不要改走 FIT）。"""
+        return self._personal is not None
+
+    def _require_unofficial(self) -> None:
+        if self._client is None:
+            raise GarminFetchError(
+                "這項資料只有非官方來源，但非官方 token 不可用"
+                "（請執行 python -m src.main.python.services.garmin_auth login）"
+            )
+
+    def _official(self, path: str, params: dict | None = None) -> Any:
+        """呼叫官方 Personal API（GET JSON），套用節流。"""
+        if self._personal is None:
+            raise GarminFetchError("未設定官方 Personal API key")
+        self._throttle()
+        return self._personal.get_json(path, params)
+
+    def _route(
+        self,
+        official: Callable[[], Any] | None,
+        unofficial: Callable[[], Any] | None,
+        *,
+        prefer_official: bool = True,
+    ) -> Any:
+        """依序嘗試兩個來源。前一個失敗（非 429）才試下一個；全失敗拋最後的錯誤。"""
+        order = [("official", official), ("unofficial", unofficial)]
+        if not prefer_official:
+            order.reverse()
+        last_error: GarminFetchError | None = None
+        for name, fn in order:
+            if fn is None:
+                continue
+            if name == "official" and self._personal is None:
+                continue
+            if name == "unofficial" and self._client is None:
+                continue
+            try:
+                result = fn()
+            except GarminRateLimited:
+                raise
+            except GarminFetchError as e:
+                last_error = e
+                continue
+            if name == "official":  # 非官方在 _call 內計數
+                self.source_counts["official"] += 1
+            return result
+        if last_error is not None:
+            raise last_error
+        self._require_unofficial()  # 唯一可能：只有非官方路徑而非官方不可用
+        raise GarminFetchError("沒有可用的資料來源")
+
     def _call(self, method_name: str, *args: Any) -> Any:
         """呼叫底層 client 的方法，套用節流與統一的錯誤轉換。"""
+        self._require_unofficial()
         self._throttle()
         try:
-            return getattr(self._client, method_name)(*args)
+            result = getattr(self._client, method_name)(*args)
         except Exception as e:
             raise _classify(e) from None
+        self.source_counts["unofficial"] += 1
+        return result
 
     def _call_kw(self, method_name: str, **kwargs: Any) -> Any:
         """同 `_call()`，但傳 keyword 引數。
@@ -153,11 +329,14 @@ class GarminApiClient:
         用位置參數會 `TypeError`；該例外經 `_classify()` 轉為 `GarminFetchError`
         後被呼叫端的容錯吞掉，欄位靜默落成 NULL 而不報錯——故需獨立入口。
         """
+        self._require_unofficial()
         self._throttle()
         try:
-            return getattr(self._client, method_name)(**kwargs)
+            result = getattr(self._client, method_name)(**kwargs)
         except Exception as e:
             raise _classify(e) from None
+        self.source_counts["unofficial"] += 1
+        return result
 
     # --- 活動 ---
 
@@ -177,10 +356,52 @@ class GarminApiClient:
                 f"單次同步區間 {span} 天超過上限 {MAX_SYNC_DAYS} 天；"
                 "歷史資料請用官方匯出包走 garmin_import_runner。"
             )
-        result = self._call(
-            "get_activities_by_date", start_date.isoformat(), end_date.isoformat()
+        result = self._route(
+            lambda: self._official_activities(start_date, end_date),
+            lambda: self._call(
+                "get_activities_by_date", start_date.isoformat(), end_date.isoformat()
+            ),
         )
         return list(result or [])
+
+    def _official_activities(
+        self, start_date: datetime.date, end_date: datetime.date
+    ) -> list[dict]:
+        """官方 activities search 分頁取完整區間（格式與 `get_activities_by_date` 相同）。"""
+        out: list[dict] = []
+        start = 0
+        while True:
+            page = self._official(
+                "/activitylist-service/activities/search/activities",
+                {"start": start, "limit": PERSONAL_ACTIVITY_PAGE_SIZE,
+                 "startDate": start_date.isoformat(), "endDate": end_date.isoformat()},
+            ) or []
+            out.extend(page)
+            if len(page) < PERSONAL_ACTIVITY_PAGE_SIZE:
+                return out
+            start += PERSONAL_ACTIVITY_PAGE_SIZE
+
+    def fetch_activity_fit(self, activity_id: str | int) -> bytes | None:
+        """從官方 API 下載活動原始 FIT（解開 ZIP 後的 bytes），只有官方來源。
+
+        實測 2026-12-13：回傳 ZIP，內含一個 `.fit`，未被拿掉 Garmin 專有訊息。
+        ZIP 內沒有 `.fit` 時回 None。
+        """
+        if self._personal is None:
+            raise GarminFetchError("FIT 下載需要官方 Personal API key")
+        self._throttle()
+        content = self._personal.get_bytes(
+            f"/download-service/files/activity/{int(activity_id)}", FIT_ACCEPT
+        )
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as z:
+                name = next((n for n in z.namelist() if n.lower().endswith(".fit")), None)
+                fit = z.read(name) if name else None
+        except zipfile.BadZipFile:
+            raise GarminFetchError("官方 API 回傳的 FIT 不是有效的 ZIP") from None
+        if fit is not None:
+            self.source_counts["official"] += 1
+        return fit
 
     def fetch_activity_splits(self, activity_id: str | int) -> list[dict]:
         """取得單場活動的**逐圈明細**（每公里分圈的距離／時長／心率）。
@@ -223,12 +444,25 @@ class GarminApiClient:
     # 見 PLAN.md §1「黑盒衍生值照抓照存、只當對照組」。
 
     def fetch_sleep(self, cdate: datetime.date) -> dict | None:
-        """取得單日睡眠資料。"""
-        return self._call("get_sleep_data", cdate.isoformat())
+        """取得單日睡眠資料（非官方優先：官方沒有 `sleepLevels`）。
+
+        官方回傳等同非官方的 `dailySleepDTO` 那一層，退回官方時包成相同結構。
+        """
+        def official() -> dict | None:
+            data = self._official("/sleep-service/sleep/dailySleep", {"date": cdate.isoformat()})
+            return {"dailySleepDTO": data} if data else None
+
+        return self._route(
+            official, lambda: self._call("get_sleep_data", cdate.isoformat()),
+            prefer_official=False,
+        )
 
     def fetch_hrv(self, cdate: datetime.date) -> dict | None:
         """取得單日 HRV（含 Garmin 的 status 評級，屬黑盒衍生值）。"""
-        return self._call("get_hrv_data", cdate.isoformat())
+        return self._route(
+            lambda: self._official(f"/hrv-service/hrv/{cdate.isoformat()}"),
+            lambda: self._call("get_hrv_data", cdate.isoformat()),
+        )
 
     def fetch_training_readiness(self, cdate: datetime.date) -> list[dict]:
         """取得單日 Training Readiness（⚠️ Garmin 黑盒衍生值）。"""
@@ -236,7 +470,12 @@ class GarminApiClient:
 
     def fetch_stats(self, cdate: datetime.date) -> dict | None:
         """取得單日總覽統計（步數、靜止心率、壓力等）。"""
-        return self._call("get_stats", cdate.isoformat())
+        return self._route(
+            lambda: self._official(
+                "/usersummary-service/usersummary/daily", {"calendarDate": cdate.isoformat()}
+            ),
+            lambda: self._call("get_stats", cdate.isoformat()),
+        )
 
     def fetch_stress_intraday(self, cdate: datetime.date) -> dict | None:
         """取得單日壓力與身體能量的日內序列（每 3 分鐘一點）。
@@ -248,7 +487,12 @@ class GarminApiClient:
 
     def fetch_heart_rate_intraday(self, cdate: datetime.date) -> dict | None:
         """取得單日心率日內序列（`heartRateValues`：`[時間戳(ms, GMT), bpm]`）。"""
-        return self._call("get_heart_rates", cdate.isoformat())
+        return self._route(
+            lambda: self._official(
+                "/wellness-service/wellness/dailyHeartRate", {"date": cdate.isoformat()}
+            ),
+            lambda: self._call("get_heart_rates", cdate.isoformat()),
+        )
 
     def fetch_health_status(self, cdate: datetime.date) -> dict | None:
         """取得單日健康狀態（Garmin Connect「健康狀態」卡）。

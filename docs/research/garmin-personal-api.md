@@ -112,4 +112,6 @@
 
 ## 7. 下一步
 
-依 §4 定案 [PLAN §13.4](../dev/PLAN.md) 的待決事項；進度見 [TODO N-47](../dev/TODO.md#n-47)。
+2026-12-13 已依本文實作「官方優先、非官方補缺」，見 [PLAN §13](../dev/PLAN.md)、[TODO N-47](../dev/TODO.md#n-47)。
+
+實作時另外發現：官方 FIT 的分圈若取 `total_elapsed_time`，有暫停的那圈會比 API splits 多出暫停時間；改取 `total_timer_time` 後逐圈一致（PLAN §13.6）。

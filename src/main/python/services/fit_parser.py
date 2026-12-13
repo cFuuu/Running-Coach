@@ -57,12 +57,21 @@ def _msg_to_dict(message: Any) -> dict:
     return {field.name: field.value for field in message}
 
 
-def parse_fit(source: bytes | BinaryIO) -> dict | None:
+def parse_fit(source: bytes | BinaryIO, *, lap_time: str = "elapsed") -> dict | None:
     """解析單一 FIT 檔，回傳 {"session": ..., "laps": [...], "records": [...]}。
 
     無 session 訊息時回傳 None——實測確實有這種檔案（多為裝置設定或監測片段），
     呼叫端應跳過而非中斷整批匯入。
+
+    `lap_time` 決定分圈時間（與配速）取哪個欄位：
+    - `"elapsed"`（預設，歷史 FIT 匯入沿用）：`total_elapsed_time`，含暫停
+    - `"timer"`：`total_timer_time`，不含暫停，與 Garmin API 的 splits 相同。
+      2026-12-13 實測同一場：中途暫停的那圈 elapsed 比 timer 多 47.8 秒，其餘圈相同。
+      同步走官方 FIT 時用這個，讓分圈與過去 API splits 寫入的一致（N-47）。
     """
+    if lap_time not in ("elapsed", "timer"):
+        raise ValueError(f"lap_time 只能是 elapsed 或 timer（收到 {lap_time!r}）")
+    lap_time_field = "total_elapsed_time" if lap_time == "elapsed" else "total_timer_time"
     stream = io.BytesIO(source) if isinstance(source, bytes) else source
     fit = fitparse.FitFile(stream)
 
@@ -83,7 +92,7 @@ def parse_fit(source: bytes | BinaryIO) -> dict | None:
     for idx, msg in enumerate(fit.get_messages("lap"), start=1):
         lap = _msg_to_dict(msg)
         distance_m = lap.get("total_distance")
-        duration_sec = lap.get("total_elapsed_time")
+        duration_sec = lap.get(lap_time_field)
         laps.append(
             {
                 "lap_index": idx,

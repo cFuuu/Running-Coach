@@ -247,5 +247,212 @@ class TestRequestIntervalFromEnv(unittest.TestCase):
         self.assertEqual(client._interval, 0)
 
 
+
+class StubPersonal:
+    """假的官方 Personal API 連線：依路徑回傳設定值或拋例外，記錄呼叫。"""
+
+    def __init__(self, responses=None, fit_zip=None):
+        self._responses = responses or {}
+        self._fit_zip = fit_zip
+        self.calls: list[tuple[str, dict | None]] = []
+
+    def get_json(self, path, params=None):
+        self.calls.append((path, params))
+        value = self._responses.get(path)
+        if callable(value):
+            value = value(params)
+        if isinstance(value, BaseException):
+            raise value
+        return value
+
+    def get_bytes(self, path, accept):
+        self.calls.append((path, {"accept": accept}))
+        if isinstance(self._fit_zip, BaseException):
+            raise self._fit_zip
+        return self._fit_zip
+
+
+def _dual(personal=None, **methods) -> GarminApiClient:
+    return GarminApiClient(
+        request_interval_sec=0,
+        _client=StubClient(**methods) if methods or personal is None else None,
+        _personal=personal,
+    )
+
+
+class TestDualSourceRouting(unittest.TestCase):
+    """N-47：官方優先、非官方補缺；睡眠反過來；429 不退回。"""
+
+    D = datetime.date(2026, 12, 1)
+
+    def test_hrv_prefers_official(self):
+        personal = StubPersonal({"/hrv-service/hrv/2026-12-01": {"hrvSummary": {"x": 1}}})
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        self.assertEqual(c.fetch_hrv(self.D), {"hrvSummary": {"x": 1}})
+        self.assertEqual(c._client.calls, [])
+        self.assertEqual(c.source_counts, {"official": 1, "unofficial": 0})
+
+    def test_falls_back_to_unofficial_when_official_fails(self):
+        personal = StubPersonal({"/hrv-service/hrv/2026-12-01": GarminFetchError("404")})
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        self.assertEqual(c.fetch_hrv(self.D), {"from": "unofficial"})
+        self.assertEqual(c.source_counts["unofficial"], 1)
+
+    def test_rate_limit_from_official_is_not_retried_elsewhere(self):
+        personal = StubPersonal(
+            {"/hrv-service/hrv/2026-12-01": client_module.GarminRateLimited("429")}
+        )
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        with self.assertRaises(client_module.GarminRateLimited):
+            c.fetch_hrv(self.D)
+        self.assertEqual(c._client.calls, [])
+
+    def test_sleep_prefers_unofficial_for_sleep_levels(self):
+        personal = StubPersonal({"/sleep-service/sleep/dailySleep": {"sleepTimeSeconds": 1}})
+        c = _dual(personal, get_sleep_data={"dailySleepDTO": {}, "sleepLevels": []})
+        self.assertIn("sleepLevels", c.fetch_sleep(self.D))
+        self.assertEqual(personal.calls, [])
+
+    def test_sleep_falls_back_to_official_wrapped_as_dto(self):
+        personal = StubPersonal({"/sleep-service/sleep/dailySleep": {"sleepTimeSeconds": 1}})
+        c = _dual(personal)  # 只有官方
+        self.assertEqual(c.fetch_sleep(self.D), {"dailySleepDTO": {"sleepTimeSeconds": 1}})
+        self.assertEqual(personal.calls[0][1], {"date": "2026-12-01"})
+
+    def test_unofficial_only_data_fails_cleanly_without_unofficial(self):
+        c = _dual(StubPersonal())
+        with self.assertRaises(GarminFetchError) as ctx:
+            c.fetch_training_readiness(self.D)
+        self.assertIn("garmin_auth login", str(ctx.exception))
+
+    def test_daily_wellness_tolerates_missing_unofficial(self):
+        """只有官方時，官方沒有的項目落 None，其他照常。"""
+        personal = StubPersonal({
+            "/hrv-service/hrv/2026-12-01": {"hrvSummary": {}},
+            "/usersummary-service/usersummary/daily": {"totalSteps": 1},
+            "/wellness-service/wellness/dailyHeartRate": {"heartRateValues": []},
+            "/sleep-service/sleep/dailySleep": {"sleepTimeSeconds": 1},
+        })
+        raw = _dual(personal).fetch_daily_wellness_raw(self.D)
+        self.assertEqual(raw["stats"], {"totalSteps": 1})
+        self.assertIsNone(raw["training_readiness"])
+        self.assertIsNone(raw["health_status"])
+
+    def test_activities_paginate_until_short_page(self):
+        size = client_module.PERSONAL_ACTIVITY_PAGE_SIZE
+
+        def page(params):
+            return [{"activityId": i} for i in range(size)] if params["start"] == 0 else [{"activityId": -1}]
+
+        personal = StubPersonal({"/activitylist-service/activities/search/activities": page})
+        acts = _dual(personal).fetch_activities(self.D, self.D)
+        self.assertEqual(len(acts), size + 1)
+        self.assertEqual([p["start"] for _, p in personal.calls], [0, size])
+        self.assertEqual(personal.calls[0][1]["startDate"], "2026-12-01")
+
+    def test_fit_download_unzips_and_sends_required_accept(self):
+        import io
+        import zipfile
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("123_ACTIVITY.fit", b"FITDATA")
+        personal = StubPersonal(fit_zip=buf.getvalue())
+        c = _dual(personal)
+        self.assertEqual(c.fetch_activity_fit(123), b"FITDATA")
+        self.assertIn("application/x-zip-compressed", personal.calls[0][1]["accept"])
+
+    def test_fit_download_requires_official(self):
+        with self.assertRaises(GarminFetchError):
+            _make_client().fetch_activity_fit(123)
+
+    def test_injected_unofficial_only_disables_official(self):
+        """既有測試只注入 `_client` 時，不受本機 .env 的官方 key 影響。"""
+        with unittest.mock.patch.dict(
+            os.environ, {"GARMIN_PERSONAL_API_KEY": "fake-key"}, clear=False
+        ):
+            c = _make_client()
+        self.assertFalse(c.has_official)
+
+    def test_no_source_raises_auth_required_with_both_reasons(self):
+        from src.main.python.services.garmin_auth import GarminAuthRequired
+
+        with unittest.mock.patch.object(
+            client_module, "personal_api_key", return_value="fake-key"
+        ), unittest.mock.patch.object(
+            client_module, "PersonalApiSession",
+            side_effect=client_module.GarminAuthError("官方失敗原因"),
+        ), unittest.mock.patch.object(
+            client_module, "load_client", side_effect=GarminAuthRequired("非官方失敗原因")
+        ):
+            with self.assertRaises(GarminAuthRequired) as ctx:
+                GarminApiClient(request_interval_sec=0)
+        self.assertIn("官方失敗原因", str(ctx.exception))
+        self.assertIn("非官方失敗原因", str(ctx.exception))
+
+    def test_official_only_when_unofficial_token_missing(self):
+        from src.main.python.services.garmin_auth import GarminAuthRequired
+
+        with unittest.mock.patch.object(
+            client_module, "personal_api_key", return_value="fake-key"
+        ), unittest.mock.patch.object(
+            client_module, "PersonalApiSession", return_value=StubPersonal()
+        ), unittest.mock.patch.object(
+            client_module, "load_client", side_effect=GarminAuthRequired("沒 token")
+        ):
+            c = GarminApiClient(request_interval_sec=0)
+        self.assertTrue(c.has_official)
+        self.assertEqual(c.unofficial_error, "沒 token")
+
+
+class TestPersonalApiSession(unittest.TestCase):
+    """官方 HTTP 連線：401 換一次 token 重試、429 轉 rate limit、錯誤不帶 header。"""
+
+    class _Resp:
+        def __init__(self, status, body=b"{}"):
+            self.status_code = status
+            self.content = body
+
+        def json(self):
+            import json as _json
+
+            return _json.loads(self.content)
+
+    class _Http:
+        def __init__(self, *resps):
+            self.resps = list(resps)
+            self.auth_headers = []
+
+        def get(self, path, params=None, headers=None):
+            self.auth_headers.append(headers["Authorization"])
+            return self.resps.pop(0)
+
+    def _session(self, http, tokens):
+        with unittest.mock.patch.object(
+            client_module, "load_personal_token", side_effect=[(t, 0) for t in tokens]
+        ):
+            s = client_module.PersonalApiSession(_http=http)
+        return s
+
+    def test_401_refreshes_token_once(self):
+        http = self._Http(self._Resp(401), self._Resp(200, b'{"ok": 1}'))
+        with unittest.mock.patch.object(
+            client_module, "load_personal_token", side_effect=[("t1", 0), ("t2", 0)]
+        ):
+            s = client_module.PersonalApiSession(_http=http)
+            self.assertEqual(s.get_json("/x"), {"ok": 1})
+        self.assertEqual(http.auth_headers, ["Bearer t1", "Bearer t2"])
+
+    def test_429_becomes_rate_limited(self):
+        s = self._session(self._Http(self._Resp(429)), ["t1"])
+        with self.assertRaises(client_module.GarminRateLimited):
+            s.get_json("/x")
+
+    def test_other_errors_hide_token(self):
+        s = self._session(self._Http(self._Resp(500)), ["secret-token"])
+        with self.assertRaises(GarminFetchError) as ctx:
+            s.get_json("/x")
+        self.assertNotIn("secret-token", str(ctx.exception))
+
 if __name__ == "__main__":
     unittest.main()

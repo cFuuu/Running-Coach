@@ -59,6 +59,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from src.main.python.services.project_env import load_project_env
 from src.main.python.api import client_access
 from src.main.python.api import routes_analysis
 from src.main.python.api import routes_chat
@@ -188,6 +189,7 @@ def _open_browser_when_ready(url: str, host: str, port: int) -> None:
 
 
 def main() -> None:
+    load_project_env()  # .env 的 key 補進環境變數（不覆寫 shell 已設定的值）
     ap = argparse.ArgumentParser(
         description="啟動 Running Coach dashboard 的本機 API server。"
     )

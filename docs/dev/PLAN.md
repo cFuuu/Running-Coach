@@ -20,7 +20,7 @@
 | [10. AI 教練的寫入權限](#10-ai-教練的寫入權限-2026-10-27-fu-定案-需定期-review) | Dashboard 對話框能寫／不能寫什麼 | ✅ 定案；需定期 review |
 | [11. 部署到 minipc AP server](#11-部署到-minipc-ap-server2026-12-04-定案尚未實作) | Linux＋Docker＋Cloudflare Tunnel；資料正本搬到 server；備份拉回開發機；預留開放他人使用 | ✅ 定案；實作見 [N-45](TODO.md#n-45) |
 | [12. 同步加速](#12-同步加速n-462026-12-12-fu-確認已實作) | 每日數據與活動分開回推起點；請求間隔可設定 | ✅ 已實作（2026-12-12） |
-| [13. 導入 Garmin 官方 Personal API](#13-導入-garmin-官方-personal-apin-472026-12-13-提出待學員確認) | 官方 key 換 token 取代 SSO 登入；官方缺的端點由非官方補；先實測再定案 | 📝 草案，待學員確認 |
+| [13. 導入 Garmin 官方 Personal API](#13-導入-garmin-官方-personal-apin-472026-12-13-學員確認已實作) | 官方 key 換 token 取代 SSO 登入；官方缺的端點由非官方補；分圈與逐點改走 FIT | ✅ 已實作（2026-12-13）；剩 key 到期提醒 |
 
 ## 1. 決策記錄（Decisions Log）
 
@@ -74,6 +74,7 @@
 | **黑盒衍生值「照抓照存、只當對照組」的實作射程界定**（2026-09-01） | 承 2026-08-25「Garmin 衍生值為對照組／校準來源」決策，補上 1B 同步階段的具體處置：Training Readiness／Body Battery／HRV status／`recovery_time_hours` **一律照抓、照存**進 `daily_wellness`（既有 schema 已足夠，不需改），但取用時強制帶 `garmin_blackbox`（`unusable`）標記。允許用途限三種：校準自建門檻、補資料最薄處的偏移對照、背離作為對話層的訊號。**禁止**當結論依據、混入自建公式當輸入、或取代自建判斷。且**不做自動背離偵測** | ①釐清一個實作上容易誤讀的點：`KNOWN_BIASES` 標 `unusable` 的語意是「不得作為判讀依據」，**不是「不得存在」**——若誤讀為後者會白白丟棄 約三年的長序列。②這些長序列的價值正在於補資料最薄處：Garmin 恢復指標覆蓋 約三年（2023-08 起），為自建 HRV 序列 不到一年的 **近 4 倍**，而 `hrv_short_baseline` 已因樣本短被標為 `low`。③但不可升格為判讀依據，因 Firstbeat 公式未公開、無法標出處，違反 N-3「輸出附依據來源」；且兩者測的不是同一件事（自建把重訓併入同一累加池，Garmin 基於 EPOC），**背離時無法分辨是演算法差異還是自己算錯**。④不做自動背離偵測是因為「兩邊不一致代表什麼」需要判斷力，屬判斷層職責——規則層只提供兩組數值與各自標記，與「規則層永不自動改寫課表」是同一個形狀。⑤此決策同時是拒絕現成 Garmin MCP 專案的具體理由：那些專案會把黑盒分數裸丟給 LLM，繞過本專案已建好的標記機制 |
 | **Garmin 帳號存取的資安準則升為專案硬規則**（2026-09-01） | 憑證處理的六條準則（帳密不進版控／認證與執行解耦／憑證不進 log 與 LLM context／gitignore 涵蓋範圍／Windows 平台 chmod 失效／commit 前自檢）寫入 `CLAUDE.md`，非 PLAN 的建議事項 | 帳密外洩是本專案唯一的災難級風險（含多年健康資料，且 Garmin 密碼常與其他服務共用），而它 100% 可預防。寫進 CLAUDE.md 才會每個 session 自動載入、每次改動都受約束；寫在 PLAN 只有人主動翻閱時才看得到。**認證與執行解耦**特別重要：Garmin 的 Cloudflare 對 `/sso/signin` 做 rate limit，若執行階段允許帳密自動重登，失敗重試會把帳號推向被鎖 |
 | **活動去重改以 `external_id` 為鍵；分圈走 `get_activity_splits` 而非心率區間推算**（2026-09-01） | ①`activities` 的去重主鍵改為 `external_id`（Garmin activityId），原 `UNIQUE (athlete_id, started_at, activity_type, distance_km)` 降為次要防線。②同步時為每場跑步另抓 `get_activity_splits` 取逐圈明細，**重用** `fit_import_runner` 的 `store_laps()`／`update_workout_type()` 補分類，不另建分類器。③**明確不採**以心率區間（`hrTimeInZone_*`／`hasIntensityIntervals`）推算課種 | ①**浮點精度讓原約束失效**：API 回傳完整浮點距離（10.1585703125），官方匯出包存四捨五入值（10.1586），`distance_km` 不相等即撞不到 UNIQUE，同一場活動寫成兩列——2026-09-01 實測確有 2 組（8/13、8/16），正落在兩來源的重疊區。後果是 `list_running_sessions` 同一場列兩次、一次有 `workout_type` 一次 NULL，**AI 教練看到的場次數量是錯的**。`external_id` 是 Garmin 的穩定唯一鍵，實測 530 筆全部非 NULL。②**分圈拿得到，不需下載 FIT**：活動摘要的 `splitSummaries` 只是按跑/走/站類型彙總的總和與平均（無逐圈序列），但 `get_activity_splits` 直接回完整 `lapDTOs`——實測 8/30 那場 16 圈齊全，成本與下載 FIT 相同（每場 1 次請求）卻不需解析檔案。**重用既有函式**是因為兩條匯入路徑必須用同一套分類標準，否則同一個 `workout_type` 欄位會混入兩種語意。③**心率區間不能反推配速結構**：區間分布把時間軸攤平了——10×400m 間歇與穩定節奏跑的分布可以幾乎相同（間歇的休息段把平均拉回來），且心率有滯後（衝刺初期心率未上升、緩下後未下降）。用它推課種正是分類器設計要避開的錯誤。這些欄位的正確用途是**分類結果的交叉驗證**（分類器判 interval 但 `hasIntensityIntervals=False` 即值得懷疑），與「規則層只提供數值與標記、判斷屬判斷層」同一形狀。⚠️ 逐秒資料（`activity_records`）仍需 FIT，故同步進來的活動心率漂移與配速穩定度**仍不可評**——但心率漂移本就無可用閾值（見 §1 N-3 第一批），補了也只是多一個不判讀的數值，優先度低 |
+| **導入 Garmin 官方 Personal API，官方優先、非官方補缺**（2026-12-13，N-47） | 修正上上一列的分圈來源：有官方 key 時分圈與逐點改從官方 FIT 解析（分圈時間取 `total_timer_time`，與 API splits 一致），FIT 拿不到才走 `get_activity_splits`／details。活動清單、HRV、每日彙總、日內心率改走官方；睡眠仍以非官方為主；Training Readiness 等官方沒有的項目仍走非官方。兩個來源任一可用即可同步。`.env` 改由 `python-dotenv` 在各進入點載入。細節見 §13 | 官方 key 不走 SSO 登入，Garmin 改反爬蟲機制時同步不會整個停擺；官方只開 28 個唯讀端點，故保留非官方補缺（實測見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)） |
 | **每日數據與活動分開回推起點；請求間隔可用環境變數設定**（2026-12-12，N-46） | 修正上一列的一部分：斷點取兩表較舊者**只用於活動區間**；每日身體數據改只看 `daily_wellness` 自己的最新日，同樣往前多抓 3 天、夾到 90 天（`daily_wellness` 為空時沿用活動區間）。`days` 明確指定時兩者相同。請求間隔預設仍 1 秒，可設 `RC_GARMIN_REQUEST_INTERVAL_SEC`，下限 0.5 秒，設錯就報錯。 | 活動整段只要 1 次請求，區間長短幾乎不影響耗時，所以維持保守的較舊者斷點（理由②不變）；每日數據天天都有、沒有稍晚上傳的問題，跟著活動斷點只會白白多抓（每天 8 次請求）。實測同步剛跑完再跑一次由 6 天／49 次降到 4 天／33 次。間隔下限是因為 Garmin 限流按 IP 累積，被擋後連手動同步也失敗。詳見 [§12](#12-同步加速n-462026-12-12-fu-確認已實作) |
 | **同步天數由資料庫回推，斷點取兩表較舊者，自動模式上限 90 天**（2026-09-01） | 同步的 `days` 改為選填，省略時由 `resolve_sync_days()` 依資料庫現況回推：斷點取 `activities` 與 `daily_wellness` 兩表最新日期中**較舊**者，往前多抓 3 天重疊，並夾到 **90 天**上限。夾擠時回傳 `gap_truncated=True`，提示改走官方匯出包。同步前一律先產出耗時預估告知使用者（CLI 詢問確認，MCP 由 AI 轉述 `estimate`） | ①**固定回溯天數會漏資料**：原本 `--days` 預設 7 是寫死的滑動視窗，程式不看資料庫現況。隔 40 天未同步再跑一次只補最近 7 天，中間 33 天成為**永久缺口**——而缺口不會有任何錯誤訊息，是靜默的資料遺失。②**斷點取較舊者**：兩表天生不同步（沒運動的日子沒有活動列，wellness 卻天天有）。若取較新的 wellness 日期，當天稍晚才上傳的活動會落在下次區間之外，同樣形成永久缺口。取較舊者的代價僅是多重抓幾天已存在的 wellness，而 upsert 用 `COALESCE` 只補空值，重抓無副作用。③**必須有重疊天數**：Garmin 的睡眠分數／HRV／Training Readiness 常隔日才算出，當天抓到的列欄位不全；純增量（只抓斷點之後）會讓這些欄位永遠是 NULL。④**90 天上限是 API 風險與可用性的取捨**：wellness 為**逐日各打 4 個端點**，天數與請求數成正比——90 天＝361 次請求／約 6 分鐘，可涵蓋一個完整馬拉松訓練週期；而 `garmin_api_client` 的硬上限 365 天＝**1461 次請求／約 24 分鐘連續請求**，已超出正常使用者行為樣態，有觸發 Cloudflare 風控的風險。超過 90 天的缺口本就該走官方匯出包——一次拿完整歷史，且含分圈與 `workout_type`，品質優於 API 摘要。⑤**耗時預告**為使用者要求：同步是會跑數分鐘的阻塞操作，開始前應讓使用者知道成本並可取消（`--dry-run`／`--yes` 分別供試算與排程使用） |
 | **行為約束層的驗收方式：逐字套用 prompt 常數，slash command 注入路徑另計**（2026-09-02） | Phase 3 教練人設的**行為**驗收，由 AI 讀出 `coach()` 回傳的 `_ROLE`／`_BEHAVIOR_CONSTRAINTS`／`_OUTPUT_SHAPE` 三段常數並逐字套用，對真實資料實跑情境；`/coach` 這個 slash command 本身的注入路徑**另計為一步使用者操作**，不併入行為驗收 | ①MCP prompt 是**使用者端** slash command，AI 無法自行觸發，若堅持「必須由 `/coach` 叫出才算驗收」，則行為正確性會被一個與行為無關的介面步驟卡住。②兩者驗的是不同東西：逐字套用驗的是「這份約束寫得對不對、AI 照著做會不會講錯話」，`/coach` 驗的是「這份約束有沒有被正確送到」。前者是內容問題、可由 AI 自驗；後者是管線問題、只能由人驗。③實際驗收成果支持這個拆法——五條約束全數通過，且約束 1 當場攔截到一個真實錯誤數字（見 §7.4），這些發現與注入路徑完全無關 |
@@ -730,9 +731,9 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 
 N-45 ③-4 的定時同步上線後，同步在背景跑，使用者不用等，A 和 B 的效益主要是減少對 Garmin 的請求量。A 沒有風險且永久減少請求，兩邊都適用；B 部署到 server 後可以維持預設 1 秒。
 
-## 13. 導入 Garmin 官方 Personal API（N-47，2026-12-13 提出，待學員確認）
+## 13. 導入 Garmin 官方 Personal API（N-47，2026-12-13 學員確認、已實作）
 
-> 起因：Garmin 於 2026-10 開放個人使用的官方 API，學員 已建立一年期的 personal API key（存於本機 `.env`）。調查細節見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)。進度見 [TODO N-47](TODO.md#n-47)。**本節是草案，§13.4 的待決事項確認前不動程式。**
+> 起因：Garmin 於 2026-10 開放個人使用的官方 API，學員 已建立一年期的 personal API key（存於本機 `.env`）。調查細節見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)。進度見 [TODO N-47](TODO.md#n-47)。2026-12-13 學員 確認 §13.4 全部照建議，同日實作完成（實作與原計畫的差異見 §13.6）。
 
 ### 13.1 為什麼要導入
 
@@ -759,7 +760,7 @@ N-45 ③-4 的定時同步上線後，同步在背景跑，使用者不用等，
 | ⑥ 分圈與逐點改走 FIT | 視 ① 結果決定 | 雲端寫、地端驗證 |
 | ⑦ 真實同步驗收 | 對真實帳號跑一次完整同步，比對切換前後同一天的資料一致 | 地端 |
 
-### 13.4 待決事項（學員 確認）
+### 13.4 待決事項（✅ 2026-12-13 學員 確認：全部照建議）
 
 | # | 問題 | 選項 | 建議 |
 |---|---|---|---|
@@ -768,6 +769,15 @@ N-45 ③-4 的定時同步上線後，同步在背景跑，使用者不用等，
 | Q3 | `.env` 怎麼載入 | (a) 加依賴 `python-dotenv`，在程式進入點載入；(b) 只在 Garmin 認證模組裡自己解析這一個 key | (a)。之後 `ANTHROPIC_API_KEY`、`RC_*` 也能放進 `.env` |
 | Q4 | bearer token 快取放哪 | (a) `~/.garminconnect/` 底下，與非官方 token 放一起；(b) 官方 client 預設的 `~/.config/garmin/` | (a)。一個資料夾管所有 Garmin 憑證，N-45 部署時只要掛載一個 volume |
 | Q5 | key 到期怎麼提醒 | API 不回傳 key 的到期日 → 由學員在 `.env` 記錄到期日，Dashboard 到期前 30 天顯示提醒 | 做，但可晚於 ⑦ |
+
+### 13.6 實作與原計畫的差異（2026-12-13）
+
+- **不在每一列資料記錄來源**：`activities.source_version == "api_sync"` 被 Dashboard 用來判斷單位（`dashboard_queries.API_SYNC_SOURCE_VERSION`），改它會出錯。改成同步結果回報 `sources`（官方／非官方各用幾次），CLI 印出、MCP 回傳。
+- **睡眠非官方優先**：官方睡眠沒有 `sleepLevels`（睡眠階段時間軸），所以睡眠反過來，非官方失敗才用官方。
+- **心率區間、性別、體能年齡仍只走非官方**：官方有對應端點，但格式未比對，等需要時再切。
+- **分圈時間改取 timer time**：實測官方 FIT 的分圈若用 `total_elapsed_time`（`parse_fit` 原本的取法），中途暫停的那圈會比 API splits 多出暫停時間，配速變慢。同步走 FIT 時改取 `total_timer_time`（`parse_fit(lap_time="timer")`），與過去 API splits 寫入的值一致；歷史 FIT 匯入（`fit_import_runner`）維持原本的 elapsed，要不要一併改由 學員 決定（見 TODO N-47 ⑨）。
+- **新增 `source_warnings`**：一個來源不可用、另一個可以時同步仍成功，但把不可用的原因列出來，避免使用者以為 Training Readiness 等也有更新。
+- **同步 CLI 改用 UTF-8 輸出**：認證錯誤訊息含 emoji，Windows 輸出被導向時用 cp950 會崩潰（同 `garmin_auth` 既有處理）。
 
 ### 13.5 與 N-45 的關係
 

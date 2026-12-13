@@ -688,6 +688,7 @@ dependencies = [
     { name = "garminconnect" },
     { name = "httpx" },
     { name = "mcp", extra = ["cli"] },
+    { name = "python-dotenv" },
     { name = "uvicorn" },
 ]
 
@@ -699,6 +700,7 @@ requires-dist = [
     { name = "garminconnect", specifier = ">=0.3.11" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "mcp", extras = ["cli"], specifier = ">=2.0.0,<3" },
+    { name = "python-dotenv", specifier = ">=1.0" },
     { name = "uvicorn", specifier = ">=0.52.0" },
 ]
 

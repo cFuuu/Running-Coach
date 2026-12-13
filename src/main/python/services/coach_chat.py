@@ -47,7 +47,7 @@ from src.main.python.services.claude_session import ClaudeCodeSettings
 
 # --- 設定（全部走 os.environ，沿用 garmin_auth.py 讀 GARMINTOKENS 的做法）---
 #
-# 專案沒有 dotenv 載入器，由使用者的 shell 設定；預設值見 DASHBOARD_TASKS.md D.3
+# 可寫在專案根目錄 .env（進入點啟動時載入，N-47）或由使用者的 shell 設定；預設值見 DASHBOARD_TASKS.md D.3
 # 的設定表與 .env.example。
 
 # 教練模型的預設值（唯一定義處）：「分析近況」與暫用 Claude Code session 的聊天也用它，

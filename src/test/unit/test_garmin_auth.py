@@ -123,5 +123,125 @@ class TestCliOutputEncoding(unittest.TestCase):
         self.assertIn("一次性認證", text)
 
 
+
+def _fake_jwt(exp: float) -> str:
+    """合成的 JWT（只有 exp），不是真實 token。"""
+    import base64
+    import json as _json
+
+    payload = base64.urlsafe_b64encode(_json.dumps({"exp": exp}).encode()).decode().rstrip("=")
+    return f"eyJhbGciOiJub25lIn0.{payload}.sig"
+
+
+class _Resp:
+    def __init__(self, status_code: int, text: str = ""):
+        self.status_code = status_code
+        self.text = text
+
+
+class _FakeHttp:
+    """記錄換 token 請求的假 HTTP，不發網路請求。"""
+
+    def __init__(self, *responses: _Resp):
+        self._responses = list(responses)
+        self.calls: list[dict] = []
+
+    def post(self, url, headers=None, timeout=None):
+        self.calls.append({"url": url, "headers": headers})
+        return self._responses.pop(0)
+
+
+class TestLoadPersonalToken(unittest.TestCase):
+    """N-47：官方 Personal API 用 key 換 bearer token，快取、到期前換新、失效明確報錯。"""
+
+    KEY = "fake-personal-key-for-tests"
+
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.env = mock.patch.dict(
+            "os.environ", {garmin_auth.PERSONAL_API_KEY_ENV: self.KEY}, clear=False
+        )
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def _now_plus(self, hours: float) -> float:
+        import time as _time
+
+        return _time.time() + hours * 3600
+
+    def test_missing_key_raises_auth_required(self):
+        with mock.patch.dict("os.environ", {garmin_auth.PERSONAL_API_KEY_ENV: ""}):
+            with self.assertRaises(garmin_auth.GarminAuthRequired):
+                garmin_auth.load_personal_token(self.tmp.name, _http=_FakeHttp())
+
+    def test_exchanges_key_and_caches_token(self):
+        token = _fake_jwt(self._now_plus(24))
+        http = _FakeHttp(_Resp(200, token))
+        got, exp = garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        self.assertEqual(got, token)
+        self.assertEqual(http.calls[0]["headers"]["Authorization"], f"ApiKey {self.KEY}")
+        self.assertTrue(http.calls[0]["url"].endswith(garmin_auth.PERSONAL_TOKEN_PATH))
+        # 第二次用快取，不再換
+        again, _ = garmin_auth.load_personal_token(self.tmp.name, _http=_FakeHttp())
+        self.assertEqual(again, token)
+
+    def test_cache_never_stores_the_key(self):
+        http = _FakeHttp(_Resp(200, _fake_jwt(self._now_plus(24))))
+        garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        cache = (Path(self.tmp.name) / garmin_auth.PERSONAL_TOKEN_CACHE_FILENAME).read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn(self.KEY, cache)
+
+    def test_refreshes_when_token_near_expiry(self):
+        old = _fake_jwt(self._now_plus(0.5))  # 剩 30 分鐘，低於 1 小時門檻
+        new = _fake_jwt(self._now_plus(24))
+        http = _FakeHttp(_Resp(200, old), _Resp(200, new))
+        garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        got, _ = garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        self.assertEqual(got, new)
+        self.assertEqual(len(http.calls), 2)
+
+    def test_refreshes_when_key_changes(self):
+        first = _fake_jwt(self._now_plus(24))
+        second = _fake_jwt(self._now_plus(23))
+        http = _FakeHttp(_Resp(200, first), _Resp(200, second))
+        garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        with mock.patch.dict("os.environ", {garmin_auth.PERSONAL_API_KEY_ENV: "another-key"}):
+            got, _ = garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        self.assertEqual(got, second)
+
+    def test_force_refresh_ignores_cache(self):
+        first = _fake_jwt(self._now_plus(24))
+        second = _fake_jwt(self._now_plus(24))
+        http = _FakeHttp(_Resp(200, first), _Resp(200, second))
+        garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        got, _ = garmin_auth.load_personal_token(self.tmp.name, force_refresh=True, _http=http)
+        self.assertEqual(got, second)
+
+    def test_401_raises_key_invalid_without_leaking_key(self):
+        http = _FakeHttp(_Resp(401, "unauthorized"))
+        with self.assertRaises(garmin_auth.GarminPersonalKeyInvalid) as ctx:
+            garmin_auth.load_personal_token(self.tmp.name, _http=http)
+        self.assertNotIn(self.KEY, str(ctx.exception))
+        self.assertIn(garmin_auth.PERSONAL_API_KEY_ENV, str(ctx.exception))
+
+    def test_non_jwt_response_is_rejected(self):
+        http = _FakeHttp(_Resp(200, "not-a-jwt"))
+        with self.assertRaises(garmin_auth.GarminAuthError):
+            garmin_auth.load_personal_token(self.tmp.name, _http=http)
+
+    def test_connection_error_hides_details(self):
+        class Boom:
+            def post(self, *a, **k):
+                raise RuntimeError("Authorization: ApiKey fake-personal-key-for-tests")
+
+        with self.assertRaises(garmin_auth.GarminAuthError) as ctx:
+            garmin_auth.load_personal_token(self.tmp.name, _http=Boom())
+        self.assertNotIn(self.KEY, str(ctx.exception))
+
 if __name__ == "__main__":
     unittest.main()

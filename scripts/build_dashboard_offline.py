@@ -72,6 +72,7 @@ MODULE_PREFIX = "@rc/js/"
 # 與 app.py 的 DEFAULT_PROFILE_FILENAME 相同語意：學員檔與資料庫放同一個資料夾
 from src.main.python.api.app import DEFAULT_PROFILE_FILENAME  # noqa: E402
 from src.main.python.services import vdot_engine  # noqa: E402  對照表範圍（vdot_table_request）
+from src.main.python.services.project_env import load_project_env  # noqa: E402
 
 
 class SecurityScanError(RuntimeError):
@@ -780,6 +781,7 @@ def build(
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_project_env()  # .env 的 key 補進環境變數（不覆寫 shell 已設定的值）
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db-path", type=Path, default=DEFAULT_DB, help="資料庫路徑（只讀）")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="輸出 HTML 路徑")

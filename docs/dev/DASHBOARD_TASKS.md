@@ -625,7 +625,7 @@ POST /api/chat/tracking/{id}   body {"action": "accept"|"decline"|"resolve"|"sto
 
 **來源限制（`require_chat_client`）**：`ipaddress.ip_address(request.client.host)`——解析失敗一律 403（fail closed；`TestClient` 預設 host 是字串 `"testclient"`，測試須傳 `client=("127.0.0.1", 1)`）；`is_loopback` 放行（涵蓋 `::1`）；否則僅當 `RC_CHAT_ALLOW_PRIVATE_NETWORK=1` 且 `is_private` **或屬 `100.64.0.0/10`**（Tailscale；Python 3.12 對此段 `is_private` 為 False，須明列）才放行。uvicorn 只信任來自 127.0.0.1 的 `X-Forwarded-For`，區網裝置無法偽造。
 
-**設定**（全部走 `os.environ`，沿用 `garmin_auth.py` 讀 `GARMINTOKENS` 的做法；專案沒有 dotenv 載入器，由使用者 shell 設定）
+**設定**（全部走 `os.environ`，沿用 `garmin_auth.py` 讀 `GARMINTOKENS` 的做法；可寫在專案根目錄 `.env`（啟動時自動載入，N-47）或由使用者 shell 設定）
 
 | 變數 | 預設 | 說明 |
 |---|---|---|

@@ -29,7 +29,6 @@
 | 🟡 | [N-21 每週課表入口](#n-21) ＋ [N-17 S4 行事曆補完](#n-17)（#28） | 新增 `#/plan` view，或併入行事曆的「課表清單」子模式（擇一） | S4 的 `GET /api/plan` 尚未實作 |
 | 🟡 | [N-23 TrailRunCoach 參考項目](#n-23)（RPE #30、復跑量併 #25） | 跑後 RPE 是否採用（須先 dump 真實 API）；停訓後復跑量的「中斷」定義 | 復跑量可併入 N-12 討論 |
 | 🟡 | [N-18 ② 強度分佈達標比對](#n-18)（#29） | 確認採用的區間定義（須用 學員 手錶 %HRR 五區） | 無其他前置 |
-| 🔴 | [N-47 導入 Garmin 官方 Personal API](#n-47)（#36） | 官方缺的端點是否由非官方補、client 自寫或用官方套件、`.env` 載入方式、token 快取位置 | 先做 ① 實測探測（地端，需 key）再定案；計畫見 PLAN §13 |
 | ⚪ | [N-37 分享圖數字字體](#n-37) | 只用一套（推薦 Montserrat），或做成可切換選項 | |
 
 ### B. 可直接實作（規格已定或無決策爭議）
@@ -46,6 +45,7 @@
 | 🟡 | [N-42 跨日完成課表](#n-42) | 週末窗口自動配對＋任一天手動連結，2026-11-19 已完成 | 剩 學員 本機瀏覽器確認 |
 | 🟡 | [N-43 離線快照可切換首頁日期](#n-43) | 逐日預烘近 90 天（`--home-days`），2026-11-19 已完成 | 剩 iPhone 開離線檔實測 |
 | 🟡 | [N-44 訓練完備程度另存最新快照](#n-44) | 卡片多一行「目前」分數與恢復時間，對齊 Garmin 手錶，2026-11-29 已完成 | 剩 學員 本機確認；同日多筆起床快照取哪筆待定 |
+| 🟡 | [N-47 導入 Garmin 官方 Personal API](#n-47)（#36） | 官方優先、非官方補缺；分圈與逐點改走官方 FIT，2026-12-13 已完成 | 剩 key 到期提醒（⑧）；歷史 FIT 分圈時間是否改 timer（⑨）待 學員 決定 |
 | 🟡 | [N-46 同步加速](#n-46) | 每日數據與活動分開回推起點、請求間隔可設定，2026-12-12 已完成 | 剩 學員 試用 0.5 秒一週 |
 | 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 學員 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 學員 執行 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39)（#35） | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
@@ -1570,12 +1570,13 @@
   - [x] ④ 真實帳號：dry-run 由 6 天／49 次降為 4 天／33 次；0.5 秒實際同步 12/07–12/12，活動 3 筆、每日數據 4 天、約 16 秒預估，無 429，12/09–12/12 的睡眠分數與 HRV 狀態都有寫入；間隔設 0.1 會報錯並以 1 結束。
   - [ ] ⑤ 學員 試用 `RC_GARMIN_REQUEST_INTERVAL_SEC=0.5` 一週，沒出現 429 再決定要不要維持。
 
-- <a id="n-47"></a>**📝 N-47 導入 Garmin 官方 Personal API（2026-12-13 學員 提出，計畫待確認）**：Garmin 於 2026-10 開放個人使用的官方 API；學員 已建立一年期的 personal API key，存於本機 `.env`（已 gitignore）。官方路徑不走 SSO 帳密登入，可消除反爬蟲風險，但只有 28 個唯讀端點，training readiness、training status、health status、分圈與逐點等現用資料都沒有。Issue #36。調查見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)，計畫與待決事項見 [PLAN.md §13](PLAN.md#13-導入-garmin-官方-personal-apin-472026-12-13-提出待學員確認)。
+- <a id="n-47"></a>**✅ N-47 導入 Garmin 官方 Personal API（2026-12-13 學員 提出並確認，同日完成；剩 ⑧⑨）**：Garmin 於 2026-10 開放個人使用的官方 API；學員 已建立一年期的 personal API key，存於本機 `.env`（已 gitignore）。官方路徑不走 SSO 帳密登入，可消除反爬蟲風險，但只有 28 個唯讀端點，training readiness、training status、health status、分圈與逐點等現用資料都沒有。Issue #36。調查見 [docs/research/garmin-personal-api.md](../research/garmin-personal-api.md)，計畫與待決事項見 [PLAN.md §13](PLAN.md#13-導入-garmin-官方-personal-apin-472026-12-13-學員確認已實作)。
   - [x] ① 實測探測（地端，2026-12-13）：`scripts/probe_garmin_personal_api.py`。官方端點全部回 200、無 429；約兩年前的資料查得到；FIT 完整可用（`Accept` 須含 `application/x-zip-compressed`，否則 406）；HRV／日內心率／活動清單／每日彙總格式與非官方相同，睡眠缺 `sleepLevels`；training readiness 等非官方路徑打官方 host 皆 404，僅 activity details 意外可用（未列文件）。細節見研究文件 §4、§6
-  - [ ] ② 依實測更新研究文件 §4、§5，並請 學員 定案 PLAN §13.4 Q1–Q5
-  - [ ] ③ `.env` 載入、`.claude/settings.json` 禁止讀 `.env`、`.env.example` 補 key
-  - [ ] ④ 官方認證模組（key 換 token、快取、401 明確報錯、不進 log）；CLAUDE.md §🔐 第 2 條補充說明
-  - [ ] ⑤ 雙來源 client（逐項來源設定、落地記錄來源）
-  - [ ] ⑥ 分圈與逐點改走 FIT（視 ① 結果）
-  - [ ] ⑦ 真實帳號完整同步驗收
-  - [ ] ⑧ key 到期提醒（Q5，可晚於 ⑦）
+  - [x] ② 研究文件 §4、§6 改為實測結果；學員 確認 PLAN §13.4 Q1–Q5 全部照建議
+  - [x] ③ `services/project_env.py` 以 `python-dotenv` 在 Dashboard／MCP／同步／認證 CLI／離線匯出的 `main()` 載入 `.env`（不覆寫 shell 值）；`.claude/settings.json` 禁止 Claude Code 讀寫 `.env`（`.gitignore` 例外放行此檔）；`.env.example` 補 `GARMIN_PERSONAL_API_KEY` 並移除「沒有 dotenv」說明
+  - [x] ④ `garmin_auth.load_personal_token()`：key 換 token、快取於 token 資料夾（只存 key 雜湊前綴）、剩 1 小時內換新、401／403 拋 `GarminPersonalKeyInvalid`；`status` 同時檢查兩條路徑；CLAUDE.md §🔐 第 2 條補充說明
+  - [x] ⑤ `garmin_api_client`：`PersonalApiSession`＋`_route()` 雙來源（實作差異見 PLAN §13.6）；兩來源任一可用即可同步；結果回報 `sources` 與 `source_warnings`
+  - [x] ⑥ `garmin_sync_runner`：有官方 key 時分圈與逐點從 FIT 寫入（`parse_fit(lap_time="timer")`），失敗才走非官方 splits／details
+  - [x] ⑦ 真實帳號驗收：同步成功（官方 14 次／非官方其餘）；12-09～12-11 每日數據改走官方後與原值逐欄相同；新一場跑步 FIT 分圈 13 圈與非官方 splits 逐圈一致、逐點 440 筆皆有座標；DB 複本模擬非官方 token 失效，同步仍成功並列出警告；單元測試 1326 項只有改動前就失敗的 `test_vdot_engine` 一項失敗；Dashboard `/api/today` 200、MCP 列出 19 個 tools
+  - [ ] ⑧ key 到期提醒（Q5）：API 不回傳 key 到期日，需另存到期日並在 Dashboard 到期前 30 天提醒
+  - [ ] ⑨ **學員 決定**：歷史 FIT 匯入（`fit_import_runner`）的分圈時間是否也改為 timer time（不含暫停）。現況含暫停，中途停下來的那圈配速會偏慢，可能影響課種分類；改了要重算既有分圈

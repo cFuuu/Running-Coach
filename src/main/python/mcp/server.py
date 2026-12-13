@@ -45,6 +45,7 @@ from typing import Any
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 
+from src.main.python.services.project_env import load_project_env
 from src.main.python.models.db import get_connection
 from src.main.python.services import coach_tracking
 from src.main.python.services import context_notes_store
@@ -1043,6 +1044,7 @@ def coach() -> str:
 
 def main() -> None:
     global _db_path, _panel_mode
+    load_project_env()  # .env 的 key 補進環境變數（不覆寫 shell 已設定的值）
 
     ap = argparse.ArgumentParser(
         description="啟動 Running Coach 的 MCP server（stdio transport）。"

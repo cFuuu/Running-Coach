@@ -5,8 +5,11 @@ AI 跑步教練：評估訓練品質與身體數據，給出訓練建議與課�
 ## 快速開始 (Quick Start)
 
 1. 建立環境：`uv sync`（見下方「環境設定」）
-2. Garmin 一次性認證（互動輸入帳密與 MFA，token 存到 `~/.garminconnect/`）：
-   `.venv/Scripts/python.exe -m src.main.python.services.garmin_auth login`
+2. Garmin 認證（兩者擇一或都做；都做時官方優先、非官方補缺，見 [PLAN §13](docs/dev/PLAN.md)）：
+   - **官方 Personal API（建議）**：在 Garmin Connect 網頁「設定 → Personal API Key」產生 key，複製 `.env.example` 為 `.env` 後填入 `GARMIN_PERSONAL_API_KEY`。
+   - **非官方**（Training Readiness 等官方沒有的資料需要它）：互動輸入帳密與 MFA，token 存到 `~/.garminconnect/`：
+     `.venv/Scripts/python.exe -m src.main.python.services.garmin_auth login`
+   - 檢查狀態：`.venv/Scripts/python.exe -m src.main.python.services.garmin_auth status`
 3. 啟動 Dashboard：`scripts/dashboard.cmd`（區網存取、無身分驗證，勿對外網開放）；要啟動時順便在背景同步 Garmin 用 `scripts/dashboard_sync.cmd`
 
 開發規則見 [CLAUDE.md](CLAUDE.md)；待辦與進度見 [docs/dev/TODO.md](docs/dev/TODO.md)。

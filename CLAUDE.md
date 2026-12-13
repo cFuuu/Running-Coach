@@ -22,6 +22,9 @@
   token 失效時應拋出「請重跑一次性認證指令」的明確錯誤，而非自動用帳密重登。
 - 理由：Garmin 的 Cloudflare 會對 `/sso/signin` 做 rate limit，自動重登會
   把帳號推向被鎖。
+- **官方 Personal API 不在此限**：`.env` 的 `GARMIN_PERSONAL_API_KEY` 換 bearer
+  token 是官方設計的常規流程、不打 SSO，執行階段可自動換（`garmin_auth.load_personal_token()`）。
+  key 失效時同樣拋明確錯誤，請使用者到 Garmin Connect 重建 key，不重試。
 
 ### 3. 憑證絕不進入 log、例外訊息、或 LLM context
 - 不得 `print`／`log` 整個 config dict、request headers、cookie jar

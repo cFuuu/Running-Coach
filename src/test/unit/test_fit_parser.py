@@ -190,5 +190,52 @@ class TestAssessHrQuality(unittest.TestCase):
         self.assertEqual(assess_hr_quality(records)["step_jumps"], 0)
 
 
+
+class TestParseFitLapTime(unittest.TestCase):
+    """N-47：分圈時間可選 elapsed（含暫停，預設）或 timer（不含暫停，同 API splits）。"""
+
+    class _Field:
+        def __init__(self, name, value):
+            self.name, self.value = name, value
+
+    def _fit(self):
+        F = self._Field
+        session = [F("start_time", None), F("total_distance", 2000.0), F("sport", "running")]
+        laps = [
+            [F("total_distance", 1000.0), F("total_elapsed_time", 300.0), F("total_timer_time", 300.0)],
+            [F("total_distance", 1000.0), F("total_elapsed_time", 360.0), F("total_timer_time", 310.0)],
+        ]
+
+        class FakeFit:
+            def __init__(self, _stream):
+                pass
+
+            def get_messages(self, name):
+                return {"session": [session], "lap": laps, "record": []}[name]
+
+        return FakeFit
+
+    def _laps(self, **kwargs):
+        from unittest import mock
+
+        from src.main.python.services import fit_parser
+
+        with mock.patch.object(fit_parser.fitparse, "FitFile", self._fit()):
+            return fit_parser.parse_fit(b"x", **kwargs)["laps"]
+
+    def test_default_uses_elapsed_time(self):
+        self.assertEqual([lap["duration_sec"] for lap in self._laps()], [300.0, 360.0])
+
+    def test_timer_excludes_pauses_and_recomputes_pace(self):
+        laps = self._laps(lap_time="timer")
+        self.assertEqual([lap["duration_sec"] for lap in laps], [300.0, 310.0])
+        self.assertEqual(laps[1]["pace_sec_per_km"], 310)
+
+    def test_rejects_unknown_option(self):
+        from src.main.python.services import fit_parser
+
+        with self.assertRaises(ValueError):
+            fit_parser.parse_fit(b"x", lap_time="moving")
+
 if __name__ == "__main__":
     unittest.main()

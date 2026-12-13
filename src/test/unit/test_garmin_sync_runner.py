@@ -2147,5 +2147,84 @@ class TestSyncWritesTrainingStatusAndPerformanceMetrics(unittest.TestCase):
         self.assertEqual(count, 0)
 
 
+
+class TestSyncFromOfficialFit(unittest.TestCase):
+    """N-47：有官方 key 時分圈與逐點改從 FIT 寫入；FIT 拿不到才走非官方。"""
+
+    FIT_LAPS = [
+        {"lap_index": i, "distance_km": 1.0, "duration_sec": 330, "pace_sec_per_km": 330,
+         "avg_hr_bpm": 140, "max_hr_bpm": 150}
+        for i in range(3)
+    ]
+
+    def setUp(self):
+        TestDedupByExternalId.setUp(self)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _api(self, fit=b"FIT", fit_error=None):
+        class OfficialApi(FakeApi):
+            has_official = True
+
+            def __init__(inner):
+                super().__init__(splits={"10000000001": REAL_LAP_DTOS},
+                                 details={"10000000001": _details_payload(_track(60))})
+                inner.fit_calls = []
+                inner.source_counts = {"official": 0, "unofficial": 0}
+
+            def fetch_activity_fit(inner, activity_id):
+                inner.fit_calls.append(str(activity_id))
+                if fit_error:
+                    raise fit_error
+                return fit
+
+        return OfficialApi()
+
+    def _parsed(self):
+        records = [
+            {"elapsed_sec": t, "distance_km": t / 300, "hr_bpm": 140, "pace_sec_per_km": 330,
+             "cadence_spm": 85, "altitude_m": 10.0, "lat": 25.0, "lon": 121.5}
+            for t in range(0, 61)
+        ]
+        return {"session": {}, "laps": list(self.FIT_LAPS), "records": records}
+
+    def test_laps_and_records_come_from_fit(self):
+        api = self._api()
+        with unittest.mock.patch.object(runner, "parse_fit", return_value=self._parsed()):
+            result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertEqual(result["laps_synced"], 3)
+        self.assertEqual(result["records_synced"], 7)  # 每 10 秒一點
+        self.assertEqual(api.split_calls, [], "有 FIT 就不打非官方 splits")
+        self.assertEqual(api.detail_calls, [], "FIT 已有座標，不打非官方 details")
+        self.assertEqual(api.fit_calls, ["10000000001"])
+        self.assertIn("sources", result)
+
+    def test_falls_back_to_splits_and_details_when_fit_fails(self):
+        api = self._api(fit_error=runner.GarminFetchError("404"))
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertEqual(result["laps_synced"], 16)
+        self.assertEqual(api.split_calls, ["10000000001"])
+        self.assertEqual(result["records_synced"], 7)
+
+    def test_rate_limit_during_fit_stops_sync(self):
+        api = self._api(fit_error=runner.GarminRateLimited("429"))
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertFalse(result["available"])
+        self.assertTrue(result["rate_limited"])
+
+    def test_source_warning_reported_when_one_source_missing(self):
+        api = self._api()
+        api.unofficial_error = "非官方 token 失效"
+        with unittest.mock.patch.object(runner, "parse_fit", return_value=self._parsed()):
+            result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["source_warnings"], ["非官方 token 失效"])
+
+    def test_fake_api_without_official_uses_old_path(self):
+        api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
+        result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
+        self.assertEqual(result["laps_synced"], 16)
+
 if __name__ == "__main__":
     unittest.main()
