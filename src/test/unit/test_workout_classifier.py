@@ -201,5 +201,64 @@ class TestTempoBlock(unittest.TestCase):
         self.assertEqual(self._classify([360] * 8), "easy")
 
 
+
+class TestTempoNeedsHeartRate(unittest.TestCase):
+    """N-49：配速符合 tempo 但心率未達 Z3 下界時判 easy；沒有心率或門檻時沿用舊規則。"""
+
+    Z3 = 154
+
+    def _laps(self, paces, hrs):
+        laps = [_lap(i, p) for i, p in enumerate(paces, start=1)]
+        for lap, hr in zip(laps, hrs):
+            lap["avg_hr_bpm"] = hr
+        return laps
+
+    def _steady(self, hr, threshold=Z3):
+        return classify_workout(
+            self._laps([330] * 6, [hr] * 6), total_distance_km=6.0,
+            recent_avg_distance_km=7.0, recent_avg_pace_sec_per_km=380,
+            tempo_min_hr_bpm=threshold,
+        )
+
+    def test_fast_but_easy_heart_rate_is_easy(self):
+        self.assertEqual(self._steady(145), "easy")
+
+    def test_fast_and_hard_heart_rate_is_tempo(self):
+        self.assertEqual(self._steady(160), "tempo")
+
+    def test_threshold_is_inclusive(self):
+        self.assertEqual(self._steady(self.Z3), "tempo")
+
+    def test_without_threshold_pace_only(self):
+        self.assertEqual(self._steady(145, threshold=None), "tempo")
+
+    def test_missing_heart_rate_falls_back_to_pace(self):
+        self.assertEqual(self._steady(None), "tempo")
+
+    def test_heart_rate_is_time_weighted(self):
+        """3 圈 140（各 330 秒）＋ 3 圈 170：加權平均 155 ≥ 154。"""
+        laps = self._laps([330] * 6, [140, 140, 140, 170, 170, 170])
+        self.assertEqual(
+            classify_workout(laps, total_distance_km=6.0, recent_avg_distance_km=7.0,
+                             recent_avg_pace_sec_per_km=380, tempo_min_hr_bpm=self.Z3),
+            "tempo",
+        )
+
+    def test_tempo_block_checks_block_heart_rate_only(self):
+        """暖身收操心率低不影響：只看主段的心率。"""
+        paces = [369, 369, 323, 322, 331, 325, 380, 366]
+        hard = [125, 130, 160, 162, 163, 161, 135, 128]
+        easy = [125, 130, 148, 149, 150, 149, 135, 128]
+        kw = dict(total_distance_km=8.0, recent_avg_distance_km=10.0,
+                  recent_avg_pace_sec_per_km=354, tempo_min_hr_bpm=self.Z3)
+        self.assertEqual(classify_workout(self._laps(paces, hard), **kw), "tempo")
+        self.assertEqual(classify_workout(self._laps(paces, easy), **kw), "easy")
+
+    def test_interval_ignores_heart_rate(self):
+        """間歇不看心率：同一組低心率的快慢交替分圈，有無門檻結果相同。"""
+        laps = self._laps([300 if i % 2 else 450 for i in range(1, 9)], [140] * 8)
+        self.assertEqual(classify_workout(laps), "interval")
+        self.assertEqual(classify_workout(laps, tempo_min_hr_bpm=self.Z3), "interval")
+
 if __name__ == "__main__":
     unittest.main()

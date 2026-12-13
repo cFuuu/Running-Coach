@@ -271,5 +271,33 @@ class TestReclassifyStoredActivities(unittest.TestCase):
         self.assertEqual(self._type(self.manual_id), "tempo")
 
 
+
+class TestTempoMinHr(unittest.TestCase):
+    """N-49：分類用的心率下限取學員手錶 Z3 下界，與首頁區間同一份換算。"""
+
+    def setUp(self):
+        self.conn = get_connection(":memory:")
+        self.conn.execute(
+            "INSERT INTO athlete_profile (name, updated_at) VALUES ('合成', '2026-01-01')"
+        )
+        self.conn.execute(
+            "INSERT INTO activities (athlete_id, activity_type, started_at, source, fetched_at) "
+            "VALUES (1, 'running', '2026-01-01T07:00:00', 'garmin_export', 'x')"
+        )
+
+    def tearDown(self):
+        self.conn.close()
+
+    def test_z3_floor_from_watch_zones(self):
+        self.conn.execute(
+            "UPDATE athlete_profile SET max_hr_bpm = 190, resting_hr_bpm = 50, "
+            "hr_zone_hrr_bounds_json = '[0.5, 0.6, 0.7, 0.8, 0.9, 1.0]'"
+        )
+        # Z3 下界 = 50 + 0.7 × (190 − 50) = 148
+        self.assertEqual(runner._tempo_min_hr_bpm(self.conn, 1), 148)
+
+    def test_none_without_watch_zones(self):
+        self.assertIsNone(runner._tempo_min_hr_bpm(self.conn, 1))
+
 if __name__ == "__main__":
     unittest.main()

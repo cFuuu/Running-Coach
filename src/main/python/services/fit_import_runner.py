@@ -231,7 +231,29 @@ def _classify_activity(
         total_distance_km=current["distance_km"] if current else None,
         recent_avg_distance_km=avg_km,
         recent_avg_pace_sec_per_km=avg_pace,
+        tempo_min_hr_bpm=_tempo_min_hr_bpm(conn, activity_id),
     )
+
+
+def _tempo_min_hr_bpm(conn: sqlite3.Connection, activity_id: int) -> int | None:
+    """節奏跑的心率下限：學員手錶的 Z3 下界（bpm，N-49）。未設定區間時回 None。
+
+    與首頁顯示的區間用同一份換算（`dashboard_queries._hr_zone_bounds`），不另寫公式。
+    以**目前**的 HRmax／靜止心率換算，套到歷史場次是近似（見 PLAN §1 2026-12-13）。
+    """
+    # 延遲 import：dashboard_queries 依賴很多模組，只在分類時才需要
+    from src.main.python.services.dashboard_queries import _hr_zone_bounds
+
+    row = conn.execute("SELECT athlete_id FROM activities WHERE id = ?", (activity_id,)).fetchone()
+    if row is None:
+        return None
+    try:
+        bounds = _hr_zone_bounds(conn, row["athlete_id"] if isinstance(row, sqlite3.Row) else row[0])
+    except sqlite3.Error:
+        return None  # 精簡的測試資料庫沒有心率區間欄位時，沿用只看配速的規則
+    if not bounds.get("available"):
+        return None
+    return bounds["zones"][2]["bpm_low"]  # Z3 下界
 
 
 def reclassify_stored_activities(

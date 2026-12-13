@@ -192,7 +192,7 @@ class TestAssessHrQuality(unittest.TestCase):
 
 
 class TestParseFitLapTime(unittest.TestCase):
-    """N-47：分圈時間可選 elapsed（含暫停，預設）或 timer（不含暫停，同 API splits）。"""
+    """N-47：分圈時間預設 timer（不含暫停，同 API splits），可選 elapsed（含暫停）。"""
 
     class _Field:
         def __init__(self, name, value):
@@ -223,11 +223,13 @@ class TestParseFitLapTime(unittest.TestCase):
         with mock.patch.object(fit_parser.fitparse, "FitFile", self._fit()):
             return fit_parser.parse_fit(b"x", **kwargs)["laps"]
 
-    def test_default_uses_elapsed_time(self):
-        self.assertEqual([lap["duration_sec"] for lap in self._laps()], [300.0, 360.0])
+    def test_elapsed_includes_pauses(self):
+        self.assertEqual(
+            [lap["duration_sec"] for lap in self._laps(lap_time="elapsed")], [300.0, 360.0]
+        )
 
-    def test_timer_excludes_pauses_and_recomputes_pace(self):
-        laps = self._laps(lap_time="timer")
+    def test_default_timer_excludes_pauses_and_recomputes_pace(self):
+        laps = self._laps()
         self.assertEqual([lap["duration_sec"] for lap in laps], [300.0, 310.0])
         self.assertEqual(laps[1]["pace_sec_per_km"], 310)
 

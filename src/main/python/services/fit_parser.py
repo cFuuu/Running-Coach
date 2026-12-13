@@ -57,17 +57,18 @@ def _msg_to_dict(message: Any) -> dict:
     return {field.name: field.value for field in message}
 
 
-def parse_fit(source: bytes | BinaryIO, *, lap_time: str = "elapsed") -> dict | None:
+def parse_fit(source: bytes | BinaryIO, *, lap_time: str = "timer") -> dict | None:
     """解析單一 FIT 檔，回傳 {"session": ..., "laps": [...], "records": [...]}。
 
     無 session 訊息時回傳 None——實測確實有這種檔案（多為裝置設定或監測片段），
     呼叫端應跳過而非中斷整批匯入。
 
     `lap_time` 決定分圈時間（與配速）取哪個欄位：
-    - `"elapsed"`（預設，歷史 FIT 匯入沿用）：`total_elapsed_time`，含暫停
-    - `"timer"`：`total_timer_time`，不含暫停，與 Garmin API 的 splits 相同。
+    - `"timer"`（預設）：`total_timer_time`，不含暫停，與 Garmin API 的 splits 及活動摘要
+      的 `duration` 相同。學員 會刻意按暫停（課表需要的休息用分圈記錄），暫停時間不該算進分圈。
       2026-12-13 實測同一場：中途暫停的那圈 elapsed 比 timer 多 47.8 秒，其餘圈相同。
-      同步走官方 FIT 時用這個，讓分圈與過去 API splits 寫入的一致（N-47）。
+    - `"elapsed"`：`total_elapsed_time`，含暫停。2026-12-13 前的歷史 FIT 匯入用這個，
+      已於 N-47 ⑨ 重寫為 timer；保留選項供比對用。
     """
     if lap_time not in ("elapsed", "timer"):
         raise ValueError(f"lap_time 只能是 elapsed 或 timer（收到 {lap_time!r}）")

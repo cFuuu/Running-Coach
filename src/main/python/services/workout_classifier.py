@@ -26,6 +26,8 @@ LSD_DISTANCE_RATIO = 1.5
 # 節奏跑：配速比近期平均快這麼多（秒/km）且維持平穩
 TEMPO_FASTER_THAN_AVG_SEC = 20
 TEMPO_MAX_STDEV_SEC = 25
+# 節奏跑的心率下限（N-49）不在這裡設定：由呼叫端以學員手錶的 Z3 下界換算成 bpm
+# 傳入 `tempo_min_hr_bpm`。只看配速時，狀況好的輕鬆跑也會比近期平均快 20 秒以上。
 
 # 少於這麼多圈就無法判斷配速結構
 MIN_LAPS_FOR_CLASSIFICATION = 3
@@ -161,10 +163,31 @@ TEMPO_BLOCK_MAX_SPREAD_SEC = 30
 TEMPO_BLOCK_NEIGHBOUR_SLOWER_SEC = 20
 
 
-def _has_tempo_block(laps: list[dict], recent_avg_pace_sec_per_km: int | None) -> bool:
+def _weighted_avg_hr(laps: list[dict]) -> float | None:
+    """各圈平均心率依時間加權；有任何一圈缺心率或時間就回 None（不拿部分資料下結論）。"""
+    if not laps or any(not lap.get("avg_hr_bpm") or not lap.get("duration_sec") for lap in laps):
+        return None
+    total = sum(lap["duration_sec"] for lap in laps)
+    return sum(lap["avg_hr_bpm"] * lap["duration_sec"] for lap in laps) / total
+
+
+def _hr_hard_enough(laps: list[dict], tempo_min_hr_bpm: int | None) -> bool:
+    """心率是否達到節奏跑的強度（N-49）。沒有門檻或沒有心率時不擋，沿用只看配速的舊規則。"""
+    if not tempo_min_hr_bpm:
+        return True
+    hr = _weighted_avg_hr(laps)
+    return hr is None or hr >= tempo_min_hr_bpm
+
+
+def _has_tempo_block(
+    laps: list[dict],
+    recent_avg_pace_sec_per_km: int | None,
+    tempo_min_hr_bpm: int | None = None,
+) -> bool:
     """是否有「慢速暖身 → 穩定快段（≥15 分鐘）→ 慢速收操」的結構。
 
     快 = 比近期平均配速快 TEMPO_FASTER_THAN_AVG_SEC 以上。沒有近期平均時不判。
+    N-49：主段的平均心率還要達到 `tempo_min_hr_bpm`（見 `_hr_hard_enough`）。
     """
     if not recent_avg_pace_sec_per_km:
         return False
@@ -199,6 +222,7 @@ def _has_tempo_block(laps: list[dict], recent_avg_pace_sec_per_km: int | None) -
             if (
                 valid[i - 1]["pace_sec_per_km"] >= slower
                 and valid[j + 1]["pace_sec_per_km"] >= slower
+                and _hr_hard_enough(block, tempo_min_hr_bpm)
             ):
                 return True
         i = j + 1
@@ -210,11 +234,14 @@ def classify_workout(
     total_distance_km: float | None = None,
     recent_avg_distance_km: float | None = None,
     recent_avg_pace_sec_per_km: int | None = None,
+    tempo_min_hr_bpm: int | None = None,
 ) -> str:
     """回傳 'interval' / 'lsd' / 'tempo' / 'easy' / 'unknown'。
 
     laps：fit_parser.parse_fit() 產出的分圈清單。
     recent_avg_*：該使用者近期平均值，用來做相對判斷；沒有就退回較保守的規則。
+    tempo_min_hr_bpm：節奏跑的心率下限（學員手錶 Z3 下界，N-49）。配速符合但心率
+        未達時判 easy；沒傳或分圈缺心率時只看配速。間歇不看心率（短趟心率來不及上升）。
     """
     meaningful = [
         lap
@@ -235,7 +262,7 @@ def classify_workout(
         return "interval"
 
     # 慢速暖身＋穩定快段＋慢速收操：整場平均看不出來的節奏跑（N-27）
-    if _has_tempo_block(laps, recent_avg_pace_sec_per_km):
+    if _has_tempo_block(laps, recent_avg_pace_sec_per_km, tempo_min_hr_bpm):
         return "tempo"
 
     if len(meaningful) < MIN_LAPS_FOR_CLASSIFICATION:
@@ -260,6 +287,7 @@ def classify_workout(
         recent_avg_pace_sec_per_km
         and stdev <= TEMPO_MAX_STDEV_SEC
         and statistics.mean(paces) <= recent_avg_pace_sec_per_km - TEMPO_FASTER_THAN_AVG_SEC
+        and _hr_hard_enough(meaningful, tempo_min_hr_bpm)
     ):
         return "tempo"
 

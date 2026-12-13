@@ -1726,8 +1726,8 @@ def _fit_points(api: GarminApiClient, external_id: str) -> dict | None:
     if not fit:
         return None
     try:
-        # 分圈時間不含暫停，與非官方 splits 一致（見 parse_fit 的 lap_time）
-        return parse_fit(fit, lap_time="timer")
+        # 分圈時間不含暫停，與非官方 splits 一致（parse_fit 預設即 timer）
+        return parse_fit(fit)
     except Exception:
         return None
 
