@@ -328,6 +328,9 @@ class GarminApiClient:
             raise GarminAuthRequired("\n".join(reasons) or "沒有可用的 Garmin 認證")
 
         self.source_counts = {OFFICIAL: 0, UNOFFICIAL: 0}
+        # N-48 ④：官方區間查詢的預抓結果（ISO 日期 → 原始資料）；None 代表沒有預抓或預抓失敗
+        self._range_hrv: dict[str, dict] | None = None
+        self._range_sleep: dict[str, dict] | None = None
         self._interval = (
             request_interval_sec if request_interval_sec is not None
             else resolve_request_interval_sec()
@@ -612,13 +615,54 @@ class GarminApiClient:
     # （`unusable`），只可作為校準與對照，不得作為判讀依據。
     # 見 PLAN.md §1「黑盒衍生值照抓照存、只當對照組」。
 
+    def prefetch_wellness_range(self, start_date: datetime.date, end_date: datetime.date) -> None:
+        """以官方區間端點一次取整段的 HRV 與睡眠（N-48 ④），各 1 次請求。
+
+        - HRV：區間版每筆與單日版的 `hrvSummary` 欄位相同（2026-12-14 實測），之後
+          `fetch_hrv` 直接用預抓結果，不再逐日請求；區間內沒有的日期視為當天沒有資料。
+        - 睡眠：仍以非官方為主（官方沒有睡眠階段時間軸），預抓結果只在非官方失敗時
+          接手，省掉逐日打官方。區間版欄位是單日版的超集合。
+        預抓失敗不影響同步：留空即照舊逐日查詢，失敗照樣記進健康狀態。
+        """
+        if not self._usable(OFFICIAL):
+            return
+        start, end = start_date.isoformat(), end_date.isoformat()
+        try:
+            data = self._attempt(OFFICIAL, "hrv", lambda: self._official(
+                f"/hrv-service/hrv/daily/{start}/{end}"))
+            self._range_hrv = {
+                x["calendarDate"]: x for x in (data or {}).get("hrvSummaries") or []
+                if isinstance(x, dict) and x.get("calendarDate")
+            }
+        except GarminRateLimited:
+            raise
+        except GarminFetchError:
+            self._range_hrv = None
+        if not self._usable(OFFICIAL):
+            return
+        try:
+            data = self._attempt(OFFICIAL, "sleep", lambda: self._official(
+                "/sleep-service/sleep/dailySleepSummariesByDate",
+                {"startDate": start, "endDate": end}))
+            self._range_sleep = {
+                x["calendarDate"]: x for x in data or []
+                if isinstance(x, dict) and x.get("calendarDate")
+            }
+        except GarminRateLimited:
+            raise
+        except GarminFetchError:
+            self._range_sleep = None
+
     def fetch_sleep(self, cdate: datetime.date) -> dict | None:
         """取得單日睡眠資料（非官方優先：官方沒有 `sleepLevels`）。
 
         官方回傳等同非官方的 `dailySleepDTO` 那一層，退回官方時包成相同結構。
         """
         def official() -> dict | None:
-            data = self._official("/sleep-service/sleep/dailySleep", {"date": cdate.isoformat()})
+            if self._range_sleep is not None:  # 已預抓整段（N-48 ④），不必再請求
+                data = self._range_sleep.get(cdate.isoformat())
+            else:
+                data = self._official("/sleep-service/sleep/dailySleep", {"date": cdate.isoformat()})
             return {"dailySleepDTO": data} if data else None
 
         return self._route(
@@ -627,7 +671,14 @@ class GarminApiClient:
         )
 
     def fetch_hrv(self, cdate: datetime.date) -> dict | None:
-        """取得單日 HRV（含 Garmin 的 status 評級，屬黑盒衍生值）。"""
+        """取得單日 HRV（含 Garmin 的 status 評級，屬黑盒衍生值）。
+
+        已用 `prefetch_wellness_range` 預抓時直接取用，不發請求。
+        """
+        if self._range_hrv is not None:
+            self._item_ok["hrv"] = self._item_ok.get("hrv", 0) + 1
+            item = self._range_hrv.get(cdate.isoformat())
+            return {"hrvSummary": item} if item else None
         return self._route(
             "hrv",
             lambda: self._official(f"/hrv-service/hrv/{cdate.isoformat()}"),

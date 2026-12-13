@@ -1588,7 +1588,7 @@
   - [x] ① 缺口自動回補（2026-12-13）：新增 `garmin_sync_state`（`unofficial_synced_through`），每日區間起點取它與每日數據最新日較早者；逐日判定非官方成功、只推進連續成功的天數。DB 複本模擬：清掉 4 天 Training Readiness／訓練狀態並把進度倒回 → 只有官方時進度不動並警告 → 恢復後自動回補 4 天、進度推到當天；正式 DB 已建立初始進度；單元測試 1333 項只有既有的 `test_vdot_engine` 失敗
   - [x] ② 備援與錯誤回報（PLAN §14.2，2026-12-14）：已完成，實作細節見 PLAN §14.2「實作補充」。DB 複本演練五種情境（正常、官方 key 錯誤、非官方 token 不存在、官方途中回 500、兩邊都壞）皆正確換路、列出未更新項目並寫入健康紀錄；瀏覽器確認併入 ⑥。原規劃：來源健康狀態（ok／degraded／down）、連續失敗或認證失敗即停用該來源、429 處理、`source_health` 與 `user_message`、CLI／MCP／Dashboard 同步列／頁首常駐警告條（`last_sync_health`）、故障注入測試、三種故障的真實驗收
   - [x] ③ 官方 key 到期前提醒（PLAN §14.5，原 N-47 ⑧）：`.env` 的 `GARMIN_PERSONAL_API_KEY_EXPIRES`，到期前 30 天起（`GARMIN_PERSONAL_API_KEY_WARN_DAYS` 可調）在同步結果與 `garmin_auth status` 提醒；已到期、格式錯誤也會提示
-  - [ ] ④ 區間端點：HRV／睡眠／每日彙總改用官方區間查詢，失敗退回逐日；`v2/dailysummaries` 須先與單日版逐欄比對（PLAN §14.3）
+  - [x] ④ 區間端點（PLAN §14.3，2026-12-14）：HRV 改區間查詢（真實帳號複本逐欄比對相同）；睡眠預抓供退回與第一階段使用；`v2/dailysummaries` 欄位不齊，不採用。實際約省 6% 請求（原估 20% 過於樂觀），已照實記錄
   - [ ] ⑤ 兩階段同步：`phase` 參數；Dashboard 先顯示再補齊；官方 down 時第一階段改由非官方提供（PLAN §14.4）
   - [ ] ⑥ 真實驗收：請求數比對；瀏覽器確認兩段更新與警告顯示
 
