@@ -189,6 +189,7 @@ class TestNormalizeWellness(unittest.TestCase):
 # CLAUDE.md「絕不複製貼上程式碼區塊」，故抽成模組級常數集中維護。
 # 欄位名稱與型別對齊 schema.sql（不含 CHECK，測試不需要驗證約束合法性）。
 FULL_TEST_SCHEMA_SQL = """
+CREATE TABLE garmin_sync_state (athlete_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (athlete_id, key));
 CREATE TABLE athlete_profile (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, sex TEXT,
     max_hr_bpm INTEGER, max_hr_source TEXT, resting_hr_bpm INTEGER, updated_at TEXT
@@ -539,6 +540,7 @@ class TestResolveSyncDays(unittest.TestCase):
                 athlete_id INTEGER NOT NULL, date TEXT NOT NULL,
                 source TEXT NOT NULL, fetched_at TEXT NOT NULL
             );
+            CREATE TABLE garmin_sync_state (athlete_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (athlete_id, key));
             """
         )
         self.today = datetime.date(2026, 9, 1)
@@ -2219,12 +2221,107 @@ class TestSyncFromOfficialFit(unittest.TestCase):
         with unittest.mock.patch.object(runner, "parse_fit", return_value=self._parsed()):
             result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         self.assertTrue(result["available"])
-        self.assertEqual(result["source_warnings"], ["非官方 token 失效"])
+        self.assertEqual(len(result["source_warnings"]), 1)
+        self.assertIn("非官方 token 失效", result["source_warnings"][0])
+        self.assertIn("Training Readiness", result["source_warnings"][0])
 
     def test_fake_api_without_official_uses_old_path(self):
         api = FakeApi(splits={"10000000001": REAL_LAP_DTOS})
         result = runner.sync(self.conn, 1, days=1, client=api, today=self.today)
         self.assertEqual(result["laps_synced"], 16)
+
+
+class TestUnofficialGapBackfill(unittest.TestCase):
+    """N-48：非官方失效期間的缺口，恢復後下次同步自動回補。"""
+
+    D = datetime.date
+
+    def setUp(self):
+        TestDedupByExternalId.setUp(self)
+
+    def tearDown(self):
+        self.conn.close()
+
+    def _api(self, failed_days=()):
+        failed = {d.isoformat() for d in failed_days}
+
+        class CountingApi(FakeApi):
+            def __init__(inner):
+                super().__init__()
+                inner.source_counts = {"official": 0, "unofficial": 0}
+                inner.wellness_days = []
+
+            def fetch_daily_wellness_raw(inner, cdate):
+                inner.wellness_days.append(cdate)
+                inner.source_counts["official"] += 1
+                if cdate.isoformat() not in failed:
+                    inner.source_counts["unofficial"] += 1
+                return {"date": cdate.isoformat(), "stats": {"restingHeartRate": 50}}
+
+        return CountingApi()
+
+    def _through(self):
+        return runner._unofficial_synced_through(self.conn, 1)
+
+    # --- 純函式 ---
+
+    def test_next_through_stops_at_first_failed_day(self):
+        got = runner._next_unofficial_synced_through(
+            None, self.D(2026, 12, 1), [True, True, False, True]
+        )
+        self.assertEqual(got, self.D(2026, 12, 2))
+
+    def test_next_through_none_when_first_day_fails(self):
+        self.assertIsNone(
+            runner._next_unofficial_synced_through(None, self.D(2026, 12, 1), [False, True])
+        )
+
+    def test_next_through_requires_contiguous_start(self):
+        """手動只抓最近幾天、接不上既有紀錄時不推進，避免跳過中間的缺口。"""
+        self.assertIsNone(
+            runner._next_unofficial_synced_through(
+                self.D(2026, 12, 1), self.D(2026, 12, 5), [True, True]
+            )
+        )
+
+    def test_next_through_never_moves_backwards(self):
+        self.assertIsNone(
+            runner._next_unofficial_synced_through(
+                self.D(2026, 12, 10), self.D(2026, 12, 1), [True, True]
+            )
+        )
+
+    # --- 端到端 ---
+
+    def test_full_success_records_end_date(self):
+        today = self.D(2026, 8, 16)
+        runner.sync(self.conn, 1, days=3, client=self._api(), today=today)
+        self.assertEqual(self._through(), today)
+
+    def test_gap_is_backfilled_after_unofficial_recovers(self):
+        # 第一次：全部成功，進度到 8/10
+        runner.sync(self.conn, 1, days=3, client=self._api(), today=self.D(2026, 8, 10))
+        # 非官方失效的 5 天：官方照寫每日數據，進度停在 8/10
+        failed = [self.D(2026, 8, d) for d in range(8, 16)]
+        result = runner.sync(
+            self.conn, 1, client=self._api(failed_days=failed), today=self.D(2026, 8, 15)
+        )
+        self.assertEqual(self._through(), self.D(2026, 8, 10))
+        self.assertTrue(any("自動補齊" in w for w in result["source_warnings"]))
+        # 恢復後：起點回到 8/10 − 3 天，而不是每日數據最新日 8/15 − 3 天
+        api = self._api()
+        runner.sync(self.conn, 1, client=api, today=self.D(2026, 8, 16))
+        self.assertEqual(api.wellness_days[0], self.D(2026, 8, 7))
+        self.assertEqual(self._through(), self.D(2026, 8, 16))
+
+    def test_resolve_wellness_days_unchanged_without_record(self):
+        """升級後第一次（沒有進度紀錄）行為與 N-46 相同。"""
+        self.conn.execute(
+            "INSERT INTO daily_wellness (athlete_id, date, source, fetched_at) "
+            "VALUES (1, '2026-08-14', 'garmin_export', 'x')"
+        )
+        days = runner.resolve_wellness_days(self.conn, 1, today=self.D(2026, 8, 16))
+        self.assertEqual(days, 2 + 1 + runner.OVERLAP_DAYS)
 
 if __name__ == "__main__":
     unittest.main()

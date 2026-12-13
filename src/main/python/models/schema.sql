@@ -304,6 +304,21 @@ CREATE TABLE IF NOT EXISTS health_status (
     UNIQUE (athlete_id, date, metric, source)
 );
 
+-- Garmin 同步的進度紀錄（N-48，PLAN §14.1），每位學員每個鍵一列。
+-- 目前只有一個鍵 `unofficial_synced_through`：非官方來源（Training Readiness、
+-- 訓練狀態、健康狀態、日內壓力、睡眠階段等）連續同步到哪一天（ISO 日期）。
+-- 為何需要：非官方 token 失效時官方仍會寫入 daily_wellness，「每日數據最新日」
+-- 照常前進；只看它的話，重新 login 後不會回頭補非官方那幾項。
+-- 不用 metric_coverage：Training Readiness 沒戴錶的日子本來就沒有值，用「最後有值的日期」
+-- 判斷會讓回抓區間一直變大。
+CREATE TABLE IF NOT EXISTS garmin_sync_state (
+    athlete_id  INTEGER NOT NULL REFERENCES athlete_profile(id),
+    key         TEXT NOT NULL,
+    value       TEXT NOT NULL,
+    updated_at  TEXT NOT NULL,
+    PRIMARY KEY (athlete_id, key)
+);
+
 -- 每日的日內序列（睡眠階段時間軸、壓力、身體能量、心率），來源為
 -- get_sleep_data 的 sleepLevels、get_stress_data、get_heart_rates。
 --

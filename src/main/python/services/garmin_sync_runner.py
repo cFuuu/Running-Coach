@@ -1358,6 +1358,55 @@ def _latest_date(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | N
     return datetime.date.fromisoformat(min(candidates))
 
 
+# garmin_sync_state 的鍵：非官方來源連續同步到哪一天（N-48，見 schema.sql）
+UNOFFICIAL_SYNCED_THROUGH_KEY = "unofficial_synced_through"
+
+
+def _unofficial_synced_through(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | None:
+    """非官方來源連續同步到哪一天；沒有紀錄（升級後第一次）回 None。"""
+    row = conn.execute(
+        "SELECT value FROM garmin_sync_state WHERE athlete_id = ? AND key = ?",
+        (athlete_id, UNOFFICIAL_SYNCED_THROUGH_KEY),
+    ).fetchone()
+    return datetime.date.fromisoformat(row["value"]) if row else None
+
+
+def _set_unofficial_synced_through(
+    conn: sqlite3.Connection, athlete_id: int, through: datetime.date
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO garmin_sync_state (athlete_id, key, value, updated_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (athlete_id, key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
+        """,
+        (athlete_id, UNOFFICIAL_SYNCED_THROUGH_KEY, through.isoformat(), _utc_now_iso()),
+    )
+
+
+def _next_unofficial_synced_through(
+    previous: datetime.date | None,
+    wellness_start: datetime.date,
+    day_ok: list[bool],
+) -> datetime.date | None:
+    """這次同步後，非官方來源連續同步到哪一天；不該更新時回 None。
+
+    `day_ok[i]` 表示每日區間第 i 天至少有一次非官方請求成功。從區間第一天起連續成功的
+    最後一天才算數：中途 token 失效，之後的日子就留給下次補。
+    區間起點必須接得上既有紀錄（起點 ≤ 紀錄日 + 1），否則中間會有沒同步到的缺口
+    （例如手動指定只抓最近幾天），不更新。
+    """
+    if previous is not None and wellness_start > previous + datetime.timedelta(days=1):
+        return None
+    through = None
+    for offset, ok in enumerate(day_ok):
+        if not ok:
+            break
+        through = wellness_start + datetime.timedelta(days=offset)
+    if through is None or (previous is not None and through <= previous):
+        return None
+    return through
+
+
 def _latest_wellness_date(conn: sqlite3.Connection, athlete_id: int) -> datetime.date | None:
     """`daily_wellness` 最新日期；表為空回 None。"""
     row = conn.execute(
@@ -1399,9 +1448,12 @@ def resolve_wellness_days(
 ) -> int:
     """每日身體數據要回抓幾天（N-46）。
 
-    起點只看 `daily_wellness` 自己的最新日，再往前多抓 `OVERLAP_DAYS` 天：
+    起點看 `daily_wellness` 自己的最新日，再往前多抓 `OVERLAP_DAYS` 天：
     每日數據天天都有，沒有「稍晚才上傳」的問題，不必被活動最新日拖著多抓；
     隔天才算出的睡眠／HRV／訓練完備程度由重疊天數補齊。
+
+    N-48：若非官方來源的同步進度（`garmin_sync_state`）比最新日更早，改從它算起——
+    非官方 token 失效期間官方照樣寫入每日數據，只看最新日會漏補 Training Readiness 等。
 
     `daily_wellness` 為空時沿用 `resolve_sync_days()`（活動區間），讓只匯入
     活動的資料庫仍能補到每日數據。結果夾到 `MAX_AUTO_SYNC_DAYS`。
@@ -1409,6 +1461,10 @@ def resolve_wellness_days(
     latest = _latest_wellness_date(conn, athlete_id)
     if latest is None:
         return resolve_sync_days(conn, athlete_id, today=today)
+    # N-48：非官方來源落後時，從它斷掉的地方補起（重新 login 後自動回補缺口）
+    through = _unofficial_synced_through(conn, athlete_id)
+    if through is not None and through < latest:
+        latest = through
     end_date = today or datetime.date.today()
     gap = max((end_date - latest).days, 0)
     return min(gap + 1 + OVERLAP_DAYS, MAX_AUTO_SYNC_DAYS)
@@ -1527,9 +1583,15 @@ def sync(
         intraday_rows = []
         health_rows = []
         training_status_rows = []
+        # N-48：記錄每天是否至少有一次非官方請求成功，用來推進 unofficial_synced_through。
+        # 測試替身沒有 source_counts 時視為成功（維持舊行為）。
+        counts = getattr(api, "source_counts", None)
+        unofficial_day_ok: list[bool] = []
         for offset in range(wellness_days):
             day = wellness_start_date + datetime.timedelta(days=offset)
+            before = counts["unofficial"] if counts is not None else 0
             day_raw = api.fetch_daily_wellness_raw(day)
+            unofficial_day_ok.append(counts is None or counts["unofficial"] > before)
             normalized = normalize_wellness(day_raw)
             if normalized is not None:
                 wellness_rows.append(normalized)
@@ -1556,6 +1618,16 @@ def sync(
 
     n_act = _upsert_activities(conn, athlete_id, activity_rows)
     n_well = _upsert_wellness(conn, athlete_id, wellness_rows)
+    previous_through = _unofficial_synced_through(conn, athlete_id)
+    new_through = _next_unofficial_synced_through(
+        previous_through, wellness_start_date, unofficial_day_ok
+    )
+    if new_through is not None:
+        _set_unofficial_synced_through(conn, athlete_id, new_through)
+    effective_through = new_through or previous_through
+    unofficial_lag_days = (
+        (end_date - effective_through).days if effective_through is not None else 0
+    )
     n_intraday = _upsert_intraday(conn, athlete_id, intraday_rows)
     n_health = _upsert_health_status(conn, athlete_id, health_rows)
     n_status = _upsert_training_status(conn, athlete_id, training_status_rows)
@@ -1620,9 +1692,20 @@ def sync(
         "sources": dict(getattr(api, "source_counts", {})),
         # 有一個來源不可用但另一個可以時，同步仍成功，原因列在這裡提醒使用者
         "source_warnings": [
-            w for w in (getattr(api, "personal_error", None), getattr(api, "unofficial_error", None))
-            if isinstance(w, str) and w
-        ],
+            f"{label}：{err}" for label, err in (
+                ("官方 API 不可用，本次全部改走非官方", getattr(api, "personal_error", None)),
+                ("非官方來源不可用，Training Readiness 等項目本次未更新",
+                 getattr(api, "unofficial_error", None)),
+            ) if isinstance(err, str) and err
+        ] + (
+            [f"Training Readiness 等非官方項目只同步到 {effective_through.isoformat()}，"
+             "恢復非官方認證後，下次同步會自動補齊之後的日子"]
+            if effective_through is not None and unofficial_lag_days > OVERLAP_DAYS
+            and not all(unofficial_day_ok) else []
+        ),
+        "unofficial_synced_through": (
+            effective_through.isoformat() if effective_through is not None else None
+        ),
     }
 
 
@@ -1931,7 +2014,7 @@ def main() -> int:
     if any(sources.values()):
         print(f"     資料來源：官方 {sources.get('official', 0)} 次、非官方 {sources.get('unofficial', 0)} 次")
     for warning in result.get("source_warnings") or []:
-        print(f"[!] 有一個資料來源不可用，相關項目本次未更新：\n    {warning}")
+        print(f"[!] {warning}")
     print("[i] 重複執行同一區間不會產生重複列（由資料庫 UNIQUE 約束保證）。")
     return 0
 
