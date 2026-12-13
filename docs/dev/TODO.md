@@ -1543,9 +1543,10 @@
     - [ ] ③-6 備份指令：在 server 產生 online backup 快照，拉回開發機 `output/backups/YYYY-MM-DD/`，保留 8 份（PLAN §11.3）。
   - ④ 容器化
     - [ ] Dockerfile：`python:3.12.x-slim`＋digest、`uv sync --frozen`、非 root 使用者、`--host 0.0.0.0 --no-browser`、`TZ=Asia/Taipei`。
+    - [ ] 時區：`src/main` 約 20 處用 naive `date.today()`／`datetime.now()`、沒有 `ZoneInfo`，容器預設 UTC 時台灣 00:00–08:00 的「今天」會是前一天（今日課表、準備度、體感紀錄日期都錯）。compose 設 `TZ=Asia/Taipei`，並確認 image 內有 `tzdata`（slim 沒有就 `apt-get install tzdata`）；容器內 `date` 與 `python -c "import datetime; print(datetime.datetime.now())"` 都要是台灣時間。不改程式。
     - [ ] `.dockerignore`（`.env`、`output/`、`.git`、`.venv`）；build 後用 `docker history` 確認沒有個資與憑證。
     - [ ] `compose.yaml`：`env_file`、資料夾 bind mount、`GARMINTOKENS` 指向 volume、`restart: unless-stopped`、`healthcheck`、log `max-size`、app port 只綁 Tailscale IP、`cloudflared` 鎖版本。
-    - [ ] `.gitattributes`：`*.sh`、Dockerfile 一律 LF。
+    - [x] `.gitattributes`（2026-12-13 提前補上）：預設 `text=auto eol=lf`（`*.sh`、Dockerfile 自動涵蓋），`*.cmd`／`*.bat` 固定 CRLF，`*.db` 等標 binary。日後新增 `entrypoint.sh` 要用 `git update-index --chmod=+x` 設 `100755`（本機 `core.filemode=false` 不會自動偵測）。
     - [ ] 在 Linux 容器內跑一次完整單元測試。
   - ⑤ 搬遷（PLAN §11.3）
     - [ ] 停開發機的 Dashboard／MCP → online backup → `scp` DB 與兩份 md → `PRAGMA integrity_check`；開發機原 DB 保留。

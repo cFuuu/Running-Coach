@@ -1,0 +1,13 @@
+# 換行字元統一規則：repo 內一律存 LF，不依賴各機器的 core.autocrlf 設定
+* text=auto eol=lf
+
+# cmd.exe 在 LF 下可能找錯 goto 標籤，Windows 批次檔固定 CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 二進位檔不做換行轉換
+*.db binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.fit binary

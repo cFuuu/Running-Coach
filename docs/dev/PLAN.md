@@ -676,11 +676,11 @@ grill 過程中最先被推翻的，是「單押一派 vs 多派融合 vs 依情
 | 關 SSH 密碼登入前沒確認金鑰可用；開 `ufw` 前沒放行 SSH | 把自己鎖在門外，只能接螢幕鍵盤救 | 先開另一個視窗確認金鑰登得進去；先 `ufw allow` 再 `ufw enable` |
 | 容器沒設開機自動啟動 | 停電復電後服務沒起來 | `systemctl enable docker`＋`restart: unless-stopped`；BIOS 設斷電復電自動開機 |
 | log 沒設 rotation、舊 image 沒清 | 磁碟塞滿，DB 寫入失敗甚至毀損 | compose 設 `max-size`；定期 `docker image prune`；監控剩餘空間 |
-| 容器沒設時區 | 「今天」差一天 | `TZ=Asia/Taipei` |
+| 容器沒設時區 | 「今天」差一天（程式用 naive `date.today()`／`datetime.now()`，容器預設 UTC，台灣 00:00–08:00 會落在前一天） | `TZ=Asia/Taipei`＋image 內要有 `tzdata`，否則 `TZ` 無效 |
 | NTP 沒開 | OAuth 與日期判斷出錯 | `timedatectl` 確認同步 |
 | Garmin login 時 token 沒寫進掛載的資料夾 | 重建容器就要重登，可能觸發 rate limit | `GARMINTOKENS` 指向 volume 內路徑 |
 | Cloudflare 回應逾時（約 100 秒內沒回第一個 byte 就 524） | AI 分析被切斷 | 長時間的請求走 SSE 串流並持續送資料；上線前實測 |
-| 只在 Windows 跑測試 | 檔名大小寫、換行字元在 Linux 才出錯 | 在 Linux 容器內跑一次測試；`.gitattributes` 讓 `*.sh`、Dockerfile 一律 LF |
+| 只在 Windows 跑測試 | 檔名大小寫、換行字元在 Linux 才出錯 | 在 Linux 容器內跑一次測試；`.gitattributes` 讓 `*.sh`、Dockerfile 一律 LF（2026-12-13 已補；`*.cmd` 固定 CRLF） |
 
 ## 12. 同步加速（N-46，2026-12-12 學員 確認、已實作）
 
