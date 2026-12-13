@@ -133,6 +133,7 @@ from src.main.python.services.garmin_api_client import (
 from src.main.python.services.garmin_auth import (
     GarminAuthError,
     GarminAuthRequired,
+    personal_api_key,
     personal_key_expiry_notice,
 )
 from src.main.python.services.warmup_links import link_warmups
@@ -1479,8 +1480,12 @@ def estimate_sync_cost(
     expected_activities: int = 0,
     wellness_days: int | None = None,
     interval_sec: float | None = None,
+    official: bool = False,
 ) -> dict:
     """預估同步的 API 請求數與耗時，供呼叫端在真的打 API 前告知使用者。
+
+    `official=True`（有官方 key）時 HRV 改由官方區間查詢一次取整段（N-48 ④）：
+    每天少 1 次，另加整段 2 次（HRV 與睡眠的區間查詢）。
 
     成本結構：活動只打 1 次（`get_activities_by_date` 吃日期區間），
     wellness 則**逐日**各打 `_WELLNESS_ENDPOINTS_PER_DAY`（8）個端點，
@@ -1497,7 +1502,9 @@ def estimate_sync_cost(
         wellness_days = days
     if interval_sec is None:
         interval_sec = resolve_request_interval_sec()
-    request_count = 1 + wellness_days * _WELLNESS_ENDPOINTS_PER_DAY + expected_activities * 2
+    per_day = _WELLNESS_ENDPOINTS_PER_DAY - (1 if official else 0)
+    range_requests = 2 if official else 0
+    request_count = 1 + range_requests + wellness_days * per_day + expected_activities * 2
     estimated_seconds = request_count * interval_sec
     minutes = int(estimated_seconds // _SECONDS_PER_MINUTE)
     seconds = int(estimated_seconds % _SECONDS_PER_MINUTE)
@@ -1552,7 +1559,10 @@ def sync(
     # 自動模式任一區間碰到上限，代表更早的缺口補不到，須讓呼叫端提示改走匯出包。
     gap_truncated = days_auto_resolved and MAX_AUTO_SYNC_DAYS in (days, wellness_days)
     try:
-        estimate = estimate_sync_cost(days, wellness_days=wellness_days)
+        estimate = estimate_sync_cost(
+            days, wellness_days=wellness_days,
+            official=client is None and personal_api_key() is not None,
+        )
     except ValueError as e:
         # RC_GARMIN_REQUEST_INTERVAL_SEC 設錯：回報原因，不默默改用預設值
         return {"days": days, "days_auto_resolved": days_auto_resolved,
@@ -1592,6 +1602,9 @@ def sync(
         # 測試替身沒有 source_counts 時視為成功（維持舊行為）。
         counts = getattr(api, "source_counts", None)
         unofficial_day_ok: list[bool] = []
+        # N-48 ④：官方區間查詢一次取整段 HRV 與睡眠（沒有官方或失敗時照舊逐日）
+        if hasattr(api, "prefetch_wellness_range"):
+            api.prefetch_wellness_range(wellness_start_date, end_date)
         for offset in range(wellness_days):
             day = wellness_start_date + datetime.timedelta(days=offset)
             before = counts["unofficial"] if counts is not None else 0

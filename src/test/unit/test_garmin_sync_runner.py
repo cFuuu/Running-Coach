@@ -2378,5 +2378,15 @@ class TestSyncHealthReport(unittest.TestCase):
         runner.sync(self.conn, 1, days=1, today=self.today, dry_run=True)
         self.assertIsNone(runner.read_last_sync_health(self.conn, 1))
 
+
+class TestEstimateWithOfficial(unittest.TestCase):
+    """N-48 ④：有官方時 HRV 改區間查詢，每天少 1 次、另加整段 2 次。"""
+
+    def test_official_reduces_per_day_requests(self):
+        base = runner.estimate_sync_cost(4, interval_sec=1)["request_count"]
+        official = runner.estimate_sync_cost(4, interval_sec=1, official=True)["request_count"]
+        self.assertEqual(base, 1 + 4 * 8)
+        self.assertEqual(official, 1 + 2 + 4 * 7)
+
 if __name__ == "__main__":
     unittest.main()

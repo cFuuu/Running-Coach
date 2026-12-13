@@ -579,5 +579,57 @@ class TestPersonalSessionStatusCodes(unittest.TestCase):
         with self.assertRaises(client_module.GarminSourceAuthFailed):
             self._session(403).get_json("/x")
 
+
+class TestRangePrefetch(unittest.TestCase):
+    """N-48 ④：官方區間查詢一次取整段 HRV 與睡眠，失敗退回逐日。"""
+
+    D1, D2 = datetime.date(2026, 12, 1), datetime.date(2026, 12, 2)
+    HRV_RANGE = "/hrv-service/hrv/daily/2026-12-01/2026-12-02"
+    SLEEP_RANGE = "/sleep-service/sleep/dailySleepSummariesByDate"
+
+    def _personal(self, hrv=None, sleep=None):
+        return StubPersonal({
+            self.HRV_RANGE: hrv if hrv is not None else {"hrvSummaries": [
+                {"calendarDate": "2026-12-01", "lastNightAvg": 50}]},
+            self.SLEEP_RANGE: sleep if sleep is not None else [
+                {"calendarDate": "2026-12-01", "sleepTimeSeconds": 25000}],
+        })
+
+    def test_hrv_served_from_range_without_daily_requests(self):
+        personal = self._personal()
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        c.prefetch_wellness_range(self.D1, self.D2)
+        self.assertEqual(c.fetch_hrv(self.D1), {"hrvSummary": {"calendarDate": "2026-12-01",
+                                                               "lastNightAvg": 50}})
+        self.assertIsNone(c.fetch_hrv(self.D2), "區間內沒有的日期視為當天沒有資料")
+        self.assertEqual([path for path, _ in personal.calls], [self.HRV_RANGE, self.SLEEP_RANGE])
+        self.assertEqual(c._client.calls, [])
+
+    def test_sleep_still_prefers_unofficial(self):
+        c = _dual(self._personal(), get_sleep_data={"dailySleepDTO": {}, "sleepLevels": [1]})
+        c.prefetch_wellness_range(self.D1, self.D2)
+        self.assertIn("sleepLevels", c.fetch_sleep(self.D1))
+
+    def test_sleep_fallback_uses_range_without_request(self):
+        personal = self._personal()
+        c = _dual(personal, get_sleep_data=GarminFetchError("500"))
+        c.prefetch_wellness_range(self.D1, self.D2)
+        n = len(personal.calls)
+        self.assertEqual(c.fetch_sleep(self.D1), {"dailySleepDTO": {
+            "calendarDate": "2026-12-01", "sleepTimeSeconds": 25000}})
+        self.assertEqual(len(personal.calls), n, "退回官方時用預抓結果，不再請求")
+
+    def test_range_failure_falls_back_to_daily(self):
+        personal = self._personal(hrv=GarminFetchError("500"))
+        personal._responses["/hrv-service/hrv/2026-12-01"] = {"hrvSummary": {"x": 1}}
+        c = _dual(personal, get_hrv_data={"from": "unofficial"})
+        c.prefetch_wellness_range(self.D1, self.D2)
+        self.assertEqual(c.fetch_hrv(self.D1), {"hrvSummary": {"x": 1}})
+
+    def test_no_prefetch_without_official(self):
+        c = _make_client(get_hrv_data={"from": "unofficial"})
+        c.prefetch_wellness_range(self.D1, self.D2)
+        self.assertEqual(c.fetch_hrv(self.D1), {"from": "unofficial"})
+
 if __name__ == "__main__":
     unittest.main()
