@@ -1,16 +1,20 @@
 """race_names 的單元測試——用合成的學員檔，不含任何真實個人資料。"""
 
 import datetime
+import os
 import tempfile
 import unittest
 from pathlib import Path
 
 from src.main.python.services.race_names import (
+    find_race_plans,
     is_personal_test,
     load_easy_pace_range,
     load_race_names,
     load_race_schedule,
     race_countdown,
+    render_race_plan,
+    schedule_race_names,
 )
 
 _PROFILE = """# 學員檔
@@ -180,7 +184,7 @@ class RaceCountdownTest(unittest.TestCase):
     def test_empty_schedule(self):
         self.assertEqual(
             race_countdown({"target": None, "upcoming": []}, self.TODAY),
-            {"next": None, "target": None, "all": []},
+            {"next": None, "target": None, "all": [], "past_with_plan": []},
         )
 
     def test_all_lists_every_upcoming_race_by_date_and_skips_past(self):
@@ -235,3 +239,98 @@ class IsPersonalTestTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RaceCountdownPlanTest(unittest.TestCase):
+    """has_plan 與 past_with_plan（N-50）。"""
+
+    TODAY = datetime.date(2026, 10, 21)
+    SCHEDULE = {
+        "target": {"name": "目標馬", "date": "2026-12-20"},
+        "upcoming": [
+            {"name": "暖身賽", "date": "2026-11-15"},
+            {"name": "春季賽", "date": "2026-03-01"},
+            {"name": "夏季賽", "date": "2026-07-01"},
+            {"name": "無計畫舊賽", "date": "2026-05-01"},
+        ],
+    }
+
+    def test_has_plan_marks_each_race(self):
+        result = race_countdown(self.SCHEDULE, self.TODAY, {"目標馬"})
+        self.assertTrue(result["target"]["has_plan"])
+        self.assertFalse(result["next"]["has_plan"])
+        self.assertEqual([r["has_plan"] for r in result["all"]], [False, True])
+
+    def test_past_with_plan_only_lists_past_races_with_plans_newest_first(self):
+        result = race_countdown(self.SCHEDULE, self.TODAY, {"春季賽", "夏季賽", "目標馬"})
+        self.assertEqual([r["name"] for r in result["past_with_plan"]], ["夏季賽", "春季賽"])
+        self.assertTrue(all(r["days_left"] < 0 for r in result["past_with_plan"]))
+
+    def test_without_plans_nothing_is_marked(self):
+        result = race_countdown(self.SCHEDULE, self.TODAY)
+        self.assertEqual(result["past_with_plan"], [])
+        self.assertFalse(any(r["has_plan"] for r in result["all"]))
+
+
+def _write(path: Path, text: str, mtime: float | None = None) -> Path:
+    path.write_text(text, encoding="utf-8")
+    if mtime is not None:
+        os.utime(path, (mtime, mtime))
+    return path
+
+
+class FindRacePlansTest(unittest.TestCase):
+    """計畫檔對應（N-50）：全部是合成的範例計畫。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+
+    def test_title_containing_name_matches(self):
+        path = _write(self.dir / "race_plan_a.md", "# 2026 範例城市馬拉松 賽前計畫\n\n## 總結\n")
+        self.assertEqual(find_race_plans(self.dir, ["範例城市馬拉松", "別場"]), {"範例城市馬拉松": path})
+
+    def test_newest_file_wins_when_several_match(self):
+        _write(self.dir / "race_plan_old.md", "# 範例賽 舊版\n", mtime=1_000_000)
+        new = _write(self.dir / "race_plan_new.md", "# 範例賽 新版\n", mtime=2_000_000)
+        self.assertEqual(find_race_plans(self.dir, ["範例賽"]), {"範例賽": new})
+
+    def test_only_first_h1_counts_and_files_without_h1_are_ignored(self):
+        _write(self.dir / "race_plan_noh1.md", "## 範例賽\n\n內文提到範例賽\n")
+        _write(self.dir / "race_plan_other.md", "# 別場\n\n# 範例賽\n")
+        self.assertEqual(find_race_plans(self.dir, ["範例賽"]), {})
+
+    def test_other_file_names_are_ignored(self):
+        _write(self.dir / "notes.md", "# 範例賽\n")
+        self.assertEqual(find_race_plans(self.dir, ["範例賽"]), {})
+
+    def test_missing_dir_or_none_returns_empty(self):
+        self.assertEqual(find_race_plans(self.dir / "nope", ["範例賽"]), {})
+        self.assertEqual(find_race_plans(None, ["範例賽"]), {})
+
+    def test_schedule_race_names_includes_past_and_target(self):
+        schedule = {"target": {"name": "目標"}, "upcoming": [{"name": "甲"}, {"name": "目標"}]}
+        self.assertEqual(schedule_race_names(schedule), ["甲", "目標"])
+        self.assertEqual(schedule_race_names(None), [])
+
+
+class RenderRacePlanTest(unittest.TestCase):
+    def test_title_html_and_escaping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = _write(Path(tmp) / "race_plan_x.md", (
+                "# 範例賽 賽前計畫\n\n## 總結\n\n~~舊配速~~\n\n"
+                "| 距離 | 時刻 |\n|---|---|\n| 10K | 約 43 分 |\n\n"
+                "<script>alert(1)</script>\n\n[壞連結](javascript:alert(1))\n"
+            ))
+            result = render_race_plan(path)
+        self.assertEqual(result["title"], "範例賽 賽前計畫")
+        html = result["html"]
+        self.assertNotIn("<h1>", html)
+        self.assertIn("<h2>總結</h2>", html)
+        self.assertIn("<table>", html)
+        self.assertIn("<s>舊配速</s>", html)
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertNotIn('href="javascript:', html)
+        self.assertRegex(result["updated_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")

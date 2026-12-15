@@ -21,7 +21,7 @@ from __future__ import annotations
 import datetime
 import json
 import sqlite3
-from typing import Any
+from typing import Any, Iterable
 
 from src.main.python.services import fit_parser
 from src.main.python.services import plan_reconciliation
@@ -1165,6 +1165,7 @@ def get_today(
     today: datetime.date | None = None,
     race_schedule: dict | None = None,
     system_today: datetime.date | None = None,
+    race_plan_names: Iterable[str] = (),
 ) -> dict:
     """今日卡：今日／明日課表、規則引擎的準備度判讀、訓練負荷、最近一場活動。
 
@@ -1179,6 +1180,8 @@ def get_today(
 
     race_schedule：學員檔的目標賽事與賽程（race_names.load_race_schedule()），
     用來輸出 races（下場賽事／目標賽事剩餘天數）；省略時 races 為 None。
+    race_plan_names：有賽前計畫的賽事名稱（race_names.find_race_plans() 的 key），
+    決定 races 各場的 has_plan 與 past_with_plan（N-50）。
 
     純呈現層：本函式不解讀「今天該不該練」，只把規則引擎
     （readiness.py／training_load.py）已經算出的事實依 §7.3 三欄位契約
@@ -1191,7 +1194,7 @@ def get_today(
     # 只有看的是真正的今天才退回前幾天（見 docstring）
     allow_fallback = today == system_today
     tomorrow = today + datetime.timedelta(days=1)
-    races = race_names_module.race_countdown(race_schedule, today) if race_schedule else None
+    races = race_names_module.race_countdown(race_schedule, today, race_plan_names) if race_schedule else None
 
     if resolved is None:
         return {

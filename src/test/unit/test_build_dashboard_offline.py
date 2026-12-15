@@ -258,6 +258,56 @@ class TestSecurityScan(BuildDashboardOfflineTestCase):
         offline.security_scan('{"input":{"session_id":1107}}', "@media (x) {}")
 
 
+class TestRacePlan(BuildDashboardOfflineTestCase):
+    """賽前計畫帶入離線快照（N-50，PLAN §15.4a）；學員檔與計畫都是合成的。"""
+
+    PROFILE = """# 學員檔
+
+## 目標賽事
+
+| 項目 | 值 |
+|---|---|
+| 賽事 | 範例目標馬拉松 42K |
+| 日期 | 2026-04-19 |
+
+## 賽程
+
+| 日期 | 名稱 |
+|---|---|
+| 2026-01-11 | 範例冬季賽 21.0975K |
+| 2026-03-22 | 範例暖身賽 10K |
+"""
+
+    def write_plans(self, target_extra: str = "") -> None:
+        (self.tmp / "athlete_profile.md").write_text(self.PROFILE, encoding="utf-8")
+        (self.tmp / "race_plan_target.md").write_text(
+            "# 範例目標馬拉松 賽前計畫\n\n## 總結\n\n配速 6:00" + target_extra + "\n", encoding="utf-8")
+        (self.tmp / "race_plan_winter.md").write_text("# 範例冬季賽\n\n## 總結\n", encoding="utf-8")
+
+    def test_plans_for_upcoming_and_past_races_are_bundled(self):
+        self.write_plans()
+        exact = _read_snapshot(self.build())["exact"]
+        self.assertIn("/api/race-plan?name=範例目標馬拉松", exact)
+        self.assertIn("/api/race-plan?name=範例冬季賽", exact)
+        self.assertNotIn("/api/race-plan?name=範例暖身賽", exact)
+        self.assertIn("<h2>總結</h2>", exact["/api/race-plan?name=範例目標馬拉松"]["html"])
+
+    def test_explicit_plan_dir(self):
+        (self.tmp / "athlete_profile.md").write_text(self.PROFILE, encoding="utf-8")
+        plans = self.tmp / "plans"
+        plans.mkdir()
+        (plans / "race_plan_t.md").write_text("# 範例目標馬拉松\n", encoding="utf-8")
+        exact = _read_snapshot(self.build(race_plan_dir=plans))["exact"]
+        self.assertIn("/api/race-plan?name=範例目標馬拉松", exact)
+
+    def test_security_scan_covers_plan_content(self):
+        self.write_plans(f" 聯絡 {FAKE_EMAIL}")
+        with self.assertRaises(offline.SecurityScanError) as ctx:
+            self.build()
+        self.assertNotIn(FAKE_EMAIL, str(ctx.exception))
+        self.assertFalse(self.out.exists())
+
+
 class TestCli(BuildDashboardOfflineTestCase):
     def test_copy_to_from_env(self):
         dest = self.tmp / "icloud"

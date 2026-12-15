@@ -69,6 +69,12 @@ def get_profile_path() -> Path | None:
     return None
 
 
+# 賽前計畫檔所在資料夾（N-50，見 race_names.find_race_plans），同樣由 app.py 覆寫。
+# 預設 None＝沒有計畫，首頁不顯示入口、/api/race-plan 一律 404。
+def get_race_plan_dir() -> Path | None:
+    return None
+
+
 RangeParam = Query(
     default=queries.DEFAULT_RANGE,
     description=(
@@ -182,6 +188,7 @@ def read_today(
     athlete_id: int | None = AthleteParam,
     conn: sqlite3.Connection = Depends(get_conn),
     profile_path: Path | None = Depends(get_profile_path),
+    race_plan_dir: Path | None = Depends(get_race_plan_dir),
 ) -> dict:
     """今日卡：今日／明日課表、規則引擎的準備度判讀、訓練負荷、最近一場活動、
     下場／目標賽事剩餘天數（來自學員檔）。
@@ -191,10 +198,34 @@ def read_today(
     freshness.days_behind 也才會相對真正的今天（側邊列共用）。
     """
     today = _parse_date_param(date, "date") if date else None
+    schedule = race_names.load_race_schedule(profile_path)
+    plans = race_names.find_race_plans(race_plan_dir, race_names.schedule_race_names(schedule))
     return queries.get_today(
-        conn, athlete_id, today, race_schedule=race_names.load_race_schedule(profile_path),
-        system_today=datetime.date.today(),
+        conn, athlete_id, today, race_schedule=schedule,
+        system_today=datetime.date.today(), race_plan_names=plans.keys(),
     )
+
+
+@router.get("/race-plan")
+def read_race_plan(
+    name: str = Query(..., description="賽事名稱（學員檔裡去掉距離後的名稱，即 races 各場的 name）"),
+    profile_path: Path | None = Depends(get_profile_path),
+    race_plan_dir: Path | None = Depends(get_race_plan_dir),
+) -> dict:
+    """賽前計畫全文（N-50）：{title, html, updated_at}，html 已由 Markdown 轉出（原始 HTML 跳脫）。
+
+    只接受學員檔裡有的賽事名稱，對不到計畫檔或讀檔失敗一律 404。
+    """
+    schedule = race_names.load_race_schedule(profile_path)
+    path = None
+    if name in race_names.schedule_race_names(schedule):
+        path = race_names.find_race_plans(race_plan_dir, [name]).get(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="找不到這場賽事的賽前計畫")
+    try:
+        return race_names.render_race_plan(path)
+    except (OSError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=404, detail="賽前計畫讀取失敗") from exc
 
 
 @router.get("/calendar")

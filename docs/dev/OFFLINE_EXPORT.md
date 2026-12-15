@@ -81,6 +81,7 @@ base64 會讓檔案多 33%。**只做 ①**，整份 HTML 約 1.3 MB，經過捷
 | `--no-gzip` | 關 | 除錯用，輸出未壓縮的 JSON |
 | `--athlete-id` | 第一位學員 | 同其他 CLI |
 | `--profile-path` | 資料庫同資料夾的 `athlete_profile.md` | 學員檔（賽事名稱來源），與 dashboard server 相同預設 |
+| `--race-plan-dir` | 資料庫同資料夾 | 賽前計畫檔 `race_plan_*.md` 所在資料夾（N-50）；有計畫的賽事（含已結束）預先烘入 `/api/race-plan`，同樣經過資安掃描 |
 
 **資安要求（CLAUDE.md §🔐 第 3 條）**
 - 匯出檔只能有運動與生理指標。

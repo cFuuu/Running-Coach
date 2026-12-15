@@ -4726,6 +4726,84 @@ button.recent-row .rc-dist {
   color: var(--text-muted);
 }
 
+/* 賽前計畫入口（N-50）：卡片標籤列右側的膠囊鈕；標籤文字不換行（窄欄時鈕縮成圓形圖示） */
+.race-card-label-text {
+  white-space: nowrap;
+}
+
+.race-plan-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.race-plan-btn:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.race-plan-btn:focus-visible,
+.race-list-row.has-plan:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.race-plan-btn-icon,
+.race-plan-hint {
+  display: inline-flex;
+}
+
+/* 清單列名稱後的小圖示：只當提示，與名稱同列、不另佔一欄 */
+.race-plan-hint {
+  margin-left: 6px;
+  vertical-align: -2px;
+  color: var(--text-muted);
+}
+
+.race-list-row.has-plan {
+  cursor: pointer;
+}
+
+.race-list-row.has-plan:hover {
+  background: var(--surface-sunken);
+}
+
+/* 已結束（有賽前計畫）分組：接在清單底部，文字淡化 */
+.race-list-group {
+  border-top: 1px solid var(--border);
+}
+
+.race-list-group-title {
+  padding: 6px 12px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.race-list-group .race-list-row {
+  border-top: 1px solid var(--border);
+}
+
+.race-list-row.is-past .race-list-name {
+  color: var(--text-muted);
+}
+
+.race-list-row.is-past .race-list-days {
+  align-self: center;
+}
+
 /* 手機窄欄（2026-10-24 學員）：
    - 下場／目標賽事卡維持兩欄，加大上下間距；名稱與距離膠囊換行時，
      膠囊與上（名稱）下（日期）等距，膠囊本身也加高一點。
@@ -4780,6 +4858,18 @@ button.recent-row .rc-dist {
     grid-column: 2;
     grid-row: 1 / span 2;
     align-self: center;
+  }
+
+  /* 兩卡並排每張約 170px：入口只留 36px 圓形圖示鈕，不擠壓標籤文字（N-50） */
+  .race-plan-btn {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .race-plan-btn-text {
+    display: none;
   }
 }
 
@@ -10483,6 +10573,163 @@ html.modal-open body {
     transform: translateY(40px);
     opacity: 0;
   }
+}
+
+/* 賽前計畫大視窗（N-50）：章節為「全寬面板＋淡色標題列」的可收合小卡，只展開第一段 */
+.rp-updated {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.rp-intro {
+  margin-bottom: 10px;
+}
+
+.rp-section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.rp-section + .rp-section {
+  margin-top: 10px;
+}
+
+.rp-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.rp-section-head::-webkit-details-marker {
+  display: none;
+}
+
+/* 右側展開指示：收合時朝右、展開時朝下 */
+.rp-section-head::after {
+  content: '';
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.rp-section[open] > .rp-section-head {
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.rp-section[open] > .rp-section-head::after {
+  transform: rotate(45deg);
+}
+
+.rp-section-head:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rp-section-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.rp-section-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.rp-section-body {
+  padding: 8px 14px 12px;
+  overflow-wrap: anywhere;
+}
+
+.rp-section-body > :first-child,
+.rp-intro > :first-child {
+  margin-top: 0;
+}
+
+.rp-section-body > :last-child,
+.rp-intro > :last-child {
+  margin-bottom: 0;
+}
+
+.rp-section-body h3,
+.rp-section-body h4 {
+  margin: 12px 0 4px;
+  font-size: var(--fs-sm);
+}
+
+.rp-section-body ul,
+.rp-section-body ol {
+  padding-left: 1.4em;
+}
+
+/* 計畫檔用 --- 分隔章節；章節已是獨立卡片，結尾的分隔線不再顯示 */
+.rp-section-body > hr:last-child,
+.rp-intro > hr:last-child {
+  display: none;
+}
+
+.rp-section-body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.rp-intro blockquote,
+.rp-section-body blockquote {
+  margin: 8px 0;
+  padding: 2px 10px;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.rp-section-body code {
+  font-size: var(--fs-xs);
+}
+
+.rp-section-body a {
+  color: var(--accent-text);
+}
+
+/* 只有表格本身左右捲動；長文字照常換行，短儲存格不換行（js/views/race-plan.js 標記） */
+.rp-table-wrap {
+  margin: 8px 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rp-table-wrap table {
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.rp-table-wrap th,
+.rp-table-wrap td {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+
+.rp-table-wrap th {
+  background: var(--surface-sunken);
+}
+
+.rp-table-wrap .rp-nowrap {
+  white-space: nowrap;
 }
 
 /* ⓘ 小視窗最底下的「查看 … →」：開大視窗的入口 */

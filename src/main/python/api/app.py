@@ -106,6 +106,7 @@ def create_app(
     analysis_config: AnalysisConfig | None = None,
     profile_path: Path | None = None,
     allowed_host_names: Iterable[str] | None = None,
+    race_plan_dir: Path | None = None,
 ) -> FastAPI:
     """建立 FastAPI 應用程式。db_path 由呼叫端提供，不預設任何路徑。
 
@@ -118,6 +119,9 @@ def create_app(
 
     profile_path：學員檔（總覽個人最佳的賽事名稱來源），省略時取資料庫同資料夾的
     athlete_profile.md；檔案不存在不會報錯，賽事名稱退回活動名稱。
+
+    race_plan_dir：賽前計畫檔（race_plan_*.md）所在資料夾，省略時取資料庫同資料夾；
+    資料夾或檔案不存在不會報錯，首頁只是不顯示計畫入口（N-50）。
     """
     app = FastAPI(
         title="Running Coach Dashboard API",
@@ -147,6 +151,8 @@ def create_app(
     )
     resolved_profile = profile_path or Path(db_path).with_name(DEFAULT_PROFILE_FILENAME)
     app.dependency_overrides[routes_dashboard.get_profile_path] = lambda: resolved_profile
+    resolved_plan_dir = race_plan_dir or Path(db_path).parent
+    app.dependency_overrides[routes_dashboard.get_race_plan_dir] = lambda: resolved_plan_dir
     config = chat_config if chat_config is not None else ChatConfig.from_env()
     app.dependency_overrides[routes_chat.get_chat_config] = lambda: config
     a_config = analysis_config if analysis_config is not None else AnalysisConfig.from_env()
@@ -211,6 +217,12 @@ def main() -> None:
         help=f"學員檔路徑（賽事名稱來源），預設為資料庫同資料夾的 {DEFAULT_PROFILE_FILENAME}",
     )
     ap.add_argument(
+        "--race-plan-dir",
+        type=Path,
+        default=None,
+        help="賽前計畫檔（race_plan_*.md）所在資料夾，預設為資料庫同資料夾",
+    )
+    ap.add_argument(
         "--no-browser",
         action="store_true",
         help="啟動後不要自動開啟瀏覽器（預設會在 server 就緒後開啟 dashboard）",
@@ -239,7 +251,7 @@ def main() -> None:
         ).start()
 
     uvicorn.run(
-        create_app(args.db_path, profile_path=args.profile_path),
+        create_app(args.db_path, profile_path=args.profile_path, race_plan_dir=args.race_plan_dir),
         host=args.host,
         port=args.port,
         timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_TIMEOUT_SEC,

@@ -275,6 +275,12 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 - 格式錯誤回 400。查詢層對應 `dashboard_queries.get_today(..., today=, system_today=)`；路由一律傳 `system_today=date.today()`。
 - 首頁看過去日期時，訓練負荷 30 日走勢與體能狀態卡片**不另加參數**，改用既有的 `range=custom:<date−29>:<date>`（預設 `30d` 錨定資料庫最新日，不會跟著所選日期走）。離線快照不顯示切換，烘入的網址不變。
 
+### 賽前計畫（2026-12-15 新增，N-50，PLAN §15）
+
+- `/api/today` 的 `races`：`next`／`target`／`all` 每場多 `has_plan: bool`；另加 `past_with_plan`：學員檔（目標賽事＋賽程）裡**已過期且有計畫**的賽事，形狀同 `all`（`days_left` 為負），依日期由新到舊。
+- `GET /api/race-plan?name=<賽事名稱>`：`name` 是 `races` 各場的 `name`（學員檔去掉距離後的名稱）。回 `{title, html, updated_at}`；`title` 為計畫檔 H1，`html` 由 `markdown-it-py` 轉出（commonmark＋table、strikethrough，`html=False` 原始 HTML 跳脫，不含 H1），`updated_at` 為檔案修改時間（本地時間 ISO，到秒）。名稱不在學員檔、對不到計畫、讀檔失敗一律 404。
+- 計畫檔：`--race-plan-dir`／`create_app(race_plan_dir=)` 下的 `race_plan_*.md`，預設資料庫同資料夾；H1 **包含**賽事名稱即對應，多檔取修改時間最新。
+
 ### `/api/analysis*`（2026-10-15 新增：總覽「AI 分析」按鈕）
 
 按鈕 → `POST /api/analysis` → 後端在背景啟動 **Claude Code 無互動 session**（`claude -p`，`services/coach_analysis.py`），

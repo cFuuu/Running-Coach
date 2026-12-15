@@ -43,7 +43,7 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 for _p in (str(ROOT), str(Path(__file__).resolve().parent)):
@@ -149,6 +149,19 @@ def snapshot_requests(ctx: SnapshotContext) -> list[str]:
     urls.append(vdot_table_request(ctx.current_vdot))  # views/home.js openVdotTable
     urls += [f"/api/sessions/{sid}" for sid in ctx.detail_ids]  # shell/loader.js loadSessionDetail
     return list(dict.fromkeys(urls))
+
+
+def race_plan_requests(today_payload: dict) -> list[str]:
+    """有賽前計畫的賽事（全部賽事＋已結束有計畫）各一支 /api/race-plan（views/home.js openRacePlan，N-50）。
+
+    名稱經 URL 編碼後再送；快照 key 由 canonical_key 解碼，與頁面內 canon() 一致。
+    """
+    races = (today_payload or {}).get("races") or {}
+    names = [
+        r["name"] for r in [*(races.get("all") or []), *(races.get("past_with_plan") or [])]
+        if r.get("has_plan") and r.get("name")
+    ]
+    return [f"/api/race-plan?name={quote(name, safe='')}" for name in dict.fromkeys(names)]
 
 
 def home_day_requests(ctx: SnapshotContext) -> list[str]:
@@ -351,6 +364,7 @@ def collect_snapshot(
     today: datetime.date | None = None,
     keep_long_km: float = 0.0,
     home_days: int = 0,
+    race_plan_dir: Path | None = None,
 ) -> tuple[dict, list[str]]:
     """回傳 (快照, 資料庫裡的帳號識別值)。來源資料庫只以唯讀模式開啟。"""
     from fastapi.testclient import TestClient
@@ -360,6 +374,8 @@ def collect_snapshot(
 
     today = today or datetime.date.today()
     profile_path = profile_path or db_path.with_name(DEFAULT_PROFILE_FILENAME)
+    # 與 app.py 同慣例：賽前計畫預設在來源資料庫同資料夾（API 打的是暫存副本，不能用它的資料夾）
+    race_plan_dir = race_plan_dir or db_path.parent
 
     with tempfile.TemporaryDirectory(prefix="rc_offline_") as tmp:
         tmp_db = Path(tmp) / "snapshot.db"
@@ -387,6 +403,7 @@ def collect_snapshot(
             assets_dir=empty_assets,
             chat_config=coach_chat.ChatConfig(api_key_present=False),
             profile_path=profile_path,
+            race_plan_dir=race_plan_dir,
         )
         # TestClient 每個請求都會記一行 INFO log（新版 starlette 走 httpx2），數百場明細會洗版
         for name in ("httpx", "httpx2"):
@@ -455,6 +472,10 @@ def collect_snapshot(
                 elif url.startswith("/api/garmin-cards?range=custom:"):
                     data = _trim_garmin_cards(data)
                 exact[canonical_key(url)] = data
+
+            # 賽前計畫（N-50）：依今日的 races 決定要帶哪些場；比賽當天多半不在區網，離線檔才是實際會開的版本
+            for url in race_plan_requests(exact.get("/api/today")):
+                exact[canonical_key(url)] = get(url)
 
             series_pool = _pool_home_series(exact) if ctx.home_dates else {}
 
@@ -756,11 +777,12 @@ def build(
     also_txt: bool = False,
     keep_long_km: float = 0.0,
     home_days: int = 0,
+    race_plan_dir: Path | None = None,
 ) -> Path:
     if copy_to is not None and not copy_to.is_dir():
         raise SystemExit(f"--copy-to 指定的資料夾不存在：{copy_to}")
     snapshot, identity_refs = collect_snapshot(
-        db_path, detail_months, athlete_id, profile_path, today, keep_long_km, home_days)
+        db_path, detail_months, athlete_id, profile_path, today, keep_long_km, home_days, race_plan_dir)
     snapshot_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     html, snapshot_json, page_text = build_page(snapshot, snapshot_at, use_gzip)
     security_scan(snapshot_json, page_text, identity_refs)
@@ -803,6 +825,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--athlete-id", type=int, default=None, help="學員 ID（預設第一位）")
     parser.add_argument("--profile-path", type=Path, default=None,
                         help=f"學員檔（賽事名稱來源），預設為資料庫同資料夾的 {DEFAULT_PROFILE_FILENAME}")
+    parser.add_argument("--race-plan-dir", type=Path, default=None,
+                        help="賽前計畫檔（race_plan_*.md）所在資料夾，預設為資料庫同資料夾")
     args = parser.parse_args(argv)
     if args.detail_months < 0:
         parser.error("--detail-months 不可為負數")
@@ -813,7 +837,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         out = build(args.db_path, args.out, args.detail_months, not args.no_gzip,
                     args.athlete_id, args.copy_to, args.profile_path, also_txt=args.txt,
-                    keep_long_km=args.keep_long_km, home_days=args.home_days)
+                    keep_long_km=args.keep_long_km, home_days=args.home_days,
+                    race_plan_dir=args.race_plan_dir)
     except SecurityScanError as exc:
         print(str(exc), file=sys.stderr)
         return 2

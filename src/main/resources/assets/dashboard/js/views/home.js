@@ -25,6 +25,7 @@ import { renderSettingsSync } from './settings.js';
 import { zoneSplitBar } from './overview.js';
 import { renderGarminWall, renderGarminCard } from './garmin.js';
 import { openVdotTable } from './vdot-table.js';
+import { openRacePlan, racePlanIcon } from './race-plan.js';
 import { navigate } from '../shell/router.js';
 import { renderSidebarSync } from '../shell/sync.js';
 
@@ -581,7 +582,8 @@ function raceCard(iconKind, label, race, extraClass) {
   var card = h('div', 'race-card' + (extraClass ? ' ' + extraClass : ''));
   var labelRow = h('div', 'race-card-label');
   labelRow.appendChild(homeIcon(iconKind, 22, 'race-icon'));
-  labelRow.appendChild(h('span', null, label));
+  labelRow.appendChild(h('span', 'race-card-label-text', label));
+  if (race && race.has_plan) labelRow.appendChild(racePlanButton(race));
   card.appendChild(labelRow);
   if (!race) {
     card.appendChild(h('div', 'today-note', '尚未設定'));
@@ -597,6 +599,51 @@ function raceCard(iconKind, label, race, extraClass) {
   card.appendChild(raceNameRow(race, 'race-card-name'));
   card.appendChild(h('div', 'today-note', displayDate(race.date)));
   return card;
+}
+
+/** 卡片標籤列右側的賽前計畫入口（N-50）：桌機「圖示＋計畫」膠囊，手機窄欄只留圓形圖示鈕。 */
+function racePlanButton(race) {
+  var btn = h('button', 'race-plan-btn');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', '閱讀賽前計畫：' + race.name);
+  btn.title = '賽前計畫';
+  btn.appendChild(racePlanIcon('doc', 16, 'race-plan-btn-icon'));
+  btn.appendChild(h('span', 'race-plan-btn-text', '計畫'));
+  btn.addEventListener('click', function () { openRacePlan(race, btn); });
+  return btn;
+}
+
+/** 有計畫的清單列整列可點（滑鼠與鍵盤），名稱後加小圖示當提示；沒有計畫的列維持原樣。 */
+function makeRowOpenPlan(row, nameNode, race) {
+  if (!race.has_plan) return;
+  row.classList.add('has-plan');
+  row.tabIndex = 0;
+  row.setAttribute('role', 'button');
+  row.setAttribute('aria-label', '閱讀賽前計畫：' + race.name);
+  nameNode.appendChild(racePlanIcon('doc', 14, 'race-plan-hint'));
+  row.addEventListener('click', function () { openRacePlan(race, row); });
+  row.addEventListener('keydown', function (evt) {
+    if (evt.key === 'Enter' || evt.key === ' ') {
+      evt.preventDefault();
+      openRacePlan(race, row);
+    }
+  });
+}
+
+/** 「已結束（有賽前計畫）」分組（N-50）：日期含年份、文字淡化、右側「已結束」，整列可點開計畫。 */
+function racePastGroup(past) {
+  var group = h('div', 'race-list-group');
+  group.appendChild(h('div', 'race-list-group-title', '已結束（有賽前計畫）'));
+  past.forEach(function (race) {
+    var row = h('div', 'race-list-row is-past');
+    row.appendChild(h('span', 'race-list-date', displayDate(race.date)));
+    var name = raceNameRow(race, 'race-list-name');
+    row.appendChild(name);
+    row.appendChild(h('span', 'race-list-days', '已結束'));
+    makeRowOpenPlan(row, name, race);
+    group.appendChild(row);
+  });
+  return group;
 }
 
 /** 賽事名稱（去掉西元年，完整名稱放 title）＋距離標籤。距離接在名稱後面、字級相同，只靠顏色分級。 */
@@ -619,6 +666,7 @@ function raceListPanel(all) {
     var name = raceNameRow(race, 'race-list-name');
     if (race.is_target) name.appendChild(h('span', 'race-target-tag', '目標'));
     row.appendChild(name);
+    makeRowOpenPlan(row, name, race);
     var days = h('span', 'race-list-days');
     days.appendChild(h('span', null, race.days_left === 0 ? '比賽日' : race.days_left + ' 天'));
     if (race.days_left !== 0) days.appendChild(h('span', 'race-weeks', raceWeeksText(race.days_left)));
@@ -652,12 +700,14 @@ export function renderRaceCountdownBlock(races) {
 
   // 卡片已顯示的場次（合併時 1 場、否則最多 2 場）以外還有別場，才需要清單
   var all = (races && races.all) || [];
+  var past = (races && races.past_with_plan) || [];
   var shownCount = grid.classList.contains('is-merged') ? 1 : (next ? 1 : 0) + (target ? 1 : 0);
-  if (all.length > shownCount) {
+  // 有「已結束（有賽前計畫）」分組時，即使未來賽事都已在卡片上也要顯示清單（N-50）
+  if (all.length > shownCount || past.length) {
     // 清單預設展開（2026-10-24 學員），標題旁的「全部賽事」鈕仍可收合／展開整份清單；
     // 清單只列最近 RACE_LIST_DEFAULT 場，更多的由清單底部的「顯示全部」鈕展開
     var panel = raceListPanel(all);
-    var toggle = h('button', 'race-all-btn is-open', '全部賽事（' + all.length + '）');
+    var toggle = h('button', 'race-all-btn is-open', '全部賽事（' + (all.length + past.length) + '）');
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', 'true');
     toggle.addEventListener('click', function () {
@@ -682,6 +732,7 @@ export function renderRaceCountdownBlock(races) {
       });
       panel.appendChild(more);
     }
+    if (past.length) panel.appendChild(racePastGroup(past));
     block.appendChild(panel);
   }
   return block;

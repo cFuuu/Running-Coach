@@ -16,7 +16,7 @@ from __future__ import annotations
 import datetime
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 # 學員檔裡比賽表所在小節的標題文字（含即可，不比對 # 的層級）
 RACE_SECTION_HEADING = "比賽成績"
@@ -190,35 +190,127 @@ def load_easy_pace_range(path: Path | str | None) -> tuple[int, int] | None:
     return (min(a, b), max(a, b))
 
 
-def race_countdown(schedule: dict[str, Any], today: datetime.date) -> dict[str, Any]:
+def race_countdown(
+    schedule: dict[str, Any],
+    today: datetime.date,
+    plan_names: Iterable[str] = (),
+) -> dict[str, Any]:
     """由賽程算出「下場賽事」與「目標賽事」各還有幾天（比賽當天為 0）。
 
     下場賽事＝目標賽事與賽程裡、日期不早於 today 的最近一場；已過期的場次不顯示。
-    兩者皆為 {"name", "distance", "distance_km", "date", "days_left", "is_target"} 或 None。
-    另附 "all"：所有未過期賽事（含目標），依日期由近到遠，供前端「全部賽事」清單用。
+    兩者皆為 {"name", "distance", "distance_km", "date", "days_left", "is_target", "has_plan"}
+    或 None。另附 "all"：所有未過期賽事（含目標），依日期由近到遠，供前端「全部賽事」清單用。
+
+    plan_names：有賽前計畫的賽事名稱（呼叫端以 find_race_plans() 對應好再傳入，
+    本函式維持純函式、不讀檔），決定各場的 has_plan。另附 "past_with_plan"：
+    已過期且有計畫的賽事，依日期由新到舊（N-50，賽後仍可閱讀計畫）。
     """
+    plans = set(plan_names)
     target = schedule.get("target")
     candidates = [
         {**race, "is_target": race is target}
         for race in [*schedule.get("upcoming", []), *([target] if target else [])]
     ]
 
-    def shown(race: dict[str, Any]) -> dict[str, Any] | None:
-        days_left = (datetime.date.fromisoformat(race["date"]) - today).days
-        if days_left < 0:
-            return None
+    def entry(race: dict[str, Any]) -> dict[str, Any]:
         return {
             "name": race["name"],
             "distance": race.get("distance"),
             "distance_km": race.get("distance_km"),
             "date": race["date"],
-            "days_left": days_left,
+            "days_left": (datetime.date.fromisoformat(race["date"]) - today).days,
             "is_target": race["is_target"],
+            "has_plan": race["name"] in plans,
         }
 
-    upcoming = [r for r in (shown(c) for c in candidates) if r is not None]
+    entries = [entry(c) for c in candidates]
+    upcoming = [r for r in entries if r["days_left"] >= 0]
+    past = [r for r in entries if r["days_left"] < 0 and r["has_plan"]]
     return {
         "next": min(upcoming, key=lambda r: r["date"], default=None),
         "target": next((r for r in upcoming if r["is_target"]), None),
         "all": sorted(upcoming, key=lambda r: r["date"]),
+        "past_with_plan": sorted(past, key=lambda r: r["date"], reverse=True),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 賽前計畫（N-50，PLAN §15）：`race_plan_*.md`，第一個 `# ` 標題包含賽事名稱即對應
+# ---------------------------------------------------------------------------
+
+RACE_PLAN_GLOB = "race_plan_*.md"
+
+
+def schedule_race_names(schedule: dict[str, Any] | None) -> list[str]:
+    """學員檔目標賽事＋賽程裡所有賽事名稱（含已過期，已去掉距離），保留順序、不重複。"""
+    if not schedule:
+        return []
+    races = [*schedule.get("upcoming", []), *([schedule["target"]] if schedule.get("target") else [])]
+    return list(dict.fromkeys(r["name"] for r in races if r.get("name")))
+
+
+def _plan_title(path: Path) -> str | None:
+    """計畫檔的第一個 H1（`# 標題`）；沒有 H1 或讀檔失敗回傳 None。"""
+    try:
+        with path.open(encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("# "):
+                    return line[2:].strip() or None
+    except (OSError, UnicodeDecodeError):
+        return None
+    return None
+
+
+def find_race_plans(plan_dir: Path | str | None, names: Iterable[str]) -> dict[str, Path]:
+    """回傳 {賽事名稱: 計畫檔路徑}：計畫檔 H1 包含該名稱即對應，一場對到多檔取修改時間最新的。
+
+    資料夾不存在、讀檔失敗、沒有 H1 一律當作沒有計畫，不報錯（不影響首頁其他內容）。
+    """
+    wanted = [n for n in dict.fromkeys(names) if n]
+    if plan_dir is None or not wanted:
+        return {}
+    try:
+        files = sorted(Path(plan_dir).glob(RACE_PLAN_GLOB))
+    except OSError:
+        return {}
+    found: dict[str, tuple[float, Path]] = {}
+    for path in files:
+        title = _plan_title(path)
+        if not title:
+            continue
+        try:
+            mtime = path.stat().st_mtime
+        except OSError:
+            continue
+        for name in wanted:
+            if name in title and (name not in found or mtime > found[name][0]):
+                found[name] = (mtime, path)
+    return {name: path for name, (_, path) in found.items()}
+
+
+def _markdown_renderer():
+    from markdown_it import MarkdownIt
+
+    # html=False：檔案裡的原始 HTML 一律跳脫；連結沿用 markdown-it 內建的危險協定過濾
+    return MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+
+def render_race_plan(path: Path) -> dict[str, Any]:
+    """讀計畫檔並轉成 {title, html, updated_at}。H1 當標題、不重複放進 html。
+
+    讀檔失敗時拋 OSError，由呼叫端轉成 404。
+    """
+    text = Path(path).read_text(encoding="utf-8")
+    title = None
+    body_lines = []
+    for line in text.splitlines():
+        if title is None and line.startswith("# "):
+            title = line[2:].strip()
+            continue
+        body_lines.append(line)
+    updated = datetime.datetime.fromtimestamp(Path(path).stat().st_mtime)
+    return {
+        "title": title or Path(path).stem,
+        "html": _markdown_renderer().render("\n".join(body_lines)),
+        "updated_at": updated.isoformat(timespec="seconds"),
     }
