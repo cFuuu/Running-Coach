@@ -334,3 +334,22 @@ class RenderRacePlanTest(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn('href="javascript:', html)
         self.assertRegex(result["updated_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+
+
+class RenderRacePlanPreambleTest(unittest.TestCase):
+    """第一個 ## 之前的檔案說明（性質、產出日期、資料來源）不輸出。"""
+
+    def render(self, text: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            return render_race_plan(_write(Path(tmp) / "race_plan_x.md", text))["html"]
+
+    def test_preamble_before_first_section_is_dropped(self):
+        html = self.render("# 範例賽\n\n> **性質**：個人資料，不進版控\n> 資料來源：範例\n\n---\n\n## 總結\n\n內容\n")
+        self.assertNotIn("性質", html)
+        self.assertNotIn("資料來源", html)
+        self.assertNotIn("<hr", html.split("<h2>")[0])
+        self.assertTrue(html.startswith("<h2>總結</h2>"))
+        self.assertIn("內容", html)
+
+    def test_file_without_sections_is_kept_whole(self):
+        self.assertIn("只有一段", self.render("# 範例賽\n\n只有一段\n"))

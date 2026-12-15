@@ -298,6 +298,10 @@ def _markdown_renderer():
 def render_race_plan(path: Path) -> dict[str, Any]:
     """讀計畫檔並轉成 {title, html, updated_at}。H1 當標題、不重複放進 html。
 
+    第一個 `## ` 章節之前的前言不輸出：那裡放的是檔案說明（性質、不進版控、產出日期、
+    資料來源），屬於維護資訊而非計畫內容，不該出現在 Dashboard 與離線快照
+    （2026-12-15 學員）。檔案沒有任何 `## ` 章節時才整份輸出。
+
     讀檔失敗時拋 OSError，由呼叫端轉成 404。
     """
     text = Path(path).read_text(encoding="utf-8")
@@ -308,6 +312,9 @@ def render_race_plan(path: Path) -> dict[str, Any]:
             title = line[2:].strip()
             continue
         body_lines.append(line)
+    first_section = next((i for i, line in enumerate(body_lines) if line.startswith("## ")), None)
+    if first_section is not None:
+        body_lines = body_lines[first_section:]
     updated = datetime.datetime.fromtimestamp(Path(path).stat().st_mtime)
     return {
         "title": title or Path(path).stem,

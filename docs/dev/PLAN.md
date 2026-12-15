@@ -922,7 +922,7 @@ N-45 部署到 server 後，非官方路徑需要在容器內執行 `garmin_auth
 |---|---|
 | `race_names` | 新增 `find_race_plans(dir) -> {賽事名稱: Path}` 的對應函式（純檔案讀取，可單元測試） |
 | `/api/today` 的 `races` | `race_countdown()` 輸出的每場賽事（`next`、`target`、`all`）加 `has_plan: bool`；另加 `past_with_plan`：學員檔（目標賽事＋賽程表）裡**已過期且有計畫**的賽事，依日期由新到舊。`race_countdown` 維持純函式，由呼叫端傳入已對應的名稱集合 |
-| 新端點 `GET /api/race-plan?name=<賽事名稱>` | 回傳 `{title, html, updated_at}`；找不到回 404 |
+| 新端點 `GET /api/race-plan?name=<賽事名稱>` | 回傳 `{title, html, updated_at}`；找不到回 404。**第一個 `##` 章節之前的前言不輸出**（檔案說明：性質、不進版控、產出日期、資料來源等維護資訊，不該出現在 Dashboard 與離線快照；2026-12-15 學員）；沒有任何 `##` 章節時整份輸出 |
 | Markdown 轉 HTML | 後端用 `markdown-it-py`（`commonmark` 預設＋啟用 table、strikethrough），**`html=False`**：檔案裡的原始 HTML 一律跳脫，不直接輸出；連結沿用 markdown-it 內建的危險協定過濾（`javascript:` 等） |
 | 相依套件 | `markdown-it-py` 目前已隨 `mcp[cli]` 間接安裝，改為在 `pyproject.toml` **明確宣告**（不升級任何既有套件） |
 

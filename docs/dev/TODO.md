@@ -1601,7 +1601,7 @@
 
 - <a id="n-50"></a>**🟡 N-50 賽前計畫閱讀入口（2026-12-14 學員 提出，12-15 確認）**：Issue #39。首頁「賽事倒數」區，有賽前計畫的賽事顯示入口圖示，點擊以大視窗閱讀；計畫檔是 `output/` 下的 Markdown（個人資料，不進版控）。計畫與決策見 [PLAN.md §15](PLAN.md#15-賽前計畫閱讀入口n-502026-12-14-提出12-15-學員確認)。
   - [x] ① 後端：`--race-plan-dir`／`create_app(race_plan_dir=)`（預設資料庫同資料夾）、`race_names.find_race_plans()` 以 H1 對應賽事名稱、`races` 各場加 `has_plan`，另加 `past_with_plan`（已結束且有計畫）
-  - [x] ② 後端：`GET /api/race-plan?name=`，`markdown-it-py`（`html=False`、table、strikethrough）轉 HTML；`pyproject.toml` 明確宣告 `markdown-it-py`
+  - [x] ② 後端：`GET /api/race-plan?name=`，`markdown-it-py`（`html=False`、table、strikethrough）轉 HTML；`pyproject.toml` 明確宣告 `markdown-it-py`；第一個 `##` 之前的檔案說明前言不輸出（2026-12-15 學員：系統資訊不進 Dashboard）
   - [x] ③ 前端：卡片標籤列右側入口圖示、全部賽事清單整列可點、「已結束（有賽前計畫）」分組、大視窗依 `##` 章節收合（只展開第一段「總結」）、章節標題依關鍵字加單色 icon、表格橫向捲動（短儲存格不換行）
   - [x] ④ 測試：合成範例計畫；對應規則、`has_plan`、端點 200／404、原始 HTML 跳脫（`test_race_names`、`test_routes_race_plan`、`test_build_dashboard_offline.TestRacePlan`）；全部測試只有既有的 `test_vdot_engine` 失敗
   - [x] ⑤ 瀏覽器驗收：桌機與 390px 寬（2026-12-15）：卡片入口（窄欄 36px 圓鈕、標籤不換行）、清單列滑鼠／鍵盤可點、只展開「總結」、章節 icon、寬表橫向捲動、Esc 關閉並還焦點；「已結束」分組以合成資料確認（實際賽程目前沒有過期場次）
