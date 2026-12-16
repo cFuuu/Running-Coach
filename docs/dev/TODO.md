@@ -49,7 +49,7 @@
 | 🟡 | [N-48 雙來源同步的備援與後續](#n-48)（#37） | 兩條路互為備援、壞掉自動換路並在 CLI／MCP／Dashboard 報錯；缺口回補；key 到期提醒；HRV 區間查詢；兩階段同步，2026-12-14 已完成 | PR 待 學員 合併 |
 | 🟡 | [N-47 導入 Garmin 官方 Personal API](#n-47)（#36） | 官方優先、非官方補缺；分圈與逐點改走官方 FIT；歷史分圈改不含暫停，2026-12-13 已完成 | 剩 key 到期提醒，已併入 N-48 |
 | 🟡 | [N-46 同步加速](#n-46) | 每日數據與活動分開回推起點、請求間隔可設定，2026-12-12 已完成 | 剩 學員 試用 0.5 秒一週 |
-| 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 學員 確認 | 佈版方式待定（⓪）；主機安裝與 Cloudflare 試跑由 學員 執行 |
+| 🟡 | [N-45 部署到 minipc AP server](#n-45) | Linux＋Docker＋Cloudflare Tunnel；後端改動（WAL、AI 分析走 API、離線檔下載、同步排程）先寫細部計畫給 學員 確認 | 主機已裝好、Tailscale 可連（2026-12-17）；下一步：⓪ 三項待答 → 唯讀檢查 ① → ② Tunnel 試跑 |
 | 🟡 | [N-39 conda → uv 環境遷移](#n-39)（#35） | 維持 Python 3.12，只換環境管理工具；升 3.13.18 另開一輪 | 步驟 1–8 已完成；剩合併後清理與升 3.13 |
 | ⚪ | [N-32 更早歷史的逐點資料](#n-32) | 2025-10-24 前的活動補逐點／座標（API 每場約 3 秒，或用匯出包） | 需 token，地端 |
 | ⚪ | [1B-6 Strava 備援層](#1b-6) | token 過期 vs 結構性失效的判斷；Strava OAuth | 低優先 |
@@ -70,7 +70,7 @@
 | 項目 | 內容 |
 |---|---|
 | [iPhone 真機驗收](#n-30) | N-30 ④ 開啟 iCloud 雲碟並改捷徑、⑤ 真機開離線檔；[N-40](#n-40) 首頁切換日期、[N-41](#n-41) VDOT 對照表大視窗（底部滑出、安全區）；一併驗 N-32 地圖、N-37「分享…」存相簿、[手機實機測試](#mobile-test) |
-| [N-45 部署](#n-45) | minipc 裝機、網域轉 Cloudflare、用不機密專案試跑 Tunnel／Access、容器內 `garmin_auth login`、iPhone「更新」自動化、Anthropic 花費上限 |
+| [N-45 部署](#n-45) | 回答 ⓪ 三項、用不機密專案試跑 Tunnel／Access、容器內 `garmin_auth login`、iPhone「更新」自動化、Anthropic 花費上限 |
 | [N-31 GitHub 殘留清理](#n-31) | 關閉／重開 PR #22 並聯絡 Support 清快取；另一台電腦重新 clone；全域 email 改 noreply |
 | [N-38 資安確認](#n-38) | 瀏覽器能否被公開網頁存取 127.0.0.1；`settings.local.json` 的 sync allow 規則去留；用主機名稱連線時設 `RC_ALLOWED_HOSTS` |
 | [N-32 路線目視比對](#n-32) | 與 Garmin Connect 網頁逐場比對路線形狀 |
@@ -1525,15 +1525,21 @@
   - 歷史日期的 `*_latest_*` 欄位為空，只有之後同步到的日子才有值（卡片只顯示最新一天，不影響）；要回填舊資料需重抓，暫不做。
 
 - <a id="n-45"></a>**🟡 N-45 部署到 minipc AP server（2026-12-04 學員 提出並定案，尚未實作）**：x86 minipc 改裝 Linux 當常駐 server，以 Docker 執行；開發機只寫程式，佈版後丟到 server；經 Cloudflare 網域從網際網路連線。決策、架構、備份與踩雷清單見 [PLAN.md §11](PLAN.md#11-部署到-minipc-ap-server2026-12-04-定案尚未實作)。標 **學員** 的項目要 學員 親自執行。
+  - **目前進度（2026-12-17）**：minipc 已裝好 Linux，開發機可經 Tailscale 連上；學員 表示「也有外網可走」（方式待確認，見 ⓪）。網域已轉到 Cloudflare。另外，過渡用的**靜態快照**已上線：`scripts/export_offline.cmd --deploy` 把離線 HTML 部署到 Worker `rc-dash`，前面有 Cloudflare Access（commit `dd241cc`、`1aab127`）。
+  - **目標與限制**：學員 要的是「每天自動更新」加上「網頁上按同步就更新」。靜態 Worker 只是一份 HTML，沒有 Python、Garmin token、DB，離線快照本來就會隱藏同步鈕（`shell/sync.js` 的 `isOfflineSnapshot()`），所以要能按同步，只能走本項的常駐後端＋Tunnel。不另做 Windows 工作排程器的過渡方案；靜態 Worker 留作 minipc 關機時的備援。
+  - **接續順序**：⓪ 三項待答 → 用 SSH 唯讀檢查 ①、勾掉已完成的細項 → ② Tunnel 試跑 → ③ 寫細部計畫給 學員 確認後實作 → ④ 容器化 → ⑤ 搬遷 → ⑥ 收尾。
   - ⓪ 待決定
-    - [ ] 佈版方式：開發機 build 推 GHCR private image，或 server 上 `git pull` 後 build（PLAN §11.2）。
-  - ① 主機（**學員**，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 1 節操作）
+    - [ ] 佈版方式：開發機 build 推 GHCR private image，或 server 上 `git pull` 後 build（PLAN §11.2）。Claude 建議 `git pull` 後 build：單人單機夠用，不用多管一個 GitHub token。
+    - [ ] 「外網可走」是哪種方式：若是 Cloudflare Tunnel＋Access，符合設計；若是路由器 port forwarding 或把 SSH／app port 開到公網，與設計衝突（SSH 只開 `tailscale0`、對外只走 Tunnel），應先關掉。
+    - [ ] Claude 從開發機連 minipc 的方式：minipc 用 Tailscale SSH，以開發機的 Windows 使用者名稱登入會被 tailnet policy 擋下。需要 學員 提供 Linux 使用者名稱，或在 tailnet policy 放行（2026-12-17 嘗試時被擋，尚未唯讀檢查過）。
+  - ① 主機（**學員**，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 1 節操作；2026-12-17 學員 表示已裝好，細項待 Claude 唯讀檢查後勾選：OS 版本、時區與 NTP、Docker 與開機自啟、ufw、unattended-upgrades、斷電自動開機）
     - [ ] 安裝 Ubuntu Server LTS（不做 LUKS）；BIOS 設斷電復電自動開機、關休眠；路由器 DHCP 保留固定 IP。
     - [ ] SSH 金鑰登入、關閉密碼與 root 登入（先另開視窗確認金鑰可用）；`ufw` 預設拒絕連入，SSH 只開 `tailscale0`。
     - [ ] 安裝 Tailscale、Docker 官方 apt 套件（不用 snap）；`systemctl enable docker`。
     - [ ] `unattended-upgrades`＋`needrestart`；確認 NTP 同步。
   - ② Cloudflare 試跑（**學員**，用不機密的其他專案，照 [SERVER_SETUP.md](SERVER_SETUP.md) 第 2、3 節）
-    - [ ] 網域 nameserver 轉到 Cloudflare。
+    - [x] 網域 nameserver 轉到 Cloudflare（2026-12-17 學員 表示已完成）。
+    - [ ] 靜態 Worker `rc-dash` 若綁了自訂網域：確認 Access application 也涵蓋該 hostname（workers.dev 上的 Access 不一定會套到自訂網域）；`export_offline.cmd` 部署後只檢查 `*.workers.dev`，要改成連自訂網域一起檢查，或關掉 workers.dev 路由。這是目前唯一可能讓健康資料變成公開的地方，優先處理。
     - [ ] `cloudflared` 容器＋Tunnel；Access 套用可共用的 policy `owners`；Tunnel token 存密碼管理器。
     - [ ] 手機 4G 未登入實測：首頁與 API 路徑都被導到登入頁。
     - [ ] 實測 SSE 串流會不會被緩衝、長請求會不會 524。
