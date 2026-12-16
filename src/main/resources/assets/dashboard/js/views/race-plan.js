@@ -7,6 +7,10 @@
  *
  * 版面：依 `##` 章節分段成可收合區塊，預設只展開第一段（「總結」）；章節標題依關鍵字
  * 加單色線條圖示；表格外包橫向捲動容器，短儲存格不換行。
+ *
+ * 清單分頁（N-50 ⑧，PLAN §15.9）：回應帶 checklist 時，視窗頂部切換「計畫｜清單」。
+ * 清單檔的 `- [ ]`／`- [x]` 在這裡換成勾選框，勾選狀態只存在這台裝置的瀏覽器
+ * （localStorage，存不了時只在這次開啟有效），不寫回 Markdown 檔。
  */
 
 import { api } from '../core/api.js';
@@ -49,6 +53,11 @@ var DEFAULT_SECTION_ICON = 'doc';
 // 短儲存格（時刻、距離、「約 43 分」）不換行的字數上限，避免手機上被擠成直排
 var NOWRAP_CELL_MAX_CHARS = 8;
 
+// 清單勾選狀態：{賽事名稱: {"章節|項目": true/false}}。存不進 localStorage 時退回這份記憶體備份
+var CHECKLIST_STORAGE_KEY = 'rc-race-checklist';
+var checklistMemory = {};
+var TASK_MARK = /^\[([ xX])\]\s+/;
+
 export function racePlanIcon(kind, size, className) {
   var span = h('span', className);
   span.innerHTML = '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" '
@@ -83,17 +92,54 @@ export function openRacePlan(race, returnFocus) {
       if (!modal.isOpen()) return;
       var title = modal.dialog.querySelector('.modal-title');
       if (title && data.title) title.textContent = data.title;
-      render(modal.body, data);
+      render(modal.body, data, race.name);
     })
     .catch(function (err) {
       if (modal.isOpen()) showError(modal.body, err.message);
     });
 }
 
-function render(body, data) {
+function render(body, data, raceName) {
   body.textContent = '';
+  if (!data.checklist) {
+    renderDoc(body, data, '計畫');
+    return;
+  }
+  var tabs = h('div', 'slog-tabs rp-tabs');
+  tabs.setAttribute('role', 'tablist');
+  var panels = [];
+  [['計畫', data, null], ['清單', data.checklist, raceName]].forEach(function (t, i) {
+    var panel = h('div', 'rp-tab-panel');
+    panel.setAttribute('role', 'tabpanel');
+    panel.hidden = i !== 0;
+    renderDoc(panel, t[1], t[0], t[2]);
+    var btn = h('button', 'slog-tab' + (i === 0 ? ' is-active' : ''), t[0]);
+    btn.type = 'button';
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+    btn.addEventListener('click', function () {
+      Array.prototype.forEach.call(tabs.children, function (b, j) {
+        var on = j === i;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        panels[j].hidden = !on;
+      });
+    });
+    tabs.appendChild(btn);
+    panels.push(panel);
+  });
+  body.appendChild(tabs);
+  panels.forEach(function (p) { body.appendChild(p); });
+}
+
+/**
+ * 畫一份文件（計畫或清單）。
+ * @param {string} label 「計畫」或「清單」，用在更新時間那一行
+ * @param {string|null} [checklistOf] 有值＝清單模式：該賽事名稱，勾選狀態依此分開存
+ */
+function renderDoc(body, data, label, checklistOf) {
   if (data.updated_at) {
-    body.appendChild(h('p', 'rp-updated', '計畫更新於 ' + displayDate(data.updated_at.slice(0, 10))
+    body.appendChild(h('p', 'rp-updated', label + '更新於 ' + displayDate(data.updated_at.slice(0, 10))
       + ' ' + data.updated_at.slice(11, 16)));
   }
   // 後端已跳脫原始 HTML，這裡只負責排版
@@ -125,9 +171,92 @@ function render(body, data) {
     var content = h('div', 'rp-section-body');
     sec.nodes.forEach(function (n) { content.appendChild(n); });
     box.appendChild(content);
+    if (checklistOf) {
+      // 清單：還沒勾完的章節全部展開，勾完的收起來
+      var progress = makeChecklist(content, checklistOf, sec.title);
+      if (progress) {
+        head.insertBefore(progress.node, null);
+        box.open = !progress.done();
+        progress.onChange(function () { if (progress.done()) box.open = false; });
+      }
+    }
     body.appendChild(box);
   });
-  if (!sections.length && !intro.textContent.trim()) body.appendChild(h('p', 'rp-updated', '計畫內容是空的'));
+  if (!sections.length && !intro.textContent.trim()) body.appendChild(h('p', 'rp-updated', label + '內容是空的'));
+}
+
+/**
+ * 把章節內 `[ ] 項目`／`[x] 項目` 開頭的清單列換成勾選框。
+ * 回傳 {node: 進度文字（放章節標題列）, done(), onChange(fn)}；章節裡沒有勾選項目回傳 null。
+ */
+function makeChecklist(content, raceName, sectionTitle) {
+  var items = [];
+  var listeners = [];
+  var saved = loadChecklist(raceName);
+  Array.prototype.forEach.call(content.querySelectorAll('li'), function (li) {
+    var first = li.firstChild;
+    // markdown-it 對緊密清單直接放文字；鬆散清單會包一層 <p>
+    if (first && first.nodeType === 1 && first.tagName === 'P') first = first.firstChild;
+    if (!first || first.nodeType !== 3) return;
+    var m = TASK_MARK.exec(first.nodeValue);
+    if (!m) return;
+    first.nodeValue = first.nodeValue.slice(m[0].length);
+    var key = sectionTitle + '|' + li.textContent.trim();
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.className = 'rp-check-box';
+    box.checked = Object.prototype.hasOwnProperty.call(saved, key) ? saved[key] : m[1] !== ' ';
+    var label = h('label', 'rp-check');
+    label.appendChild(box);
+    var text = h('span', 'rp-check-text');
+    while (li.firstChild) text.appendChild(li.firstChild);
+    label.appendChild(text);
+    li.appendChild(label);
+    li.classList.add('rp-check-item');
+    li.classList.toggle('is-done', box.checked);
+    box.addEventListener('change', function () {
+      li.classList.toggle('is-done', box.checked);
+      saveChecklistItem(raceName, key, box.checked);
+      refresh();
+      listeners.forEach(function (fn) { fn(); });
+    });
+    var list = li.parentNode;
+    if (list) list.classList.add('rp-check-list');
+    items.push(box);
+  });
+  if (!items.length) return null;
+  var node = h('span', 'rp-check-progress');
+  function doneCount() { return items.filter(function (b) { return b.checked; }).length; }
+  function refresh() {
+    node.textContent = doneCount() + '/' + items.length;
+    node.classList.toggle('is-complete', doneCount() === items.length);
+  }
+  refresh();
+  return {
+    node: node,
+    done: function () { return doneCount() === items.length; },
+    onChange: function (fn) { listeners.push(fn); }
+  };
+}
+
+function loadChecklist(raceName) {
+  try {
+    var all = JSON.parse(localStorage.getItem(CHECKLIST_STORAGE_KEY) || '{}');
+    var mine = all && typeof all === 'object' ? all[raceName] : null;
+    if (mine && typeof mine === 'object') return mine;
+  } catch (e) { /* 讀不到或內容壞掉就當作沒勾過 */ }
+  return checklistMemory[raceName] || {};
+}
+
+function saveChecklistItem(raceName, key, checked) {
+  checklistMemory[raceName] = checklistMemory[raceName] || {};
+  checklistMemory[raceName][key] = checked;
+  try {
+    var all = JSON.parse(localStorage.getItem(CHECKLIST_STORAGE_KEY) || '{}');
+    if (!all || typeof all !== 'object') all = {};
+    all[raceName] = Object.assign(all[raceName] || {}, checklistMemory[raceName]);
+    localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(all));
+  } catch (e) { /* 存不了（手機以檔案開離線快照、私密瀏覽）就只在這次開啟有效 */ }
 }
 
 /** 每張表外包一層可左右捲動的容器；短儲存格標記為不換行。 */

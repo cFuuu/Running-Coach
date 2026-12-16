@@ -239,6 +239,8 @@ def race_countdown(
 # ---------------------------------------------------------------------------
 
 RACE_PLAN_GLOB = "race_plan_*.md"
+# 賽前準備清單（N-50 ⑧，PLAN §15.9）：與計畫檔同資料夾、同一套 H1 對應規則
+RACE_CHECKLIST_GLOB = "race_checklist_*.md"
 
 
 def schedule_race_names(schedule: dict[str, Any] | None) -> list[str]:
@@ -261,16 +263,19 @@ def _plan_title(path: Path) -> str | None:
     return None
 
 
-def find_race_plans(plan_dir: Path | str | None, names: Iterable[str]) -> dict[str, Path]:
+def find_race_plans(
+    plan_dir: Path | str | None, names: Iterable[str], pattern: str = RACE_PLAN_GLOB
+) -> dict[str, Path]:
     """回傳 {賽事名稱: 計畫檔路徑}：計畫檔 H1 包含該名稱即對應，一場對到多檔取修改時間最新的。
 
+    `pattern` 換成 RACE_CHECKLIST_GLOB 即用同一套規則找賽前準備清單。
     資料夾不存在、讀檔失敗、沒有 H1 一律當作沒有計畫，不報錯（不影響首頁其他內容）。
     """
     wanted = [n for n in dict.fromkeys(names) if n]
     if plan_dir is None or not wanted:
         return {}
     try:
-        files = sorted(Path(plan_dir).glob(RACE_PLAN_GLOB))
+        files = sorted(Path(plan_dir).glob(pattern))
     except OSError:
         return {}
     found: dict[str, tuple[float, Path]] = {}

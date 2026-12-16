@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from src.main.python.services.race_names import (
+    RACE_CHECKLIST_GLOB,
     find_race_plans,
     is_personal_test,
     load_easy_pace_range,
@@ -304,6 +305,13 @@ class FindRacePlansTest(unittest.TestCase):
     def test_other_file_names_are_ignored(self):
         _write(self.dir / "notes.md", "# 範例賽\n")
         self.assertEqual(find_race_plans(self.dir, ["範例賽"]), {})
+
+    def test_checklist_pattern_uses_same_rule_and_keeps_files_apart(self):
+        plan = _write(self.dir / "race_plan_a.md", "# 範例賽 賽前計畫\n")
+        checklist = _write(self.dir / "race_checklist_a.md", "# Race Prep Checklist — 範例賽\n")
+        self.assertEqual(find_race_plans(self.dir, ["範例賽"]), {"範例賽": plan})
+        self.assertEqual(find_race_plans(self.dir, ["範例賽"], RACE_CHECKLIST_GLOB),
+                         {"範例賽": checklist})
 
     def test_missing_dir_or_none_returns_empty(self):
         self.assertEqual(find_race_plans(self.dir / "nope", ["範例賽"]), {})

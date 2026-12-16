@@ -212,9 +212,11 @@ def read_race_plan(
     profile_path: Path | None = Depends(get_profile_path),
     race_plan_dir: Path | None = Depends(get_race_plan_dir),
 ) -> dict:
-    """賽前計畫全文（N-50）：{title, html, updated_at}，html 已由 Markdown 轉出（原始 HTML 跳脫）。
+    """賽前計畫全文（N-50）：{title, html, updated_at, checklist}，html 已由 Markdown 轉出（原始 HTML 跳脫）。
 
     只接受學員檔裡有的賽事名稱，對不到計畫檔或讀檔失敗一律 404。
+    checklist 是同一場的賽前準備清單（`race_checklist_*.md`，格式同計畫），沒有或讀檔失敗為 None，
+    不影響計畫本身（N-50 ⑧）。
     """
     schedule = race_names.load_race_schedule(profile_path)
     path = None
@@ -223,9 +225,18 @@ def read_race_plan(
     if path is None:
         raise HTTPException(status_code=404, detail="找不到這場賽事的賽前計畫")
     try:
-        return race_names.render_race_plan(path)
+        plan = race_names.render_race_plan(path)
     except (OSError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=404, detail="賽前計畫讀取失敗") from exc
+    plan["checklist"] = None
+    checklist_path = race_names.find_race_plans(
+        race_plan_dir, [name], race_names.RACE_CHECKLIST_GLOB).get(name)
+    if checklist_path is not None:
+        try:
+            plan["checklist"] = race_names.render_race_plan(checklist_path)
+        except (OSError, UnicodeDecodeError):
+            pass  # 清單讀不到就只顯示計畫
+    return plan
 
 
 @router.get("/calendar")

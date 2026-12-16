@@ -10732,6 +10732,60 @@ html.modal-open body {
   white-space: nowrap;
 }
 
+/* 清單分頁（N-50 ⑧）：分頁列沿用 .slog-tabs；勾選列整列可點，勾完淡化 */
+.rp-tabs {
+  margin-top: 0;
+}
+
+.rp-section-body ul.rp-check-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.rp-check-item + .rp-check-item {
+  margin-top: 2px;
+}
+
+.rp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.rp-check-box {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.rp-check-item.is-done .rp-check-text {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.rp-check-progress {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-check-progress.is-complete {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* 有進度文字時，展開指示緊貼在它右邊 */
+.rp-section-head:has(.rp-check-progress)::after {
+  margin-left: 4px;
+}
+
 /* ⓘ 小視窗最底下的「查看 … →」：開大視窗的入口 */
 .tip-more-link {
   display: block;

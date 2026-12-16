@@ -48,6 +48,17 @@ _PLAN = """# 範例目標馬拉松 賽前計畫
 """
 
 
+_CHECKLIST = """# Race Prep Checklist — 範例目標馬拉松
+
+> 檔案說明前言，不輸出
+
+## 必帶裝備
+
+- [ ] 跑鞋
+- [x] 手錶
+"""
+
+
 class RacePlanRouteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -60,6 +71,7 @@ class RacePlanRouteTest(unittest.TestCase):
         plans.mkdir()
         (plans / "race_plan_target.md").write_text(_PLAN, encoding="utf-8")
         (plans / "race_plan_spring.md").write_text("# 範例春季賽 計畫\n\n## 總結\n", encoding="utf-8")
+        (plans / "race_checklist_target.md").write_text(_CHECKLIST, encoding="utf-8")
         assets = tmp / "assets"
         assets.mkdir()
         app = create_app(
@@ -90,6 +102,29 @@ class RacePlanRouteTest(unittest.TestCase):
         self.assertIn("<table>", body["html"])
         self.assertIn("&lt;b&gt;", body["html"])
         self.assertNotIn("<b>", body["html"])
+
+    def test_plan_endpoint_includes_matching_checklist(self):
+        checklist = self.client.get("/api/race-plan", params={"name": "範例目標馬拉松"}).json()["checklist"]
+        self.assertEqual(checklist["title"], "Race Prep Checklist — 範例目標馬拉松")
+        self.assertIn("<h2>必帶裝備</h2>", checklist["html"])
+        self.assertIn("[ ] 跑鞋", checklist["html"])  # 勾選框由前端轉換，後端維持文字
+        self.assertNotIn("前言", checklist["html"])
+        self.assertIn("updated_at", checklist)
+
+    def test_plan_without_checklist_has_null_checklist(self):
+        body = self.client.get("/api/race-plan", params={"name": "範例春季賽"}).json()
+        self.assertIsNone(body["checklist"])
+
+    def test_checklist_alone_does_not_create_a_plan(self):
+        # 只有清單、沒有計畫檔的賽事仍是 404，首頁也不顯示入口
+        (Path(self._tmp.name) / "plans" / "race_checklist_warmup.md").write_text(
+            "# Race Prep Checklist — 範例暖身賽\n\n## 裝備\n", encoding="utf-8")
+        try:
+            self.assertEqual(self.client.get("/api/race-plan", params={"name": "範例暖身賽"}).status_code, 404)
+            races = self.client.get("/api/today").json()["races"]
+            self.assertFalse({r["name"]: r["has_plan"] for r in races["all"]}["範例暖身賽"])
+        finally:
+            (Path(self._tmp.name) / "plans" / "race_checklist_warmup.md").unlink()
 
     def test_race_without_plan_is_404(self):
         self.assertEqual(self.client.get("/api/race-plan", params={"name": "範例暖身賽"}).status_code, 404)
