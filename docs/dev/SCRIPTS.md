@@ -44,8 +44,9 @@
 | `scripts\export_offline D:\某資料夾` | 匯出到指定資料夾 |
 | `scripts\export_offline D:\某資料夾 --detail-months 12` | 指定資料夾＋12 個月 |
 | `scripts\export_offline --detail-months 12 --keep-long-km 30` | 改長跑門檻 |
+| `scripts\export_offline --deploy` | 匯出後一併部署到 Cloudflare Worker（見下） |
 
-**參數規則**：第一個參數不是以 `-` 開頭，就當成目的資料夾；其餘參數原樣轉給匯出腳本。
+**參數規則**：第一個參數不是以 `-` 開頭，就當成目的資料夾；`--deploy` 由 cmd 自己處理；其餘參數原樣轉給匯出腳本。
 
 **預設資料夾**：`%USERPROFILE%\iCloudDrive\HTML-decode`，不存在會自動建立。
 
@@ -54,6 +55,14 @@
 - 目的資料夾與專案的 `output\offline\` 各有一份，只有 html，沒有 txt。
 - 同一天重跑會覆蓋；不同天的舊檔不會自動清掉。
 - iPhone 捷徑「取得檔案」的路徑是寫死檔名，日期每天不同，所以需要改路徑，或改成選資料夾後取最新一個。
+
+### 部署到 Cloudflare（`--deploy`）
+
+- 匯出完成後，把 `output\offline\` 裡最新的 `dashboard_offline_*.html` 複製成 `RC_CF_PUBLISH_DIR\index.html`，再在該資料夾執行 `cf deploy .`。
+- 發布資料夾須先以 `cf init .` 設定好，並已用 Cloudflare Access 限定 email（內容含健康資料，不可公開）；沒有 `cloudflare.config.ts` 時直接報錯、不匯出。
+- `cf` CLI 須已登入（`cf auth login` 由使用者自己執行）。
+- 不要和 `--out` 一起用：部署步驟只看 `output\offline\`。
+- `publish/` 已列入 `.gitignore`；換電腦時要重新 `cf init`。
 
 ### 單場明細的保留規則（`--detail-months`）
 
@@ -70,6 +79,7 @@
 | `RC_PYTHON` | `<專案根目錄>\.venv\Scripts\python.exe` | uv 環境（`.venv`）的直譯器；不存在時先在專案根目錄跑 `uv sync` |
 | `RC_DB_PATH` | `output\running_coach.db` | 來源資料庫（只讀） |
 | `RC_OFFLINE_EXPORT_DIR` | `%USERPROFILE%\iCloudDrive\HTML-decode` | 預設目的資料夾 |
+| `RC_CF_PUBLISH_DIR` | `publish\rc-dash` | `--deploy` 用的 Cloudflare 發布資料夾 |
 
 ### 直接呼叫 Python
 
