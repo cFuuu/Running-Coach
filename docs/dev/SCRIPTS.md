@@ -61,6 +61,8 @@
 - 匯出完成後，把 `output\offline\` 裡最新的 `dashboard_offline_*.html` 複製成 `RC_CF_PUBLISH_DIR\index.html`，再在該資料夾執行 `cf deploy .`。
 - 發布資料夾須先以 `cf init .` 設定好，並已用 Cloudflare Access 限定 email（內容含健康資料，不可公開）；沒有 `cloudflare.config.ts` 時直接報錯、不匯出。
 - `cf` CLI 須已登入（`cf auth login` 由使用者自己執行）。
+- 須先設定系統環境變數 `CF_WORKERS_SUBDOMAIN`（帳號層級、所有專案共用，**不放 `.env`**）：`setx CF_WORKERS_SUBDOMAIN <子網域>`，設完開新的終端機。沒設時直接報錯、不匯出。
+- 部署後會以未登入狀態開 `https://<Worker 名稱>.<子網域>.workers.dev/`，沒有被導到 Cloudflare Access 登入頁就報錯（代表頁面可能已公開，要立刻重新開啟 Access）。
 - 不要和 `--out` 一起用：部署步驟只看 `output\offline\`。
 - `publish/` 已列入 `.gitignore`；換電腦時要重新 `cf init`。
 
@@ -80,6 +82,8 @@
 | `RC_DB_PATH` | `output\running_coach.db` | 來源資料庫（只讀） |
 | `RC_OFFLINE_EXPORT_DIR` | `%USERPROFILE%\iCloudDrive\HTML-decode` | 預設目的資料夾 |
 | `RC_CF_PUBLISH_DIR` | `publish\rc-dash` | `--deploy` 用的 Cloudflare 發布資料夾 |
+| `RC_CF_WORKER_NAME` | 發布資料夾名稱 | 部署後 Access 檢查用的 Worker 名稱 |
+| `CF_WORKERS_SUBDOMAIN` | （無，必填） | `--deploy` 用的 workers.dev 子網域；系統環境變數，不放 `.env` |
 
 ### 直接呼叫 Python
 

@@ -16,6 +16,12 @@ rem --deploy copies the newest output\offline\dashboard_offline_*.html to
 rem RC_CF_PUBLISH_DIR\index.html and runs "cf deploy ." there. The folder must
 rem already be set up with "cf init ." and protected by Cloudflare Access
 rem (see the publish-html-cloudflare steps). Do not combine with --out.
+rem After deploying it opens https://<worker>.<subdomain>.workers.dev/ without
+rem signing in and fails unless it is redirected to the Cloudflare Access login.
+rem
+rem Required for --deploy (account-level, shared by all projects; not in .env):
+rem     CF_WORKERS_SUBDOMAIN  workers.dev subdomain of the Cloudflare account
+rem                           (set once with: setx CF_WORKERS_SUBDOMAIN <subdomain>)
 rem
 rem Overridable env vars:
 rem     RC_PYTHON             python.exe of the uv venv (create it with: uv sync)
@@ -25,6 +31,8 @@ rem     RC_OFFLINE_EXPORT_DIR default destination folder
 rem                           (default %USERPROFILE%\iCloudDrive\HTML-decode)
 rem     RC_CF_PUBLISH_DIR     Cloudflare publish folder for --deploy
 rem                           (default publish\rc-dash)
+rem     RC_CF_WORKER_NAME     Worker name used for the Access check
+rem                           (default the publish folder name)
 
 setlocal
 cd /d "%~dp0.."
@@ -66,6 +74,15 @@ if defined DEPLOY if not exist "%RC_CF_PUBLISH_DIR%\cloudflare.config.ts" (
     echo         Run "cf init ." in it first, or set RC_CF_PUBLISH_DIR.
     exit /b 1
 )
+if defined DEPLOY if not defined CF_WORKERS_SUBDOMAIN (
+    echo [error] CF_WORKERS_SUBDOMAIN is not set.
+    echo         Run: setx CF_WORKERS_SUBDOMAIN ^<subdomain^>
+    echo         then open a new terminal and run this again.
+    exit /b 1
+)
+if defined DEPLOY if not defined RC_CF_WORKER_NAME (
+    for %%I in ("%RC_CF_PUBLISH_DIR%") do set "RC_CF_WORKER_NAME=%%~nxI"
+)
 if not exist "%DEST%" mkdir "%DEST%"
 "%RC_PYTHON%" scripts\build_dashboard_offline.py --db-path "%RC_DB_PATH%" --copy-to "%DEST%" --dated%EXTRA%
 if errorlevel 1 exit /b %errorlevel%
@@ -85,4 +102,16 @@ pushd "%RC_CF_PUBLISH_DIR%"
 call cf deploy .
 set "RC_DEPLOY_ERR=%errorlevel%"
 popd
-exit /b %RC_DEPLOY_ERR%
+if not "%RC_DEPLOY_ERR%"=="0" exit /b %RC_DEPLOY_ERR%
+
+rem Without signing in, the Worker must redirect to the Access login page;
+rem otherwise the health data is public.
+set "RC_CF_URL=https://%RC_CF_WORKER_NAME%.%CF_WORKERS_SUBDOMAIN%.workers.dev/"
+curl -s -o nul -w "%%{redirect_url}" "%RC_CF_URL%" | findstr /i /c:".cloudflareaccess.com/cdn-cgi/access/login/" >nul
+if errorlevel 1 (
+    echo [error] %RC_CF_URL% is NOT behind Cloudflare Access.
+    echo         Re-enable Access on the Worker now; the page may be public.
+    exit /b 1
+)
+echo Access check OK: %RC_CF_URL% redirects to the Access login.
+exit /b 0
