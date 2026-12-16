@@ -73,3 +73,6 @@ temp/
 
 # Playwright MCP — screenshots/traces/console logs it writes by default
 .playwright-mcp/
+
+# Cloudflare 發布產物
+publish/
