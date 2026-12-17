@@ -86,8 +86,10 @@ mimetypes.add_type("text/javascript", ".js")
 DEFAULT_PROFILE_FILENAME = "athlete_profile.md"
 
 DEFAULT_HOST = "127.0.0.1"
-# 本機常有其他服務占用 8000（2026-12-14 學員 要求改用其他 port）；要換用 --port 指定
-DEFAULT_PORT = 8765
+# 本機常有其他服務占用 8 開頭的 port（2026-12-17 學員 要求避開 8xxx）；要換用 --port 指定
+DEFAULT_PORT = 7340
+# 指定的 port 被占用時，往後最多再試幾個；全滿才放棄啟動
+PORT_FALLBACK_ATTEMPTS = 20
 # 只信任本機轉送來的 X-Forwarded-For（uvicorn 預設值，但會被環境變數
 # FORWARDED_ALLOW_IPS 改掉，故寫死）。proxy_headers 刻意維持開啟：若前面擺了
 # Cloudflare Tunnel 等本機轉送程式，它帶的 X-Forwarded-For 才能讓來源判斷看到
@@ -182,6 +184,36 @@ def _local_host(host: str) -> str:
     return "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
 
 
+def _port_available(host: str, port: int) -> bool:
+    """port 沒人在聽、且本進程綁得上才算可用。
+
+    除了試綁，再對本機位址試連一次：Windows 上萬用位址與特定位址的綁定未必互斥，
+    單靠試綁可能漏判已被其他程式占用的 port。
+    """
+    try:
+        with socket.create_connection((_local_host(host), port), timeout=0.3):
+            return False  # 已有程式在聽
+    except OSError:
+        pass
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    try:
+        with socket.socket(family, socket.SOCK_STREAM) as s:
+            s.bind((host, port))
+        return True
+    except OSError:
+        return False
+
+
+def _pick_port(host: str, preferred: int, attempts: int = PORT_FALLBACK_ATTEMPTS) -> int:
+    """從 preferred 開始往後找第一個可用的 port；全部被占用就結束程式並說明。"""
+    for port in range(preferred, min(preferred + attempts, 65536)):
+        if _port_available(host, port):
+            return port
+    raise SystemExit(
+        f"port {preferred}–{preferred + attempts - 1} 都被占用，無法啟動；請用 --port 指定其他 port"
+    )
+
+
 def _open_browser_when_ready(url: str, host: str, port: int) -> None:
     """背景輪詢 port，等 uvicorn 真的在聽了才開瀏覽器，避免開到連線失敗頁。"""
     deadline = time.monotonic() + BROWSER_WAIT_TIMEOUT_SEC
@@ -239,6 +271,11 @@ def main() -> None:
         )
 
     import uvicorn
+
+    port = _pick_port(args.host, args.port)
+    if port != args.port:
+        print(f"[warn] port {args.port} 已被占用，改用 {port}（手機書籤的網址要跟著改）")
+    args.port = port
 
     local_host = _local_host(args.host)
     url = f"http://{local_host}:{args.port}/"

@@ -11,7 +11,7 @@
 
 | 指令 | 說明 |
 |---|---|
-| `scripts\dashboard` | 啟動 API，區網可連（手機可開），port 8765，就緒後自動開瀏覽器 |
+| `scripts\dashboard` | 啟動 API，區網可連（手機可開），port 7340，就緒後自動開瀏覽器 |
 | `scripts\dashboard --host 127.0.0.1 --no-browser` | 只限本機、不開瀏覽器 |
 | `scripts\dashboard --port 8790` | 換 port |
 

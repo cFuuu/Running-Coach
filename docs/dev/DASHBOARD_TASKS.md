@@ -375,7 +375,7 @@ steps                    INTEGER  -- 全天步數，來源 UDSFile，涵蓋近 6
 ### 其他要求
 - **`athlete_id` 從單一入口取得**（如 `resolve_default_athlete_id(conn)`），不散落各處——上雲後改成從登入 session 取時只需改一處
 - **SQL 只用標準語法**，不用 SQLite 專有寫法
-- `app.py` CLI：`--db-path`（必填）、`--host`（預設 `127.0.0.1`）、`--port`（預設 `8765`，2026-12-14 由 8000 改）
+- `app.py` CLI：`--db-path`（必填）、`--host`（預設 `127.0.0.1`）、`--port`（預設 `7340`，2026-12-14 由 8000 改 8765、2026-12-17 改 7340 避開 8xxx；被占用時自動往後找空 port，最多試 20 個）
 - `app.py` docstring 要寫明：**綁 0.0.0.0 時同區網任何裝置都能存取這些個人健康資料且無身分驗證，絕不可對外網開放**——刻意取捨，非疏漏
 - 靜態檔掛載到 `/`，指向 `src/main/resources/assets/dashboard/`
 

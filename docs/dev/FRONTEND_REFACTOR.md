@@ -104,6 +104,6 @@
 
 ## 驗證工具
 
-- 截圖腳本放 scratchpad（不進版控），以 Playwright 截 `http://127.0.0.1:8765/#/<view>`
+- 截圖腳本放 scratchpad（不進版控），以 Playwright 截 `http://127.0.0.1:7340/#/<view>`
 - 改動前基準截圖：階段 1 開始前已截（7 頁 × 桌機／手機 × 日夜）
 - 單元測試：`"$RC" -m unittest discover -s src/test/unit -p "test_*.py"`

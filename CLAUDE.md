@@ -108,7 +108,7 @@ RC=".venv/Scripts/python.exe"
 # 啟動 Dashboard API（區網存取，無身分驗證，勿對外網開放；就緒後自動開瀏覽器）
 scripts/dashboard.cmd                  # 捷徑：同下行，額外參數原樣轉傳
 scripts/dashboard_sync.cmd             # 啟動 Dashboard 並在背景同步 Garmin（--yes）
-"$RC" -m src.main.python.api.app --db-path output/running_coach.db --host 0.0.0.0 --port 8765
+"$RC" -m src.main.python.api.app --db-path output/running_coach.db --host 0.0.0.0 --port 7340
 
 # Garmin 一次性認證（token 失效時請使用者親自執行；需互動輸入帳密，Claude 不代跑 login）
 "$RC" -m src.main.python.services.garmin_auth status

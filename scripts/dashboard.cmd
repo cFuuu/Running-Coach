@@ -4,7 +4,7 @@ rem Keep this file ASCII-only: cmd.exe parses it in the console codepage (cp950)
 rem and UTF-8 Chinese breaks line parsing.
 rem
 rem Usage (from the project root):
-rem     scripts\dashboard                   LAN-reachable (phone), port 8765
+rem     scripts\dashboard                   LAN-reachable (phone), port 7340
 rem     scripts\dashboard --host 127.0.0.1 --no-browser
 rem Extra args are passed through to api.app; a later --host/--port wins.
 rem
