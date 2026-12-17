@@ -10671,6 +10671,20 @@ html.modal-open body {
   font-size: var(--fs-sm);
 }
 
+/* 小節標題（N-50 ⑨）：左側淡色細條，與內文拉開層次；捲到這裡時讓出固定的章節標題列 */
+.rp-section-body h3 {
+  padding-left: 8px;
+  border-left: 3px solid var(--accent-border);
+  scroll-margin-top: 48px;
+}
+
+/* 展開中的章節捲動時，標題列固定在視窗頂端（top 抵銷 .modal-body 內距，sticky 從內距內緣起算） */
+.rp-section[open] > summary.rp-section-head {
+  position: sticky;
+  top: calc(-1 * var(--modal-pad));
+  z-index: 2;
+}
+
 .rp-section-body ul,
 .rp-section-body ol {
   padding-left: 1.4em;
@@ -10695,6 +10709,16 @@ html.modal-open body {
   color: var(--text-muted);
 }
 
+/* 「⚠️」開頭的引言：沿用準備度「注意」的配色 */
+.rp-intro blockquote.rp-callout-warn,
+.rp-section-body blockquote.rp-callout-warn {
+  padding: 6px 10px;
+  border-left-color: var(--ready-caution-border);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: var(--ready-caution-bg);
+  color: var(--ready-caution-text);
+}
+
 .rp-section-body code {
   font-size: var(--fs-xs);
 }
@@ -10710,15 +10734,22 @@ html.modal-open body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* 用 separate＋只畫右／下框線：collapse 的框線在 sticky 欄上會跟著捲走 */
 .rp-table-wrap table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
   font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .rp-table-wrap th,
 .rp-table-wrap td {
   padding: 5px 8px;
-  border: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
   text-align: left;
   vertical-align: top;
   overflow-wrap: normal;
@@ -10728,8 +10759,157 @@ html.modal-open body {
   background: var(--surface-sunken);
 }
 
+/* 左右捲動時第一欄（區段、距離、時刻）固定不動，才對得回是哪一列 */
+.rp-table-wrap th:first-child,
+.rp-table-wrap td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 2px 0 4px -2px var(--panel-shadow);
+}
+
 .rp-table-wrap .rp-nowrap {
   white-space: nowrap;
+}
+
+/* 手機：表格依內容撐寬、長儲存格到一定寬度才換行，不把欄位擠成一字一行（例：長表頭配短數字） */
+@media (max-width: 767px) {
+  .rp-table-wrap:not(.rp-table-kv) table {
+    width: max-content;
+  }
+
+  .rp-table-wrap:not(.rp-table-kv) th,
+  .rp-table-wrap:not(.rp-table-kv) td {
+    max-width: 14em;
+  }
+}
+
+/* 兩欄表（「項目｜建議」「時刻｜做什麼」）在手機改成一列一張小卡：上面標籤、下面內容，不必左右捲 */
+@media (max-width: 767px) {
+  .rp-table-kv table,
+  .rp-table-kv tbody,
+  .rp-table-kv tr,
+  .rp-table-kv td {
+    display: block;
+  }
+
+  .rp-table-kv table {
+    border: 0;
+  }
+
+  .rp-table-kv thead {
+    display: none;
+  }
+
+  .rp-table-kv tr {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+  }
+
+  .rp-table-kv tr + tr {
+    margin-top: 6px;
+  }
+
+  .rp-table-kv td,
+  .rp-table-kv td:first-child {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    white-space: normal;
+  }
+
+  .rp-table-kv td:first-child {
+    color: var(--accent-text);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+  }
+}
+
+/* 章節目錄列（N-50 ⑨）：一排可橫向捲動的小按鈕，最後一顆是全部展開／收合 */
+.rp-toc {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.rp-toc::-webkit-scrollbar {
+  display: none;
+}
+
+.rp-toc-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rp-toc-chip:hover {
+  background: var(--surface-sunken);
+}
+
+.rp-toc-chip:focus-visible,
+.rp-quick-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.rp-toc-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.rp-toc-toggle {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* 速查分頁（N-50 ⑨）：段落固定展開、表格字放大一階 */
+.rp-quick-head {
+  cursor: default;
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.rp-quick-head::after {
+  display: none;
+}
+
+.rp-quick-more {
+  margin-left: auto;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rp-quick-more::after {
+  content: ' ›';
+}
+
+.rp-quick .rp-table-wrap table {
+  font-size: var(--fs-md);
 }
 
 /* 清單分頁（N-50 ⑧）：分頁列沿用 .slog-tabs；勾選列整列可點，勾完淡化 */

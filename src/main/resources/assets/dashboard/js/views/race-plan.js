@@ -11,6 +11,10 @@
  * 清單分頁（N-50 ⑧，PLAN §15.9）：回應帶 checklist 時，視窗頂部切換「計畫｜清單」。
  * 清單檔的 `- [ ]`／`- [x]` 在這裡換成勾選框，勾選狀態只存在這台裝置的瀏覽器
  * （localStorage，存不了時只在這次開啟有效），不寫回 Markdown 檔。
+ *
+ * 速查分頁（N-50 ⑨，PLAN §15.10，2026-12-17 學員 確認）：依標題關鍵字從計畫裡挑出比賽當天要看的
+ * 段落（當天流程、分段配速、關門、補給時間表），只複製其中的表格放大排版；預設開在速查。
+ * 計畫檔一改速查就跟著變，不另存資料。另有章節目錄列、全部展開／收合、兩欄表在手機改成小卡。
  */
 
 import { api } from '../core/api.js';
@@ -32,7 +36,8 @@ var RACE_PLAN_ICON_SVG = {
     + '<circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   bulb: '<path d="M9.5 18h5M10.5 21h3"/>'
     + '<path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
-  doc: '<path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18"/><path d="M9 12h6M9 15.5h6M9 19h3.5"/>'
+  doc: '<path d="M6 3.5h8.5l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7H18"/><path d="M9 12h6M9 15.5h6M9 19h3.5"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>'
 };
 
 // 章節標題關鍵字 → 圖示（PLAN §15.4 的對應表；單一真實來源）。依序比對，第一個命中的為準，
@@ -50,8 +55,22 @@ var SECTION_ICON_RULES = [
 ];
 var DEFAULT_SECTION_ICON = 'doc';
 
+// 速查分頁要挑的段落（PLAN §15.10 的對應表；單一真實來源）。每條找第一個標題（## 或 ###）含關鍵字的
+// 段落，取到下一個同級或更高級標題為止，只複製其中的表格。對不到的那條略過；全部對不到就不顯示速查分頁。
+var QUICK_REF_RULES = [
+  { keywords: ['當天流程'], label: '當天流程', icon: 'flag' },
+  { keywords: ['分段配速'], label: '分段配速', icon: 'stopwatch' },
+  { keywords: ['關門'], label: '關門時間', icon: 'clock' },
+  { keywords: ['補給時間'], label: '補給時間表', icon: 'droplet' }
+];
+
+// 章節數達到這個數量才顯示目錄列（太短的文件不需要）
+var TOC_MIN_SECTIONS = 3;
+
 // 短儲存格（時刻、距離、「約 43 分」）不換行的字數上限，避免手機上被擠成直排
 var NOWRAP_CELL_MAX_CHARS = 8;
+// 第一欄（時刻範圍「HH:MM–HH:MM」「HH:MM → HH:MM」）放寬到這個字數才換行
+var NOWRAP_FIRST_CELL_MAX_CHARS = 14;
 
 // 清單勾選狀態：{賽事名稱: {"章節|項目": true/false}}。存不進 localStorage 時退回這份記憶體備份
 var CHECKLIST_STORAGE_KEY = 'rc-race-checklist';
@@ -99,37 +118,171 @@ export function openRacePlan(race, returnFocus) {
     });
 }
 
+/**
+ * 分頁：速查（計畫裡挑得出段落才有）｜計畫｜清單（有清單檔才有），預設開第一個（速查）。
+ * 只有計畫一份時不顯示分頁列。
+ */
 function render(body, data, raceName) {
   body.textContent = '';
-  if (!data.checklist) {
-    renderDoc(body, data, '計畫');
+  var jump = function () {};
+  var quick = buildQuickPanel(data, function (heading) { jump(heading); });
+  var planPanel = h('div', 'rp-tab-panel');
+  renderDoc(planPanel, data, '計畫');
+
+  var tabs = [];
+  if (quick) tabs.push({ label: '速查', panel: quick });
+  var planIndex = tabs.length;
+  tabs.push({ label: '計畫', panel: planPanel });
+  if (data.checklist) {
+    var checklistPanel = h('div', 'rp-tab-panel');
+    renderDoc(checklistPanel, data.checklist, '清單', raceName);
+    tabs.push({ label: '清單', panel: checklistPanel });
+  }
+  if (tabs.length === 1) {
+    body.appendChild(planPanel);
     return;
   }
-  var tabs = h('div', 'slog-tabs rp-tabs');
-  tabs.setAttribute('role', 'tablist');
-  var panels = [];
-  [['計畫', data, null], ['清單', data.checklist, raceName]].forEach(function (t, i) {
-    var panel = h('div', 'rp-tab-panel');
-    panel.setAttribute('role', 'tabpanel');
-    panel.hidden = i !== 0;
-    renderDoc(panel, t[1], t[0], t[2]);
-    var btn = h('button', 'slog-tab' + (i === 0 ? ' is-active' : ''), t[0]);
-    btn.type = 'button';
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-    btn.addEventListener('click', function () {
-      Array.prototype.forEach.call(tabs.children, function (b, j) {
-        var on = j === i;
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-        panels[j].hidden = !on;
-      });
+
+  var bar = h('div', 'slog-tabs rp-tabs');
+  bar.setAttribute('role', 'tablist');
+  function select(i) {
+    tabs.forEach(function (t, j) {
+      var on = j === i;
+      t.button.classList.toggle('is-active', on);
+      t.button.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.panel.hidden = !on;
     });
-    tabs.appendChild(btn);
-    panels.push(panel);
+  }
+  tabs.forEach(function (t, i) {
+    t.panel.setAttribute('role', 'tabpanel');
+    t.button = h('button', 'slog-tab', t.label);
+    t.button.type = 'button';
+    t.button.setAttribute('role', 'tab');
+    t.button.addEventListener('click', function () {
+      select(i);
+      body.scrollTop = 0; // 換分頁從頂端看起
+    });
+    bar.appendChild(t.button);
   });
-  body.appendChild(tabs);
-  panels.forEach(function (p) { body.appendChild(p); });
+  body.appendChild(bar);
+  tabs.forEach(function (t) { body.appendChild(t.panel); });
+  select(0);
+  // 速查「完整內容」：切到計畫分頁、展開並捲到該段標題
+  jump = function (heading) {
+    select(planIndex);
+    jumpToHeading(planPanel, heading);
+  };
+}
+
+/**
+ * 速查分頁：依 QUICK_REF_RULES 從計畫挑段落、只放表格。一段都挑不到回傳 null。
+ * @param {function(string)} onMore 點「完整內容」時呼叫，參數為該段在計畫裡的標題文字
+ */
+function buildQuickPanel(data, onMore) {
+  var holder = document.createElement('div');
+  holder.innerHTML = data.html || '';
+  wrapTables(holder);
+  var nodes = Array.prototype.slice.call(holder.children);
+  var blocks = [];
+  QUICK_REF_RULES.forEach(function (rule) {
+    var start = -1;
+    for (var i = 0; i < nodes.length; i++) {
+      if (/^H[23]$/.test(nodes[i].tagName) && rule.keywords.some(function (k) {
+        return nodes[i].textContent.indexOf(k) !== -1;
+      })) { start = i; break; }
+    }
+    if (start < 0) return;
+    var level = Number(nodes[start].tagName.charAt(1));
+    var tables = [];
+    for (var j = start + 1; j < nodes.length; j++) {
+      var m = /^H([1-6])$/.exec(nodes[j].tagName);
+      if (m && Number(m[1]) <= level) break;
+      if (nodes[j].classList.contains('rp-table-wrap')) tables.push(nodes[j]);
+    }
+    if (tables.length) blocks.push({ rule: rule, heading: nodes[start].textContent.trim(), tables: tables });
+  });
+  if (!blocks.length) return null;
+
+  var panel = h('div', 'rp-tab-panel rp-quick');
+  if (data.updated_at) {
+    panel.appendChild(h('p', 'rp-updated', '摘自計畫（更新於 ' + displayDate(data.updated_at.slice(0, 10))
+      + ' ' + data.updated_at.slice(11, 16) + '）'));
+  }
+  blocks.forEach(function (b) {
+    var box = h('section', 'rp-section rp-quick-section');
+    var head = h('div', 'rp-section-head rp-quick-head');
+    head.appendChild(racePlanIcon(b.rule.icon, 18, 'rp-section-icon'));
+    head.appendChild(h('h3', 'rp-section-title', b.rule.label));
+    var more = h('button', 'rp-quick-more', '完整內容');
+    more.type = 'button';
+    more.setAttribute('aria-label', b.rule.label + '：到計畫看完整內容');
+    more.addEventListener('click', function () { onMore(b.heading); });
+    head.appendChild(more);
+    box.appendChild(head);
+    var content = h('div', 'rp-section-body');
+    b.tables.forEach(function (t) { content.appendChild(t); });
+    box.appendChild(content);
+    panel.appendChild(box);
+  });
+  return panel;
+}
+
+/** 在計畫分頁找標題文字相同的章節（##）或小節（###），展開所在章節並捲過去 */
+function jumpToHeading(panel, heading) {
+  var target = null;
+  Array.prototype.some.call(panel.querySelectorAll('.rp-section'), function (box) {
+    var title = box.querySelector('.rp-section-title');
+    if (title && title.textContent.trim() === heading) {
+      box.open = true;
+      target = box;
+      return true;
+    }
+    var sub = Array.prototype.filter.call(box.querySelectorAll('.rp-section-body h3, .rp-section-body h4'),
+      function (el) { return el.textContent.trim() === heading; })[0];
+    if (sub) {
+      box.open = true;
+      target = sub;
+      return true;
+    }
+    return false;
+  });
+  if (target) target.scrollIntoView({ block: 'start' });
+}
+
+/** 目錄列用的短標題：去掉開頭編號，取到第一個括號或冒號前（「賽前一週：訓練…」→「賽前一週」） */
+function shortTitle(title) {
+  var t = title.replace(/^\d+(\.\d+)*\.?\s*/, '');
+  return t.split(/[（(：:]/)[0].trim() || title;
+}
+
+/** 章節目錄列：每章一顆小按鈕（點了展開並捲過去）＋全部展開／收合 */
+function buildToc(sections) {
+  var nav = h('nav', 'rp-toc');
+  nav.setAttribute('aria-label', '章節目錄');
+  sections.forEach(function (sec) {
+    var chip = h('button', 'rp-toc-chip');
+    chip.type = 'button';
+    chip.appendChild(racePlanIcon(sectionIconFor(sec.title), 14, 'rp-toc-icon'));
+    chip.appendChild(document.createTextNode(shortTitle(sec.title)));
+    chip.addEventListener('click', function () {
+      sec.box.open = true;
+      sec.box.scrollIntoView({ block: 'start' });
+    });
+    nav.appendChild(chip);
+  });
+  var toggle = h('button', 'rp-toc-chip rp-toc-toggle');
+  toggle.type = 'button';
+  function allOpen() { return sections.every(function (s) { return s.box.open; }); }
+  function refresh() { toggle.textContent = allOpen() ? '全部收合' : '全部展開'; }
+  toggle.addEventListener('click', function () {
+    var open = !allOpen();
+    sections.forEach(function (s) { s.box.open = open; });
+    refresh();
+  });
+  sections.forEach(function (s) { s.box.addEventListener('toggle', refresh); });
+  refresh();
+  nav.appendChild(toggle);
+  return nav;
 }
 
 /**
@@ -146,6 +299,10 @@ function renderDoc(body, data, label, checklistOf) {
   var holder = document.createElement('div');
   holder.innerHTML = data.html || '';
   wrapTables(holder);
+  // 「⚠️」開頭的引言改成警示樣式
+  Array.prototype.forEach.call(holder.querySelectorAll('blockquote'), function (q) {
+    if (q.textContent.trim().indexOf('⚠') === 0) q.classList.add('rp-callout-warn');
+  });
 
   var intro = h('div', 'rp-intro');
   var sections = [];
@@ -163,6 +320,7 @@ function renderDoc(body, data, label, checklistOf) {
 
   sections.forEach(function (sec, i) {
     var box = h('details', 'rp-section');
+    sec.box = box;
     if (i === 0) box.open = true; // 只展開第一段（「總結」）
     var head = h('summary', 'rp-section-head');
     head.appendChild(racePlanIcon(sectionIconFor(sec.title), 18, 'rp-section-icon'));
@@ -182,6 +340,7 @@ function renderDoc(body, data, label, checklistOf) {
     }
     body.appendChild(box);
   });
+  if (sections.length >= TOC_MIN_SECTIONS) body.insertBefore(buildToc(sections), sections[0].box);
   if (!sections.length && !intro.textContent.trim()) body.appendChild(h('p', 'rp-updated', label + '內容是空的'));
 }
 
@@ -259,14 +418,21 @@ function saveChecklistItem(raceName, key, checked) {
   } catch (e) { /* 存不了（手機以檔案開離線快照、私密瀏覽）就只在這次開啟有效 */ }
 }
 
-/** 每張表外包一層可左右捲動的容器；短儲存格標記為不換行。 */
+/**
+ * 每張表外包一層可左右捲動的容器；短儲存格標記為不換行。
+ * 有表頭且每列剛好兩格的表（「項目｜建議」「時刻｜做什麼」）標成 rp-table-kv，手機上改成小卡。
+ */
 function wrapTables(root) {
   Array.prototype.slice.call(root.querySelectorAll('table')).forEach(function (table) {
     var wrap = h('div', 'rp-table-wrap');
     table.parentNode.insertBefore(wrap, table);
     wrap.appendChild(table);
+    if (table.tHead && Array.prototype.every.call(table.rows, function (r) { return r.cells.length === 2; })) {
+      wrap.classList.add('rp-table-kv');
+    }
     Array.prototype.forEach.call(table.querySelectorAll('th, td'), function (cell) {
-      if (cell.textContent.trim().length <= NOWRAP_CELL_MAX_CHARS) cell.classList.add('rp-nowrap');
+      var max = cell.cellIndex === 0 ? NOWRAP_FIRST_CELL_MAX_CHARS : NOWRAP_CELL_MAX_CHARS;
+      if (cell.textContent.trim().length <= max) cell.classList.add('rp-nowrap');
     });
   });
 }
