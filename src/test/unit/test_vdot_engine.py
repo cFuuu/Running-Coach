@@ -121,7 +121,10 @@ class TestSelectCandidate(unittest.TestCase):
         self.assertFalse(result["available"])
 
     def test_default_reference_date_is_today_when_not_supplied(self):
-        activities = [_activity(days_ago=1, distance_category="5k")]
+        activity = _activity(days_ago=1, distance_category="5k")
+        # _activity() 以固定的 REFERENCE_DATE 推算日期，這裡要改用真正的今天
+        activity["date"] = datetime.date.today() - datetime.timedelta(days=1)
+        activities = [activity]
         # reference_date 省略時應退回 datetime.date.today()，這筆活動昨天發生，
         # 無論今天實際日期為何都應通過新鮮度門檻。
         result = select_candidate(activities)
