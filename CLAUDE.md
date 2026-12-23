@@ -79,7 +79,7 @@ commit 前額外掃一次 diff。
 - 環境安裝與 uv 用法見 [README.md](README.md)
 
 ## ✅ 本專案驗證方式
-執行 `src/test/` 下的單元/整合測試；若有 CLI/API，實際呼叫一次確認回應正確。若前端功能有變動，用 `scripts/dashboard.cmd` 啟動 Dashboard 後在瀏覽器實際確認。
+執行 `src/test/` 下的單元/整合測試；若有 CLI/API，實際呼叫一次確認回應正確。若前端功能有變動，用 `verify-dashboard` skill 驗證（合成資料，不碰真實資料庫）。
 
 ## 📋 需要協助？先看這裡
 

@@ -69,7 +69,9 @@ temp/
 
 # Agent skill tooling (matt-pocock-skills) — personal workflow tooling, not project code
 .agents/
-.claude/skills/
+.claude/skills/*
+# 例外：本專案自己寫的 skill 要進版控
+!.claude/skills/verify-dashboard/
 
 # Playwright MCP — screenshots/traces/console logs it writes by default
 .playwright-mcp/
