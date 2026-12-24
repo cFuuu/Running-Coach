@@ -12,7 +12,7 @@ AI 跑步教練：評估訓練品質與身體數據，給出訓練建議與課�
    - 檢查狀態：`.venv/Scripts/python.exe -m src.main.python.services.garmin_auth status`
 3. 啟動 Dashboard：`scripts/dashboard.cmd`（區網存取、無身分驗證，勿對外網開放）；要啟動時順便在背景同步 Garmin 用 `scripts/dashboard_sync.cmd`
 
-開發規則見 [CLAUDE.md](CLAUDE.md)；待辦與進度見 [docs/dev/TODO.md](docs/dev/TODO.md)。
+開發規則見 [AGENTS.md](AGENTS.md)；待辦與進度見 [docs/dev/TODO.md](docs/dev/TODO.md)。
 
 ## 環境設定 (Python / uv)
 
