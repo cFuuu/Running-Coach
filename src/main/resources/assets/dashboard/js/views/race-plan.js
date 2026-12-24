@@ -15,6 +15,9 @@
  * 速查分頁（N-50 ⑨，PLAN §15.10，2026-12-17 學員 確認）：依標題關鍵字從計畫裡挑出比賽當天要看的
  * 段落（當天流程、分段配速、關門、補給時間表），只複製其中的表格放大排版；預設開在速查。
  * 計畫檔一改速查就跟著變，不另存資料。另有章節目錄列、全部展開／收合、兩欄表在手機改成小卡。
+ *
+ * 賽後分頁（PLAN §15.11，2026-12-25 學員 確認）：計畫檔裡標題含「賽後分析」的 `##` 章節獨立成一個分頁，
+ * 不再留在計畫分頁；有這一章時預設開在賽後。
  */
 
 import { api } from '../core/api.js';
@@ -44,14 +47,15 @@ var RACE_PLAN_ICON_SVG = {
 // 都對不到用文件圖示。
 var SECTION_ICON_RULES = [
   { keywords: ['總結'], icon: 'clipboardCheck' },
-  { keywords: ['體能', '狀況'], icon: 'pulse' },
-  { keywords: ['配速'], icon: 'stopwatch' },
+  { keywords: ['成績'], icon: 'flag' },
+  { keywords: ['體能', '狀況', '心率', '恢復'], icon: 'pulse' },
+  { keywords: ['配速', '分段'], icon: 'stopwatch' },
   { keywords: ['關門'], icon: 'clock' },
   { keywords: ['補給', '水站'], icon: 'droplet' },
   { keywords: ['肝醣', '飲食'], icon: 'bowl' },
   { keywords: ['睡眠'], icon: 'moon' },
   { keywords: ['確認'], icon: 'helpCircle' },
-  { keywords: ['建議', '提醒'], icon: 'bulb' }
+  { keywords: ['建議', '提醒', '判讀'], icon: 'bulb' }
 ];
 var DEFAULT_SECTION_ICON = 'doc';
 
@@ -63,6 +67,9 @@ var QUICK_REF_RULES = [
   { keywords: ['關門'], label: '關門時間', icon: 'clock' },
   { keywords: ['補給時間'], label: '補給時間表', icon: 'droplet' }
 ];
+
+// 標題含這個字的 `##` 章節拆成「賽後」分頁（PLAN §15.11）。不用「賽後」，避免抓到計畫裡的賽後注意事項
+var REVIEW_KEYWORD = '賽後分析';
 
 // 章節數達到這個數量才顯示目錄列（太短的文件不需要）
 var TOC_MIN_SECTIONS = 3;
@@ -119,11 +126,47 @@ export function openRacePlan(race, returnFocus) {
 }
 
 /**
- * 分頁：速查（計畫裡挑得出段落才有）｜計畫｜清單（有清單檔才有），預設開第一個（速查）。
- * 只有計畫一份時不顯示分頁列。
+ * 把計畫 HTML 裡的賽後分析章節拆出來。回傳 {plan, review}，兩者都是 renderDoc 吃的文件；
+ * 沒有賽後分析時 review 為 null、plan 就是原本的 data。
+ * 章節內的標題升一級（### → ##）並去掉編號，讓分頁沿用同一套分段與目錄列。
+ */
+function splitReview(data) {
+  var holder = document.createElement('div');
+  holder.innerHTML = data.html || '';
+  var start = Array.prototype.filter.call(holder.children, function (el) {
+    return el.tagName === 'H2' && el.textContent.indexOf(REVIEW_KEYWORD) !== -1;
+  })[0];
+  if (!start) return { plan: data, review: null };
+
+  var review = document.createElement('div');
+  var node = start.nextSibling;
+  while (node && node.tagName !== 'H2') {
+    var next = node.nextSibling;
+    var m = /^H([3-6])$/.exec(node.tagName || '');
+    if (m) {
+      var heading = h('h' + (Number(m[1]) - 1), null, stripNumber(node.textContent.trim()));
+      holder.removeChild(node);
+      review.appendChild(heading);
+    } else {
+      review.appendChild(node);
+    }
+    node = next;
+  }
+  holder.removeChild(start);
+  return {
+    plan: Object.assign({}, data, { html: holder.innerHTML }),
+    review: { html: review.innerHTML, updated_at: data.updated_at }
+  };
+}
+
+/**
+ * 分頁：速查（計畫裡挑得出段落才有）｜計畫｜清單（有清單檔才有）｜賽後（計畫檔有賽後分析才有）。
+ * 有賽後時預設開賽後，否則開第一個（速查）。只有計畫一份時不顯示分頁列。
  */
 function render(body, data, raceName) {
   body.textContent = '';
+  var split = splitReview(data);
+  data = split.plan;
   var jump = function () {};
   var quick = buildQuickPanel(data, function (heading) { jump(heading); });
   var planPanel = h('div', 'rp-tab-panel');
@@ -137,6 +180,11 @@ function render(body, data, raceName) {
     var checklistPanel = h('div', 'rp-tab-panel');
     renderDoc(checklistPanel, data.checklist, '清單', raceName);
     tabs.push({ label: '清單', panel: checklistPanel });
+  }
+  if (split.review) {
+    var reviewPanel = h('div', 'rp-tab-panel');
+    renderDoc(reviewPanel, split.review, REVIEW_KEYWORD);
+    tabs.push({ label: '賽後', panel: reviewPanel });
   }
   if (tabs.length === 1) {
     body.appendChild(planPanel);
@@ -166,7 +214,7 @@ function render(body, data, raceName) {
   });
   body.appendChild(bar);
   tabs.forEach(function (t) { body.appendChild(t.panel); });
-  select(0);
+  select(split.review ? tabs.length - 1 : 0);
   // 速查「完整內容」：切到計畫分頁、展開並捲到該段標題
   jump = function (heading) {
     select(planIndex);
@@ -249,9 +297,14 @@ function jumpToHeading(panel, heading) {
   if (target) target.scrollIntoView({ block: 'start' });
 }
 
+/** 去掉標題開頭的章節編號（「12.1 成績」→「成績」） */
+function stripNumber(title) {
+  return title.replace(/^\d+(\.\d+)*\.?\s*/, '');
+}
+
 /** 目錄列用的短標題：去掉開頭編號，取到第一個括號或冒號前（「賽前一週：訓練…」→「賽前一週」） */
 function shortTitle(title) {
-  var t = title.replace(/^\d+(\.\d+)*\.?\s*/, '');
+  var t = stripNumber(title);
   return t.split(/[（(：:]/)[0].trim() || title;
 }
 
@@ -286,8 +339,8 @@ function buildToc(sections) {
 }
 
 /**
- * 畫一份文件（計畫或清單）。
- * @param {string} label 「計畫」或「清單」，用在更新時間那一行
+ * 畫一份文件（計畫、清單或賽後分析）。
+ * @param {string} label 「計畫」「清單」或「賽後分析」，用在更新時間那一行
  * @param {string|null} [checklistOf] 有值＝清單模式：該賽事名稱，勾選狀態依此分開存
  */
 function renderDoc(body, data, label, checklistOf) {
